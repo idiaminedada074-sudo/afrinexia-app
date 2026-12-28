@@ -6529,6 +6529,7 @@ async function startServer() {
       redactionLang,
       searchShortcutTriggered,
       singleBlockReport,
+      isPrivateSession,
       internalContext: rawInternalContext,
       moduleStatuses: rawModuleStatuses
     } = req.body ?? {};
@@ -6977,7 +6978,7 @@ ${extraInstruction}` : systemInstruction;
     if (!ai) {
       return { status: 503, payload: { error: "Cl\xE9 API Gemini non configur\xE9e c\xF4t\xE9 serveur." } };
     }
-    const { task, input, ecoMode, businessSubtype } = body ?? {};
+    const { task, input, ecoMode, businessSubtype, isPrivateSession } = body ?? {};
     if (typeof input !== "string" || !input.trim()) {
       return { status: 400, payload: { error: "Contenu d\u2019entr\xE9e manquant." } };
     }
@@ -7016,8 +7017,9 @@ ${AFRICA_AI_OFFICIAL_MODULES_LIST}`;
     const subtypeKey = typeof businessSubtype === "string" ? businessSubtype : "";
     const cacheKey = `ai_assist:${String(task)}:${subtypeKey}:${Boolean(ecoMode)}:${trimmedInput}`;
     const cacheTtlMs = isNews ? 5 * 60 * 1e3 : 15 * 60 * 1e3;
+    const isPrivate = Boolean(isPrivateSession);
     try {
-      const payload = await aiEndpointCache.getOrCompute(cacheKey, cacheTtlMs, async () => {
+      const computeAiPayload = async () => {
         const config = {
           systemInstruction: ecoMode ? task === "business_draft" ? `${instruction}
 Garde des puces concises tout en respectant int\xE9gralement la structure obligatoire.` : isCultureResearch ? `${instruction}
@@ -7048,7 +7050,8 @@ Sois tr\xE8s concis (max 90 mots).` : instruction,
         const rawText = response.text ?? "";
         const cleanedResult = task === "business_draft" || task === "lang_suggestion_review" ? cleanAiPlainTextResponse(rawText) : rawText;
         return { result: cleanedResult, sources };
-      });
+      };
+      const payload = isPrivate ? await computeAiPayload() : await aiEndpointCache.getOrCompute(cacheKey, cacheTtlMs, computeAiPayload);
       return { status: 200, payload };
     } catch (err) {
       if (isNews && isSearchQuotaOrUnavailableError(err)) {
