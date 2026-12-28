@@ -1,0 +1,12 @@
+{
+  "name": "AFRINEXIA",
+  "description": "AFRINEXIA — L\u0027intelligence qui relie l\u0027Afrique et le monde — Ensemble vers la réussite. Écosystème numérique modulaire intelligent (Pilote Brazzaville, République du Congo) réunissant IA, langues locales, communication, commerce, culture, éducation, actualités et services.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera",
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

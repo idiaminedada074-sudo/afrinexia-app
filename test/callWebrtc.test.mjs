@@ -1,0 +1,343 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import crypto from 'node:crypto';
+import React from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
+import {
+  AFRI_CALL_STUN_SERVERS,
+  buildCallWebSocketUrl,
+  buildMediaConstraints,
+  buildRtcConfiguration,
+  isRtcPeerConnected,
+  mapRtcFailureNotice,
+  normalizeAfriCallIdInput,
+} from '../src/utils/callWebrtc.ts';
+import {
+  CallSignalingHub,
+  attachCallSignalingToHttpServer,
+  computeWebSocketAcceptKey,
+  createFrameDecoderState,
+  decodeWebSocketFrames,
+  encodeWebSocketFrame,
+} from '../src/utils/callSignaling.ts';
+import { createCallHistoryRecord } from '../src/utils/callHelpers.ts';
+import { AfricaCallPanel } from '../src/components/modules/AfricaCallView.tsx';
+
+function maskClientPayload(payloadBuf, opcode = 0x1, fin = true) {
+  const maskKey = crypto.randomBytes(4);
+  const len = payloadBuf.length;
+  let header;
+  if (len < 126) {
+    header = Buffer.alloc(2);
+    header[0] = (fin ? 0x80 : 0x00) | opcode;
+    header[1] = 0x80 | len;
+  } else {
+    header = Buffer.alloc(4);
+    header[0] = (fin ? 0x80 : 0x00) | opcode;
+    header[1] = 0x80 | 126;
+    header.writeUInt16BE(len, 2);
+  }
+  const masked = Buffer.alloc(len);
+  for (let i = 0; i < len; i += 1) {
+    masked[i] = payloadBuf[i] ^ maskKey[i & 3];
+  }
+  return Buffer.concat([header, maskKey, masked]);
+}
+
+function createMemoryTransport() {
+  const sent = [];
+  let open = true;
+  return {
+    sent,
+    transport: {
+      sendJson: (payload) => sent.push(payload),
+      close: () => {
+        open = false;
+      },
+      ping: () => {},
+      isOpen: () => open,
+    },
+    setOpen: (v) => {
+      open = v;
+    },
+  };
+}
+
+test('1. Configuration STUN gratuite (0 FCFA, sans TURN), contraintes Éco-Data et état WebRTC strict', () => {
+  const cfg = buildRtcConfiguration();
+  assert.equal(cfg.iceServers.length, 2);
+  assert.equal(cfg.iceServers[0].urls, AFRI_CALL_STUN_SERVERS[0].urls);
+  assert.ok(cfg.iceServers.every((s) => String(s.urls).startsWith('stun:') && !s.credential));
+
+  assert.equal(buildCallWebSocketUrl({ protocol: 'https:', host: 'afrinexia.app' }), 'wss://afrinexia.app/ws/call');
+  assert.equal(buildCallWebSocketUrl({ protocol: 'http:', host: 'localhost:3000' }), 'ws://localhost:3000/ws/call');
+
+  const ecoAudio = buildMediaConstraints('audio', true);
+  assert.equal(ecoAudio.video, false);
+  assert.equal(ecoAudio.audio.channelCount, 1);
+
+  const ecoVideo = buildMediaConstraints('video', true);
+  assert.equal(ecoVideo.video.frameRate.max, 15);
+
+  assert.equal(isRtcPeerConnected('connected', 'checking'), true);
+  assert.equal(isRtcPeerConnected('connecting', 'connected'), true);
+  assert.equal(isRtcPeerConnected('connecting', 'checking'), false);
+  assert.equal(isRtcPeerConnected('failed', 'failed'), false);
+
+  assert.match(mapRtcFailureNotice('ICE_FAILED'), /STUN seul sans serveur TURN/i);
+  assert.equal(normalizeAfriCallIdInput(' afri-7k2m '), 'AFRI-7K2M');
+});
+
+test('2. Codec RFC 6455 : trames masquées, fragmentation, >126 octets et rejet trames non masquées', () => {
+  const accept = computeWebSocketAcceptKey('dGhlIHNhbXBsZSBub25jZQ==');
+  assert.equal(accept, 's3pPLMBiTxaQ9kYGzzhZRbK+xOo=');
+
+  const decoder = createFrameDecoderState();
+  const longText = JSON.stringify({ type: 'test', sdp: 'a=candidate:'.repeat(30) });
+  const frame = maskClientPayload(Buffer.from(longText, 'utf8'));
+  const decoded = decodeWebSocketFrames(frame, decoder);
+  assert.equal(decoded.protocolError, undefined);
+  assert.equal(decoded.messages.length, 1);
+  assert.equal(decoded.messages[0].payload.toString('utf8'), longText);
+
+  // Trames fragmentées
+  const frag1 = maskClientPayload(Buffer.from('{"type":', 'utf8'), 0x1, false);
+  const frag2 = maskClientPayload(Buffer.from('"ping"}', 'utf8'), 0x0, true);
+  const decodedFrag = decodeWebSocketFrames(Buffer.concat([frag1, frag2]), createFrameDecoderState());
+  assert.equal(decodedFrag.messages.length, 1);
+  assert.equal(decodedFrag.messages[0].payload.toString('utf8'), '{"type":"ping"}');
+
+  // Rejet d'une trame client non masquée
+  const unmasked = encodeWebSocketFrame(0x1, 'bad');
+  const badRes = decodeWebSocketFrames(unmasked, createFrameDecoderState());
+  assert.equal(badRes.closeCode, 1002);
+});
+
+test('3. Sécurité & routage CallSignalingHub : auth par sessionToken, anti-usurpation et cycle offre/réponse/ICE/rejet', () => {
+  const hub = new CallSignalingHub({ heartbeatIntervalMs: 0, graceMs: 5000 });
+  const p1 = createMemoryTransport();
+  const p2 = createMemoryTransport();
+  const p3 = createMemoryTransport();
+
+  // Interdit avant register
+  hub.handleRawMessage(p1.transport, JSON.stringify({ type: 'peers:refresh' }));
+  assert.equal(p1.sent[0].code, 'UNAUTHORIZED');
+
+  // Enregistrement pair 1 et pair 2
+  hub.handleRawMessage(p1.transport, JSON.stringify({ type: 'register', displayName: 'Alice Brazza' }));
+  hub.handleRawMessage(p2.transport, JSON.stringify({ type: 'register', displayName: 'Bob Pointe-Noire' }));
+  hub.handleRawMessage(p3.transport, JSON.stringify({ type: 'register', displayName: 'Eve Intruder' }));
+
+  const reg1 = p1.sent.find((m) => m.type === 'registered');
+  const reg2 = p2.sent.find((m) => m.type === 'registered');
+  assert.ok(reg1 && reg1.peerId.startsWith('AFRI-'));
+  assert.ok(reg2 && reg2.peerId.startsWith('AFRI-'));
+
+  // Vérifier qu'aucun sessionToken n'est divulgué dans peers:list
+  const listMsg = p1.sent.filter((m) => m.type === 'peers:list').pop();
+  assert.ok(listMsg.peers.every((p) => !('sessionToken' in p)));
+
+  // Offre de p1 vers p2 (avec tentative de spoof fromPeerId ignorée par le serveur)
+  hub.handleRawMessage(
+    p1.transport,
+    JSON.stringify({
+      type: 'call:offer',
+      fromPeerId: 'AFRI-FAKE99',
+      targetPeerId: reg2.peerId,
+      mediaType: 'audio',
+      sdp: { type: 'offer', sdp: 'v=0\r\no=- 123 2 IN IP4 127.0.0.1\r\n' },
+    })
+  );
+
+  const incoming2 = p2.sent.find((m) => m.type === 'call:incoming');
+  assert.ok(incoming2);
+  assert.equal(incoming2.fromPeerId, reg1.peerId);
+  assert.equal(incoming2.fromName, 'Alice Brazza');
+
+  // p3 ne peut PAS répondre ou rejeter l'appel destiné à p2
+  hub.handleRawMessage(
+    p3.transport,
+    JSON.stringify({
+      type: 'call:answer',
+      callId: incoming2.callId,
+      sdp: { type: 'answer', sdp: 'v=0\r\nfake' },
+    })
+  );
+  assert.equal(p3.sent[p3.sent.length - 1].code, 'CALL_NOT_FOUND');
+
+  // p2 accepte l'appel
+  hub.handleRawMessage(
+    p2.transport,
+    JSON.stringify({
+      type: 'call:answer',
+      callId: incoming2.callId,
+      sdp: { type: 'answer', sdp: 'v=0\r\no=- 456 2 IN IP4 127.0.0.1\r\n' },
+    })
+  );
+  const ans1 = p1.sent.find((m) => m.type === 'call:answer');
+  assert.ok(ans1);
+  assert.equal(ans1.fromPeerId, reg2.peerId);
+
+  // ICE relayé uniquement entre participants
+  hub.handleRawMessage(
+    p1.transport,
+    JSON.stringify({
+      type: 'call:ice',
+      callId: incoming2.callId,
+      candidate: { candidate: 'candidate:1 1 UDP 2122252543 192.168.1.10 54400 typ host', sdpMid: '0', sdpMLineIndex: 0 },
+    })
+  );
+  assert.ok(p2.sent.some((m) => m.type === 'call:ice'));
+
+  // Déconnexion temporaire de p2 -> notification reconnexion puis récupération avec bon token
+  p2.setOpen(false);
+  hub.handleDisconnect(p2.transport);
+  assert.ok(p1.sent.some((m) => m.type === 'call:peer-reconnecting'));
+
+  // Tentative de hijacking avec mauvais token -> refuse de récupérer peerId de p2
+  const hijack = createMemoryTransport();
+  hub.handleRawMessage(
+    hijack.transport,
+    JSON.stringify({
+      type: 'register',
+      displayName: 'Fake',
+      requestedPeerId: reg2.peerId,
+      sessionToken: 'wrong-token',
+    })
+  );
+  const regHijack = hijack.sent.find((m) => m.type === 'registered');
+  assert.notEqual(regHijack.peerId, reg2.peerId);
+
+  // Reconnexion légitime de p2 avec bon token
+  const p2Reconnected = createMemoryTransport();
+  hub.handleRawMessage(
+    p2Reconnected.transport,
+    JSON.stringify({
+      type: 'register',
+      displayName: 'Bob Pointe-Noire',
+      requestedPeerId: reg2.peerId,
+      sessionToken: reg2.sessionToken,
+    })
+  );
+  const regReclaimed = p2Reconnected.sent.find((m) => m.type === 'registered');
+  assert.equal(regReclaimed.peerId, reg2.peerId);
+  assert.equal(regReclaimed.reclaimed, true);
+  assert.ok(p1.sent.some((m) => m.type === 'call:peer-reconnected'));
+
+  // Raccrochage propre
+  hub.handleRawMessage(p1.transport, JSON.stringify({ type: 'call:hangup', callId: incoming2.callId }));
+  assert.ok(p2Reconnected.sent.some((m) => m.type === 'call:hangup'));
+  hub.dispose();
+});
+
+test('4. Test bout-en-bout serveur HTTP + WebSocket réel (/ws/call) entre deux clients', async () => {
+  const server = http.createServer((_req, res) => {
+    res.writeHead(200);
+    res.end('ok');
+  });
+  const hub = attachCallSignalingToHttpServer(server, { path: '/ws/call' });
+
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const addr = server.address();
+  const wsUrl = `ws://127.0.0.1:${addr.port}/ws/call`;
+
+  const wsA = new WebSocket(wsUrl);
+  const wsB = new WebSocket(wsUrl);
+
+  const msgsA = [];
+  const msgsB = [];
+
+  await Promise.all([
+    new Promise((resolve) => wsA.addEventListener('open', resolve, { once: true })),
+    new Promise((resolve) => wsB.addEventListener('open', resolve, { once: true })),
+  ]);
+
+  wsA.addEventListener('message', (ev) => msgsA.push(JSON.parse(String(ev.data))));
+  wsB.addEventListener('message', (ev) => msgsB.push(JSON.parse(String(ev.data))));
+
+  wsA.send(JSON.stringify({ type: 'register', displayName: 'Android A' }));
+  wsB.send(JSON.stringify({ type: 'register', displayName: 'Android B' }));
+
+  // Attendre enregistrement des deux clients
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  const regA = msgsA.find((m) => m.type === 'registered');
+  const regB = msgsB.find((m) => m.type === 'registered');
+  assert.ok(regA && regB && regA.peerId !== regB.peerId);
+
+  // Android A appelle Android B
+  wsA.send(
+    JSON.stringify({
+      type: 'call:offer',
+      targetPeerId: regB.peerId,
+      mediaType: 'video',
+      sdp: { type: 'offer', sdp: 'v=0\r\nsdp-offer-real' },
+    })
+  );
+
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  const incomingB = msgsB.find((m) => m.type === 'call:incoming');
+  assert.ok(incomingB);
+  assert.equal(incomingB.mediaType, 'video');
+
+  // Android B répond
+  wsB.send(
+    JSON.stringify({
+      type: 'call:answer',
+      callId: incomingB.callId,
+      sdp: { type: 'answer', sdp: 'v=0\r\nsdp-answer-real' },
+    })
+  );
+
+  await new Promise((resolve) => setTimeout(resolve, 80));
+  const answerA = msgsA.find((m) => m.type === 'call:answer');
+  assert.ok(answerA);
+  assert.equal(answerA.sdp.sdp, 'v=0\r\nsdp-answer-real');
+
+  wsA.close();
+  wsB.close();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  hub.dispose();
+  await new Promise((resolve) => server.close(resolve));
+});
+
+test('5. Historique honnête (0s sur refus/échec) et rendu SSR AFRI CALL EN TEST', () => {
+  const rejectedRec = createCallHistoryRecord({
+    contactId: 'AFRI-XYZ',
+    contactName: 'Partenaire Test',
+    mode: 'Audio (Mode Éco-Data)',
+    durationSeconds: 0,
+    outcome: 'rejected',
+    remotePeerId: 'AFRI-XYZ',
+  });
+  assert.equal(rejectedRec.callType, 'APPEL RÉEL');
+  assert.equal(rejectedRec.durationSeconds, 0);
+  assert.equal(rejectedRec.durationLabel, '00 min 00 s');
+  assert.match(rejectedRec.securityNote, /refusé/i);
+
+  const html = renderToStaticMarkup(React.createElement(AfricaCallPanel, { onReport: () => {} }));
+  assert.match(html, /WebRTC P2P · EN TEST/);
+  assert.match(html, /Mon ID AFRI CALL/);
+  assert.match(html, /Appeler par ID AFRI CALL/);
+  assert.match(html, /Correspondants en ligne sur le serveur/);
+});
+
+test('6. AFRI CALL : Bouton Mode Test Local et réactivité des boutons Audio et Vidéo', () => {
+  const html = renderToStaticMarkup(React.createElement(AfricaCallPanel, { onReport: () => {} }));
+  assert.match(html, /data-testid="local-echo-test-btn"/);
+  assert.match(html, /Tester mon micro et ma caméra \(Appel test\)/);
+  assert.match(html, /data-testid="dial-audio-btn"/);
+  assert.match(html, /data-testid="dial-video-btn"/);
+  assert.match(html, /data-testid="dial-peer-input"/);
+
+  const localTestRecord = createCallHistoryRecord({
+    contactId: 'AFRI-TEST-LOCAL',
+    contactName: 'Test Local (Micro & Caméra)',
+    mode: 'Vidéo',
+    durationSeconds: 15,
+    outcome: 'local_test',
+  });
+  assert.equal(localTestRecord.callType, 'TEST LOCAL');
+  assert.equal(localTestRecord.durationSeconds, 15);
+  assert.match(localTestRecord.securityNote, /Test local/i);
+});

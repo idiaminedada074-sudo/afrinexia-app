@@ -1,0 +1,129 @@
+@import "tailwindcss";
+
+:root {
+  --aa-primary: #14532d;
+  --aa-primary-dark: #0f3d22;
+  --aa-gold: #d97706;
+  --aa-gold-dark: #b45309;
+  --aa-bg: #f4f7f5;
+  --aa-card: #ffffff;
+  --aa-text-main: #111827;
+  --aa-text-muted: #4b5563;
+  --aa-border: #dce6e0;
+}
+
+@layer base {
+  html {
+    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background-color: var(--aa-bg);
+    color: var(--aa-text-main);
+    color-scheme: light;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overflow-x: hidden !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  body {
+    background-color: var(--aa-bg);
+    color: var(--aa-text-main);
+    overflow-x: hidden !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+    margin: 0;
+    padding-bottom: 84px !important;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
+  select,
+  textarea {
+    color-scheme: light;
+    background-color: #ffffff;
+    color: #111827;
+    border-color: #047857;
+    transition: border-color 150ms ease, box-shadow 150ms ease;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]):focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: #f59e0b !important;
+    box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.25);
+  }
+
+  select option,
+  select optgroup {
+    background-color: #ffffff;
+    color: #111827;
+  }
+
+  #root, #app, main, section, div:not([data-modal-panel="true"]) {
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  /* Cible uniquement les boutons de la ligne de filtres pour tenir sur 1 ligne */
+  [class*="filter"] button,
+  .filters-row button,
+  [role="tablist"]:not([data-linguistic-tabs="true"]) button {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    padding: 8px 4px !important;
+    font-size: 0.8rem !important;
+    white-space: nowrap !important;
+    text-align: center !important;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    word-break: normal;
+    overflow-wrap: normal;
+    hyphens: none;
+    -webkit-hyphens: none;
+  }
+
+  button, a, label, p, span {
+    word-break: normal;
+    hyphens: none;
+    -webkit-hyphens: none;
+  }
+
+  .font-mono-num {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Mode Eco-Data : suppression des transitions superflues et compactage pour connexions faibles */
+body.eco-mode * {
+  transition-duration: 0ms !important;
+  animation-duration: 0ms !important;
+}
+
+/* Le logo officiel AFRINEXIA reste toujours affiché, même en Mode Eco-Data */
+body.eco-mode .official-logo-always-visible,
+.official-logo-always-visible {
+  display: flex !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+body.eco-mode .official-logo-always-visible .official-logo-img,
+.official-logo-always-visible .official-logo-img {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
