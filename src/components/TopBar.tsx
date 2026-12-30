@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
-import { Home, Settings, ChevronDown, Bot, Mic, User, Sparkles, BookOpen, Compass, Shield } from 'lucide-react';
+import { Home, Settings, ChevronDown, Mic, User, Sparkles, BookOpen, Compass, Shield } from 'lucide-react';
 import type { ModuleId } from '../utils/ecosystem';
 import { OfficialLogoSymbol } from './OfficialLogo';
+import { ModuleIcon } from './ModuleIcon';
 
 export type MainTab = 'accueil' | 'modules' | 'profil' | 'gouvernance';
 
@@ -184,7 +185,7 @@ export function TopBar({
           {activeModule === 'africa-ai' && (
             <span className="absolute top-0 left-0 right-0 h-[3px] bg-[#14532d]" aria-hidden="true" />
           )}
-          <Bot className={`w-5 h-5 mb-0.5 ${activeModule === 'africa-ai' ? 'text-[#14532d]' : 'text-[#4B5563]'}`} aria-hidden="true" />
+          <ModuleIcon id="africa-ai" className="w-5 h-5 mb-0.5" />
           <span>AFRI IA</span>
         </button>
         <button

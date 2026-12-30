@@ -12,6 +12,7 @@ import {
 } from '../utils/ecosystem';
 import { AFRINEXIA_OFFICIAL_V23, ARTICLE_5_OFFICIAL_MODULES } from '../utils/managementHelpers';
 import { ModuleIcon } from './ModuleIcon';
+import { ModuleMedallion } from './ModuleMedallion';
 import { OfficialLogo } from './OfficialLogo';
 import { UpcomingFeatureModal } from './UpcomingFeatureModal';
 
@@ -476,42 +477,32 @@ export function HomeHub({
                         : 'border-[#d97706]'
                   }`}
                 >
-                  <div className="space-y-2.5 w-full min-w-0">
-                    <div className="flex items-start justify-between gap-2">
-                      <div
-                        className={`w-9 h-9 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 transition-colors shadow-2xs ${
-                          isLockedAdminCard
-                            ? 'bg-[#d97706] text-white border border-[#fcd34d]'
-                            : 'bg-[#0f3d22] text-[#fcd34d] border border-[#d97706]/80 group-hover:bg-[#d97706] group-hover:text-white'
-                        }`}
-                      >
-                        {isLockedAdminCard ? (
-                          <Lock className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
-                        ) : (
-                          <ModuleIcon id={mod.id} className="w-4 h-4 sm:w-5 sm:h-5" />
-                        )}
+                  <div className="space-y-3 w-full min-w-0">
+                    <div className="flex flex-col items-center text-center w-full">
+                      <div className="w-full flex justify-end mb-1">
+                        <span
+                          data-testid={isLockedAdminCard ? 'admin-only-badge' : undefined}
+                          className={`font-mono-num text-[11px] font-extrabold px-2 py-0.5 rounded-lg border shrink-0 inline-flex items-center gap-1 whitespace-nowrap ${
+                            isLockedAdminCard
+                              ? 'text-[#fcd34d] bg-[#0f3d22] border-[#fcd34d]'
+                              : 'text-[#fcd34d] bg-[#0f3d22] border-[#d97706]'
+                          }`}
+                        >
+                          {isLockedAdminCard && <span aria-hidden="true">🔒</span>}
+                          <span>{String(displayOrder).padStart(2, '0')}</span>
+                        </span>
                       </div>
-                      <span
-                        data-testid={isLockedAdminCard ? 'admin-only-badge' : undefined}
-                        className={`font-mono-num text-[11px] sm:text-xs font-extrabold px-2.5 py-1 rounded-lg border shrink-0 inline-flex items-center gap-1 whitespace-nowrap ${
-                          isLockedAdminCard
-                            ? 'text-[#fcd34d] bg-[#0f3d22] border-[#fcd34d]'
-                            : 'text-[#fcd34d] bg-[#0f3d22] border-[#d97706]'
-                        }`}
-                      >
-                        {isLockedAdminCard && <span aria-hidden="true">🔒</span>}
-                        <span>{String(displayOrder).padStart(2, '0')}</span>
-                      </span>
+                      <ModuleMedallion id={mod.id} size={96} className="mb-2.5 shadow-md" />
+                      <h3 className="font-display text-sm sm:text-base font-extrabold text-[#F4C430] uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+                        {mod.name}
+                      </h3>
                     </div>
 
                     <div className="w-full min-w-0">
-                      <h3 className="font-display text-sm font-extrabold text-white leading-snug break-normal hyphens-none">
-                        {mod.name}
-                      </h3>
-                      <p className="text-xs sm:text-[13px] font-semibold text-[#fcd34d] mt-1 break-normal hyphens-none leading-snug">
+                      <p className="text-xs sm:text-[13px] font-semibold text-[#fcd34d] mt-1 break-normal hyphens-none leading-snug text-center sm:text-left">
                         {mod.tagline}
                       </p>
-                      <p className="text-xs text-[#f9fafb] mt-1.5 leading-relaxed break-normal hyphens-none">
+                      <p className="text-xs text-[#f9fafb] mt-1.5 leading-relaxed break-normal hyphens-none text-center sm:text-left">
                         {mod.description}
                       </p>
                     </div>

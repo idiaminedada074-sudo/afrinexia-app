@@ -1,5 +1,4 @@
 import {
-  Bot,
   Mic,
   PhoneCall,
   Briefcase,
@@ -14,10 +13,19 @@ import {
 } from 'lucide-react';
 import type { ModuleId } from '../utils/ecosystem';
 
+export const AFRI_IA_ICON_ASSET = '/assets/aistudio/image_1cf47ef5__2__c9e48844.jpg';
+
 export function ModuleIcon({ id, className = 'w-5 h-5' }: { id: ModuleId; className?: string }) {
   switch (id) {
     case 'africa-ai':
-      return <Bot className={className} aria-hidden="true" />;
+      return (
+        <img
+          src={AFRI_IA_ICON_ASSET}
+          alt="AFRI IA"
+          className={`${className} rounded-full object-cover shrink-0`}
+          aria-hidden="true"
+        />
+      );
     case 'africa-voice':
       return <Mic className={className} aria-hidden="true" />;
     case 'africa-call':

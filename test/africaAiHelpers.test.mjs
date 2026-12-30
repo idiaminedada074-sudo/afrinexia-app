@@ -13,7 +13,9 @@ import {
   buildAfricaAiIdentityFallback,
   buildAfricaAiSystemInstruction,
   cleanAiPlainTextResponse,
+  determineAfricaAiResponseFormat,
   getReturningAfricaAiWelcome,
+  isBiographyOrEntityQuery,
   isExplicitLiveNewsQuery,
   isGreetingOrSmallTalkQuery,
   isIdentityOrPlatformQuery,
@@ -24,6 +26,7 @@ import {
   formatAfricaAiInternalContextBlock,
   shouldEnableGoogleSearch,
 } from '../src/utils/africaAiHelpers.ts';
+import { detectAfricaAiDomain } from '../src/utils/africaAiDomains.ts';
 import {
   collectAfricaAiInternalContext,
   collectAfricaAiModuleStatuses,
@@ -517,4 +520,62 @@ test('15. Demande des statuts réels des modules : données réelles de la plate
   assert.ok(sys.includes('11. AFRI CONNECT — Connexion et services. [Statut plateforme : En test]'));
   assert.ok(sys.includes('5. AFRI PAY — Paiements. [Statut plateforme : En préparation]'));
   assert.ok(sys.includes('12. AFRI MANAGEMENT — Administration, gestion et gouvernance. [Statut plateforme : Disponible · accès strictement réservé à l\'administration]'));
+});
+
+test('16. Adaptation automatique entre Format Naturel & Culturel (par défaut) et Format Analyse & Vérification', () => {
+  const proverbQuery = 'Tu connais un proverbe en lingala sur la patience ?';
+  assert.equal(shouldEnableGoogleSearch(proverbQuery), false);
+  assert.equal(isBiographyOrEntityQuery(proverbQuery), false);
+
+  const cultureDomain = detectAfricaAiDomain(proverbQuery);
+  assert.equal(cultureDomain.domain.id, 'culture_langues');
+  assert.equal(cultureDomain.domain.label, 'Culture, patrimoine et langues africaines');
+  assert.equal(cultureDomain.domain.requiresEpistemicSplit, false);
+
+  const naturalFormat = determineAfricaAiResponseFormat(proverbQuery, {
+    useSearch: false,
+    isChronologicalResearch: false,
+    isBiography: false,
+    isExplicitLiveNews: false,
+    detectedDomain: cultureDomain,
+  });
+  assert.equal(naturalFormat, 'naturel_culturel');
+
+  const naturalSys = buildAfricaAiSystemInstruction({
+    userCategory: 'Particulier',
+    todayDateContext: 'mercredi 30 décembre 2026',
+    redactionLang: 'Français',
+    ecoMode: true,
+    useSearch: false,
+    detectedDomain: cultureDomain,
+    responseFormat: naturalFormat,
+  });
+  assert.match(naturalSys, /1\. FORMAT NATUREL & CULTUREL/);
+  assert.match(naturalSys, /Origine culturelle ou linguistique/);
+  assert.match(naturalSys, /MODE ECO-DATA \(FORMAT NATUREL & CULTUREL\)/);
+  assert.equal(naturalSys.includes("6. Événements importants jusqu'en 2026"), false);
+
+  const newsQuery = 'Quels sont les derniers chiffres officiels de l’inflation au Congo en 2026 ?';
+  const newsDomain = detectAfricaAiDomain(newsQuery);
+  const analysisFormat = determineAfricaAiResponseFormat(newsQuery, {
+    useSearch: true,
+    isChronologicalResearch: true,
+    detectedDomain: newsDomain,
+  });
+  assert.equal(analysisFormat, 'analyse_verification');
+
+  const analysisSys = buildAfricaAiSystemInstruction({
+    userCategory: 'Entrepreneur',
+    todayDateContext: 'mercredi 30 décembre 2026',
+    redactionLang: 'Français',
+    ecoMode: true,
+    useSearch: true,
+    isChronologicalResearch: true,
+    detectedDomain: newsDomain,
+    responseFormat: analysisFormat,
+  });
+  assert.match(analysisSys, /2\. FORMAT ANALYSE & VÉRIFICATION/);
+  assert.match(analysisSys, /7\. Situation actuelle à la date de vérification/);
+  assert.match(analysisSys, /8\. Sources précises et liens/);
+  assert.match(analysisSys, /9\. Date de vérification/);
 });

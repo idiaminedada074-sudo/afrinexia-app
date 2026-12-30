@@ -173,10 +173,10 @@ export const AFRICA_AI_18_DOMAINS: readonly AfricaAiDomainDefinition[] = [
     order: 12,
     label: 'Culture, patrimoine et langues africaines',
     isSensitive: false,
-    requiresEpistemicSplit: true,
+    requiresEpistemicSplit: false,
     requiresCalculationCaution: false,
     directive:
-      'Respecte strictement l’étanchéité entre les langues africaines (ex. Lingala vs Kituba, Wolof vs Bambara), fournis des explications culturelles vérifiables sans inventer d’étymologie et oriente vers 02. AFRI VOICE / 06. AFRI CULTURE si pertinent.',
+      'Réponds de manière claire, chaleureuse, directe et concise, sans sections numérotées de vérification (pas de points 6 à 9 ni de date de vérification). Pour les proverbes ou sujets culturels, indique directement : le proverbe, sa signification et son origine culturelle ou linguistique précise (pays, peuple ou langue comme le lingala, kituba, swahili, wolof, etc.). Respecte strictement l’étanchéité entre les langues africaines sans inventer d’étymologie et oriente vers 02. AFRI VOICE / 06. AFRI CULTURE si pertinent.',
   },
   {
     id: 'tourisme_mobilite',
@@ -316,7 +316,8 @@ const DOMAIN_MATCH_RULES: readonly DomainRule[] = [
     id: 'culture_langues',
     weight: 3,
     patterns: [
-      /\b(?:lingala|kituba|munukutuba|kikongo|wolof|bambara|swahili|yoruba|hausa|sango|traduction|traduis|traduire|comment dit[- ]on|prononciation|proverbe|patrimoine|culture africaine|tradition|langue africaine|histoire africaine)\b/,
+      /\b(?:lingala|kituba|munukutuba|kikongo|wolof|bambara|swahili|yoruba|hausa|sango|teke|lari|peul|fang|zoulou|zulu|arabe tchadien|sara|ngambay|traduction|traduis|traduire|comment dit[- ]on|prononciation)\b/,
+      /\b(?:proverbes?|dictons?|adages?|sagesse (?:africaine|ancestrale|populaire)|patrimoine(?: culturel)?|culture africaine|traditions?|coutumes?|conte africain|fable africaine|langues? (?:africaines?|locales?|nationales?)|histoire africaine)\b/,
     ],
   },
   {

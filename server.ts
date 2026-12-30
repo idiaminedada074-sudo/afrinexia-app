@@ -17,6 +17,7 @@ import {
   cleanAiPlainTextResponse,
   deduplicateContinuationOverlap,
   detectIncompleteStructuredResponse,
+  determineAfricaAiResponseFormat,
   isBiographyOrEntityQuery,
   isChronologicalResearchQuery,
   isExplicitLiveNewsQuery,
@@ -323,6 +324,14 @@ async function startServer() {
           })
         : undefined;
 
+    const responseFormat = determineAfricaAiResponseFormat(trimmedMessage, {
+      useSearch: enableGoogleSearch,
+      isChronologicalResearch: shouldRunChronologicalResearch,
+      isBiography: isBiographyQuery,
+      isExplicitLiveNews,
+      detectedDomain,
+    });
+
     const systemInstruction = buildAfricaAiSystemInstruction({
       userCategory: safeCategory,
       todayDateContext,
@@ -335,6 +344,7 @@ async function startServer() {
       isChronologicalResearch: shouldRunChronologicalResearch,
       detectedDomain,
       singleBlockReport: isSingleBlockReport,
+      responseFormat,
     });
 
     const sanitizedHistory = Array.isArray(history)
@@ -634,6 +644,7 @@ async function startServer() {
                 }
               : undefined,
             singleBlockReport: isSingleBlockReport,
+            responseFormat,
           },
         })}\n\n`
       );
