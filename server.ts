@@ -5,6 +5,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { attachCallSignalingToHttpServer } from './src/utils/callSignaling';
+import { CallProfileStore } from './src/utils/callProfileStore';
+import { resolveEffectiveDisplayName } from './src/utils/sessionPrefs';
+import { resolveEffectiveDisplayName } from './src/utils/sessionPrefs';
 import {
   AFRICA_AI_ANTI_HALLUCINATION_RULE,
   AFRICA_AI_LIVE_SEARCH_UNAVAILABLE_MSG,
@@ -1471,6 +1474,8 @@ Règles :
 
   const httpServer = http.createServer(app);
   const callSignalingHub = attachCallSignalingToHttpServer(httpServer, { path: '/ws/call' });
+  const callProfileStore = new CallProfileStore({ filePath: null });
+  await callProfileStore.init();
 
   app.get('/api/call/status', (_req, res) => {
     res.json({
@@ -1481,8 +1486,158 @@ Règles :
       stunOnly: true,
       turnConfigured: false,
       budgetFcfa: 0,
+      postgresActive: callProfileStore.isPostgresActive(),
       ...callSignalingHub.getStats(),
     });
+  });
+
+  app.get('/api/call/profile', async (req, res) => {
+    try {
+      const id = req.query.id;
+      const headerSecret = req.headers['x-afri-profile-secret'];
+      const secret = typeof headerSecret === 'string' && headerSecret.trim() ? headerSecret : req.query.secret;
+      const result = await callProfileStore.getProfile(id, secret);
+      if (!result.ok) {
+        res.status(result.status).json({ ok: false, error: result.error });
+        return;
+      }
+      res.json({ ok: true, profile: result.profile });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur interne lors de la lecture du profil AFRI CALL.' });
+    }
+  });
+
+  app.put('/api/call/profile', async (req, res) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const result = await callProfileStore.upsertProfile({
+        afriCallId: body.afriCallId,
+        profileSecret: body.profileSecret,
+        displayName: body.displayName,
+        contactsOnly: body.contactsOnly,
+        allowedContactIds: body.allowedContactIds,
+      });
+      if (!result.ok) {
+        res.status(result.status).json({ ok: false, error: result.error });
+        return;
+      }
+      res.json({ ok: true, profile: result.profile });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur interne lors de la sauvegarde du profil AFRI CALL.' });
+    }
+  });
+
+  app.get('/api/call/messages', async (req, res) => {
+    try {
+      const recipientId = typeof req.query.recipientId === 'string' ? req.query.recipientId : 'general';
+      const messages = await callProfileStore.getMessages(recipientId);
+      res.json({ ok: true, messages });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur lors de la récupération des messages.' });
+    }
+  });
+
+  app.post('/api/call/messages', async (req, res) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const senderId = typeof body.senderId === 'string' ? body.senderId : 'AFRI-GUEST';
+      const senderName = typeof body.senderName === 'string' ? body.senderName : 'Utilisateur';
+      const recipientId = typeof body.recipientId === 'string' ? body.recipientId : 'general';
+      const text = typeof body.text === 'string' ? body.text.trim() : '';
+
+      if (!text) {
+        res.status(400).json({ ok: false, error: 'Texte du message vide.' });
+        return;
+      }
+
+      const saved = await callProfileStore.saveMessage({
+        senderId,
+        senderName,
+        recipientId,
+        text,
+      });
+
+      res.json({ ok: true, message: { ...saved, senderId, senderName, recipientId, text } });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur lors de l’envoi du message.' });
+    }
+  });
+
+  app.post('/api/call/history', async (req, res) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      await callProfileStore.saveCallRecord({
+        callId: String(body.callId || `call-${Date.now()}`),
+        callerId: String(body.callerId || 'AFRI-GUEST'),
+        calleeId: String(body.calleeId || 'AFRI-PEER'),
+        mode: String(body.mode || 'Audio'),
+        durationSeconds: Number(body.durationSeconds || 0),
+        outcome: String(body.outcome || 'connected'),
+        direction: String(body.direction || 'outgoing'),
+      });
+      res.json({ ok: true });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur lors de l’enregistrement de l’appel.' });
+    }
+  });
+
+  app.get('/api/users', async (_req, res) => {
+    try {
+      const users = await callProfileStore.getUsers();
+      res.json({ ok: true, users });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur lors de la récupération des utilisateurs.' });
+    }
+  });
+
+  app.post('/api/users', async (req, res) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const afriCallId = typeof body.afriCallId === 'string' ? body.afriCallId.trim() : '';
+      const firstName = typeof body.firstName === 'string' ? body.firstName.trim() : '';
+      const lastName = typeof body.lastName === 'string' ? body.lastName.trim() : '';
+      const rawDisplayName = typeof body.displayName === 'string' ? body.displayName.trim() : '';
+      const effectiveDisplayName = resolveEffectiveDisplayName(rawDisplayName, firstName, lastName);
+
+      if (!afriCallId) {
+        res.status(400).json({ ok: false, error: 'Identifiant AFRI-XXXXXX requis.' });
+        return;
+      }
+
+      await callProfileStore.upsertUser({
+        afriCallId,
+        firstName,
+        lastName,
+        displayName: effectiveDisplayName,
+        phone: typeof body.phone === 'string' ? body.phone.trim() : '',
+        email: typeof body.email === 'string' ? body.email.trim() : '',
+        category: typeof body.category === 'string' ? body.category.trim() : 'Particulier',
+      });
+
+      // Met à jour instantanément la liste des pairs connectés dans le hub de signalisation
+      callSignalingHub.updatePeerDisplayName(afriCallId, effectiveDisplayName);
+
+      res.json({ ok: true, saved: true, displayName: effectiveDisplayName });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur lors de l’enregistrement de l’utilisateur.' });
+    }
+  });
+
+  app.post('/api/call/profile/regenerate', async (req, res) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const result = await callProfileStore.regenerateProfileId({
+        currentId: body.currentId,
+        profileSecret: body.profileSecret,
+      });
+      if (!result.ok) {
+        res.status(result.status).json({ ok: false, error: result.error });
+        return;
+      }
+      res.json({ ok: true, profile: result.profile });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur interne lors de la régénération de l’ID AFRI CALL.' });
+    }
   });
 
   // Empêche toute route /api/* inconnue de renvoyer index.html ("<!doctype html>")

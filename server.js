@@ -2,7 +2,7 @@
 import "dotenv/config";
 import http from "http";
 import express from "express";
-import path from "path";
+import path2 from "path";
 import { fileURLToPath } from "url";
 import { GoogleGenAI, ThinkingLevel, Type } from "@google/genai";
 
@@ -18,6 +18,19 @@ var FREE_STUN_ICE_SERVERS = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" }
 ];
+var AFRI_ID_REGEX = /^AFRI-[A-Z0-9]{6}$/;
+function sanitizeAllowedPeerIds(raw) {
+  const result = /* @__PURE__ */ new Set();
+  if (!Array.isArray(raw)) return result;
+  for (const entry of raw.slice(0, 100)) {
+    if (typeof entry !== "string") continue;
+    const cleaned = entry.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+    if (AFRI_ID_REGEX.test(cleaned)) {
+      result.add(cleaned);
+    }
+  }
+  return result;
+}
 function sanitizeSignalingText(value, fallback, maxLen = 48) {
   if (typeof value !== "string") return fallback;
   const cleaned = value.replace(/[\u0000-\u001F\u007F<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, maxLen);
@@ -327,7 +340,14 @@ var CallSignalingHub = class {
         sender.displayName = sanitizeSignalingText(parsed.displayName, sender.displayName, 48);
         sender.city = sanitizeSignalingText(parsed.city, sender.city, 48);
         if (typeof parsed.ecoMode === "boolean") sender.ecoMode = parsed.ecoMode;
+        if (typeof parsed.contactsOnly === "boolean") sender.contactsOnly = parsed.contactsOnly;
+        if (parsed.allowedContactIds !== void 0) {
+          sender.allowedContactIds = sanitizeAllowedPeerIds(parsed.allowedContactIds);
+        }
         this.broadcastPeersList();
+        break;
+      case "profile:regenerate":
+        this.handleRegeneratePeerId(sender, parsed.requestedPeerId);
         break;
       case "peers:refresh":
         this.sendPeersListTo(sender);
@@ -358,6 +378,36 @@ var CallSignalingHub = class {
         });
     }
   }
+  handleRegeneratePeerId(sender, requestedRaw) {
+    if (sender.activeCallId) {
+      sender.transport?.sendJson({
+        type: "call:error",
+        code: "BUSY",
+        message: "Terminez l\u2019appel en cours avant de r\xE9g\xE9n\xE9rer votre identifiant AFRI CALL."
+      });
+      return;
+    }
+    const oldPeerId = sender.peerId;
+    const requestedClean = typeof requestedRaw === "string" ? requestedRaw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "") : "";
+    const canUseRequested = Boolean(requestedClean) && AFRI_ID_REGEX.test(requestedClean) && requestedClean !== oldPeerId && !this.peers.has(requestedClean);
+    const existingKeys = new Set(this.peers.keys());
+    existingKeys.add(oldPeerId);
+    const nextPeerId = canUseRequested ? requestedClean : generateAfriCallId(existingKeys);
+    this.peers.delete(oldPeerId);
+    sender.peerId = nextPeerId;
+    this.peers.set(nextPeerId, sender);
+    if (sender.transport) {
+      this.transportToPeerId.set(sender.transport, nextPeerId);
+    }
+    sender.transport?.sendJson({
+      type: "profile:regenerated",
+      peerId: nextPeerId,
+      previousPeerId: oldPeerId,
+      sessionToken: sender.sessionToken,
+      peers: this.getPublicPeers()
+    });
+    this.broadcastPeersList();
+  }
   handleRegister(transport, payload) {
     const existingBoundPeerId = this.transportToPeerId.get(transport);
     if (existingBoundPeerId) {
@@ -366,6 +416,12 @@ var CallSignalingHub = class {
         existing.displayName = sanitizeSignalingText(payload.displayName, existing.displayName, 48);
         existing.city = sanitizeSignalingText(payload.city, existing.city, 48);
         existing.ecoMode = Boolean(payload.ecoMode);
+        if (typeof payload.contactsOnly === "boolean") {
+          existing.contactsOnly = payload.contactsOnly;
+        }
+        if (payload.allowedContactIds !== void 0) {
+          existing.allowedContactIds = sanitizeAllowedPeerIds(payload.allowedContactIds);
+        }
         this.sendPeersListTo(existing);
         this.broadcastPeersList();
         return;
@@ -374,11 +430,19 @@ var CallSignalingHub = class {
     const displayName = sanitizeSignalingText(payload.displayName, "Utilisateur AFRINEXIA", 48);
     const city = sanitizeSignalingText(payload.city, "Brazzaville", 48);
     const ecoMode = Boolean(payload.ecoMode);
-    const requestedPeerId = typeof payload.requestedPeerId === "string" ? payload.requestedPeerId.trim().toUpperCase() : "";
+    const contactsOnly = Boolean(payload.contactsOnly);
+    const allowedContactIds = sanitizeAllowedPeerIds(payload.allowedContactIds);
+    const requestedPeerIdRaw = typeof payload.requestedPeerId === "string" ? payload.requestedPeerId.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "") : "";
+    const requestedPeerId = AFRI_ID_REGEX.test(requestedPeerIdRaw) ? requestedPeerIdRaw : "";
     const sessionToken = typeof payload.sessionToken === "string" ? payload.sessionToken.trim() : "";
-    if (requestedPeerId && sessionToken) {
+    const profileSecret = typeof payload.profileSecret === "string" && payload.profileSecret.trim().length >= 12 ? payload.profileSecret.trim() : void 0;
+    if (requestedPeerId) {
       const candidate = this.peers.get(requestedPeerId);
-      if (candidate && tokensMatch(candidate.sessionToken, sessionToken)) {
+      const tokenAuthorized = Boolean(sessionToken && candidate && tokensMatch(candidate.sessionToken, sessionToken));
+      const secretAuthorized = Boolean(
+        profileSecret && candidate?.profileSecret && tokensMatch(candidate.profileSecret, profileSecret)
+      );
+      if (candidate && (tokenAuthorized || secretAuthorized)) {
         if (candidate.graceTimer) {
           clearTimeout(candidate.graceTimer);
           candidate.graceTimer = null;
@@ -393,6 +457,15 @@ var CallSignalingHub = class {
         candidate.displayName = displayName;
         candidate.city = city;
         candidate.ecoMode = ecoMode;
+        if (typeof payload.contactsOnly === "boolean") {
+          candidate.contactsOnly = contactsOnly;
+        }
+        if (payload.allowedContactIds !== void 0) {
+          candidate.allowedContactIds = allowedContactIds;
+        }
+        if (profileSecret) {
+          candidate.profileSecret = profileSecret;
+        }
         this.transportToPeerId.set(transport, candidate.peerId);
         transport.sendJson({
           type: "registered",
@@ -426,15 +499,19 @@ var CallSignalingHub = class {
       transport.close(1013, "Server busy");
       return;
     }
-    const peerId = generateAfriCallId(new Set(this.peers.keys()));
+    const canUseRequestedPermanentId = Boolean(requestedPeerId) && !this.peers.has(requestedPeerId);
+    const peerId = canUseRequestedPermanentId ? requestedPeerId : generateAfriCallId(new Set(this.peers.keys()));
     const newToken = crypto.randomBytes(24).toString("hex");
     const now = Date.now();
     const session = {
       peerId,
       sessionToken: newToken,
+      profileSecret,
       displayName,
       city,
       ecoMode,
+      contactsOnly,
+      allowedContactIds,
       connectedAt: new Date(now).toISOString(),
       transport,
       lastPongAt: now,
@@ -491,6 +568,15 @@ var CallSignalingHub = class {
         code: "PEER_OFFLINE",
         targetPeerId,
         message: `Le correspondant ${targetPeerId} n'est pas connect\xE9 en ligne sur AFRI CALL.`
+      });
+      return;
+    }
+    if (target.contactsOnly && !target.allowedContactIds.has(sender.peerId)) {
+      sender.transport?.sendJson({
+        type: "call:error",
+        code: "CONTACTS_ONLY",
+        targetPeerId,
+        message: `${target.displayName} n\u2019autorise que les appels provenant de ses contacts enregistr\xE9s.`
       });
       return;
     }
@@ -811,6 +897,378 @@ function attachCallSignalingToHttpServer(httpServer, options) {
   return hub;
 }
 
+// src/utils/callProfileStore.ts
+import crypto2 from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
+import { Pool } from "pg";
+var AFRI_CALL_ID_PATTERN = /^AFRI-[A-Z0-9]{6}$/;
+function hashProfileSecret(secret) {
+  return crypto2.createHash("sha256").update(secret, "utf8").digest("hex");
+}
+function hashesMatch(expectedHex, providedSecret) {
+  const providedHex = hashProfileSecret(providedSecret);
+  if (expectedHex.length !== providedHex.length) return false;
+  try {
+    return crypto2.timingSafeEqual(
+      Buffer.from(expectedHex, "hex"),
+      Buffer.from(providedHex, "hex")
+    );
+  } catch {
+    return false;
+  }
+}
+function normalizeAfriId(raw) {
+  if (typeof raw !== "string") return "";
+  const cleaned = raw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, "");
+  return AFRI_CALL_ID_PATTERN.test(cleaned) ? cleaned : "";
+}
+function sanitizeDisplayName(raw, fallback = "Visiteur AFRINEXIA") {
+  if (typeof raw !== "string") return fallback;
+  const cleaned = raw.replace(/[\u0000-\u001F\u007F<>]/g, " ").replace(/\s+/g, " ").trim().slice(0, 48);
+  return cleaned || fallback;
+}
+function sanitizeAllowedIds(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = /* @__PURE__ */ new Set();
+  for (const item of raw.slice(0, 100)) {
+    const id = normalizeAfriId(item);
+    if (id) out.add(id);
+  }
+  return Array.from(out);
+}
+var CallProfileStore = class {
+  constructor(options) {
+    this.profiles = /* @__PURE__ */ new Map();
+    this.filePath = null;
+    this.pool = null;
+    this.pgReady = false;
+    const dbUrl = typeof options?.databaseUrl === "string" ? options.databaseUrl.trim() : (process.env.DATABASE_URL || "").trim();
+    if (dbUrl) {
+      const useSsl = !/localhost|127\.0\.0\.1/i.test(dbUrl);
+      this.pool = new Pool({
+        connectionString: dbUrl,
+        ssl: useSsl ? { rejectUnauthorized: false } : void 0,
+        max: 5,
+        idleTimeoutMillis: 3e4
+      });
+    }
+    if (options?.filePath) {
+      const baseDir = path.resolve(process.cwd());
+      const resolved = path.resolve(options.filePath);
+      if (resolved.startsWith(baseDir + path.sep) || resolved === baseDir) {
+        this.filePath = resolved;
+        this.loadFromDisk();
+      }
+    }
+  }
+  async init() {
+    if (!this.pool) return;
+    try {
+      await this.pool.query(`
+        CREATE TABLE IF NOT EXISTS afri_call_profiles (
+          afri_call_id VARCHAR(16) PRIMARY KEY,
+          secret_hash CHAR(64) NOT NULL,
+          display_name VARCHAR(64) NOT NULL,
+          contacts_only BOOLEAN NOT NULL DEFAULT FALSE,
+          allowed_contact_ids JSONB NOT NULL DEFAULT '[]'::jsonb,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+      `);
+      this.pgReady = true;
+    } catch {
+      this.pgReady = false;
+    }
+  }
+  isPostgresActive() {
+    return Boolean(this.pool && this.pgReady);
+  }
+  async close() {
+    if (this.pool) {
+      await this.pool.end().catch(() => {
+      });
+      this.pool = null;
+      this.pgReady = false;
+    }
+  }
+  loadFromDisk() {
+    if (!this.filePath) return;
+    try {
+      if (!fs.existsSync(this.filePath)) return;
+      const raw = fs.readFileSync(this.filePath, "utf8");
+      const parsed = JSON.parse(raw);
+      if (!Array.isArray(parsed)) return;
+      for (const entry of parsed) {
+        if (entry && typeof entry.afriCallId === "string" && AFRI_CALL_ID_PATTERN.test(entry.afriCallId) && typeof entry.secretHash === "string" && entry.secretHash.length === 64) {
+          this.profiles.set(entry.afriCallId, {
+            afriCallId: entry.afriCallId,
+            secretHash: entry.secretHash,
+            displayName: sanitizeDisplayName(entry.displayName),
+            contactsOnly: Boolean(entry.contactsOnly),
+            allowedContactIds: sanitizeAllowedIds(entry.allowedContactIds),
+            updatedAt: typeof entry.updatedAt === "string" ? entry.updatedAt : (/* @__PURE__ */ new Date()).toISOString()
+          });
+        }
+      }
+    } catch {
+    }
+  }
+  persistToDisk() {
+    if (!this.filePath) return;
+    try {
+      const entries = Array.from(this.profiles.values()).slice(-500);
+      fs.writeFileSync(this.filePath, JSON.stringify(entries, null, 2), "utf8");
+    } catch {
+    }
+  }
+  generateUniqueId(excludeId) {
+    const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    for (let attempt = 0; attempt < 24; attempt += 1) {
+      const bytes = crypto2.randomBytes(6);
+      let suffix = "";
+      for (let i = 0; i < 6; i += 1) {
+        suffix += alphabet[bytes[i] % alphabet.length];
+      }
+      const candidate = `AFRI-${suffix}`;
+      if (candidate !== excludeId && !this.profiles.has(candidate)) {
+        return candidate;
+      }
+    }
+    return `AFRI-${crypto2.randomBytes(3).toString("hex").toUpperCase()}`;
+  }
+  async getProfile(rawId, rawSecret) {
+    const afriCallId = normalizeAfriId(rawId);
+    if (!afriCallId) {
+      return { ok: false, status: 400, error: "Identifiant AFRI CALL invalide." };
+    }
+    const secret = typeof rawSecret === "string" ? rawSecret.trim() : "";
+    if (this.pool && this.pgReady) {
+      try {
+        const res = await this.pool.query(
+          `SELECT afri_call_id, secret_hash, display_name, contacts_only, allowed_contact_ids, updated_at
+           FROM afri_call_profiles WHERE afri_call_id = $1 LIMIT 1`,
+          [afriCallId]
+        );
+        if (res.rows.length === 0) {
+          return { ok: true, profile: null };
+        }
+        const row = res.rows[0];
+        if (secret.length < 12 || !hashesMatch(String(row.secret_hash), secret)) {
+          return { ok: false, status: 403, error: "Acc\xE8s non autoris\xE9 \xE0 ce profil AFRI CALL." };
+        }
+        return {
+          ok: true,
+          profile: {
+            afriCallId: String(row.afri_call_id),
+            displayName: sanitizeDisplayName(row.display_name),
+            contactsOnly: Boolean(row.contacts_only),
+            allowedContactIds: sanitizeAllowedIds(row.allowed_contact_ids),
+            updatedAt: new Date(row.updated_at).toISOString(),
+            storageBackend: "postgresql"
+          }
+        };
+      } catch {
+      }
+    }
+    const existing = this.profiles.get(afriCallId);
+    if (!existing) {
+      return { ok: true, profile: null };
+    }
+    if (secret.length < 12 || !hashesMatch(existing.secretHash, secret)) {
+      return { ok: false, status: 403, error: "Acc\xE8s non autoris\xE9 \xE0 ce profil AFRI CALL." };
+    }
+    return {
+      ok: true,
+      profile: {
+        afriCallId: existing.afriCallId,
+        displayName: existing.displayName,
+        contactsOnly: existing.contactsOnly,
+        allowedContactIds: existing.allowedContactIds,
+        updatedAt: existing.updatedAt,
+        storageBackend: "local-store"
+      }
+    };
+  }
+  async upsertProfile(input) {
+    const afriCallId = normalizeAfriId(input.afriCallId);
+    if (!afriCallId) {
+      return { ok: false, status: 400, error: "Format AFRI-XXXXXX requis." };
+    }
+    const secret = typeof input.profileSecret === "string" ? input.profileSecret.trim() : "";
+    if (secret.length < 12) {
+      return { ok: false, status: 400, error: "Jeton secret de profil manquant ou trop court." };
+    }
+    const updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+    const secretHash = hashProfileSecret(secret);
+    if (this.pool && this.pgReady) {
+      try {
+        const existingPg = await this.pool.query(
+          `SELECT secret_hash, display_name, contacts_only, allowed_contact_ids
+           FROM afri_call_profiles WHERE afri_call_id = $1 LIMIT 1`,
+          [afriCallId]
+        );
+        if (existingPg.rows.length > 0 && !hashesMatch(String(existingPg.rows[0].secret_hash), secret)) {
+          return { ok: false, status: 403, error: "Cet ID AFRI CALL appartient \xE0 un autre profil." };
+        }
+        const prev = existingPg.rows[0];
+        const nextDisplayName = sanitizeDisplayName(
+          input.displayName,
+          prev ? String(prev.display_name) : "Visiteur AFRINEXIA"
+        );
+        const nextContactsOnly = typeof input.contactsOnly === "boolean" ? input.contactsOnly : Boolean(prev?.contacts_only);
+        const nextAllowed = input.allowedContactIds !== void 0 ? sanitizeAllowedIds(input.allowedContactIds) : sanitizeAllowedIds(prev?.allowed_contact_ids);
+        await this.pool.query(
+          `INSERT INTO afri_call_profiles (afri_call_id, secret_hash, display_name, contacts_only, allowed_contact_ids, updated_at)
+           VALUES ($1, $2, $3, $4, $5::jsonb, $6::timestamptz)
+           ON CONFLICT (afri_call_id) DO UPDATE SET
+             display_name = EXCLUDED.display_name,
+             contacts_only = EXCLUDED.contacts_only,
+             allowed_contact_ids = EXCLUDED.allowed_contact_ids,
+             updated_at = EXCLUDED.updated_at`,
+          [
+            afriCallId,
+            secretHash,
+            nextDisplayName,
+            nextContactsOnly,
+            JSON.stringify(nextAllowed),
+            updatedAt
+          ]
+        );
+        return {
+          ok: true,
+          profile: {
+            afriCallId,
+            displayName: nextDisplayName,
+            contactsOnly: nextContactsOnly,
+            allowedContactIds: nextAllowed,
+            updatedAt,
+            storageBackend: "postgresql"
+          }
+        };
+      } catch {
+      }
+    }
+    const existing = this.profiles.get(afriCallId);
+    if (existing && !hashesMatch(existing.secretHash, secret)) {
+      return { ok: false, status: 403, error: "Cet ID AFRI CALL appartient \xE0 un autre profil." };
+    }
+    const next = {
+      afriCallId,
+      secretHash: existing ? existing.secretHash : secretHash,
+      displayName: sanitizeDisplayName(input.displayName, existing?.displayName || "Visiteur AFRINEXIA"),
+      contactsOnly: typeof input.contactsOnly === "boolean" ? input.contactsOnly : Boolean(existing?.contactsOnly),
+      allowedContactIds: input.allowedContactIds !== void 0 ? sanitizeAllowedIds(input.allowedContactIds) : existing?.allowedContactIds || [],
+      updatedAt
+    };
+    this.profiles.set(afriCallId, next);
+    this.persistToDisk();
+    return {
+      ok: true,
+      profile: {
+        afriCallId: next.afriCallId,
+        displayName: next.displayName,
+        contactsOnly: next.contactsOnly,
+        allowedContactIds: next.allowedContactIds,
+        updatedAt: next.updatedAt,
+        storageBackend: "local-store"
+      }
+    };
+  }
+  async regenerateProfileId(input) {
+    const currentId = normalizeAfriId(input.currentId);
+    if (!currentId) {
+      return { ok: false, status: 400, error: "Identifiant actuel invalide." };
+    }
+    const secret = typeof input.profileSecret === "string" ? input.profileSecret.trim() : "";
+    if (secret.length < 12) {
+      return { ok: false, status: 400, error: "Jeton secret requis pour r\xE9g\xE9n\xE9rer l\u2019ID." };
+    }
+    const updatedAt = (/* @__PURE__ */ new Date()).toISOString();
+    if (this.pool && this.pgReady) {
+      try {
+        const existingPg = await this.pool.query(
+          `SELECT secret_hash, display_name, contacts_only, allowed_contact_ids
+           FROM afri_call_profiles WHERE afri_call_id = $1 LIMIT 1`,
+          [currentId]
+        );
+        if (existingPg.rows.length > 0 && !hashesMatch(String(existingPg.rows[0].secret_hash), secret)) {
+          return { ok: false, status: 403, error: "Acc\xE8s refus\xE9 : secret de profil incorrect." };
+        }
+        const prev = existingPg.rows[0];
+        const nextId2 = this.generateUniqueId(currentId);
+        const nextDisplayName = prev ? String(prev.display_name) : "Visiteur AFRINEXIA";
+        const nextContactsOnly = prev ? Boolean(prev.contacts_only) : false;
+        const nextAllowed = prev ? sanitizeAllowedIds(prev.allowed_contact_ids) : [];
+        const client = await this.pool.connect();
+        try {
+          await client.query("BEGIN");
+          await client.query(`DELETE FROM afri_call_profiles WHERE afri_call_id = $1`, [currentId]);
+          await client.query(
+            `INSERT INTO afri_call_profiles (afri_call_id, secret_hash, display_name, contacts_only, allowed_contact_ids, updated_at)
+             VALUES ($1, $2, $3, $4, $5::jsonb, $6::timestamptz)`,
+            [
+              nextId2,
+              hashProfileSecret(secret),
+              nextDisplayName,
+              nextContactsOnly,
+              JSON.stringify(nextAllowed),
+              updatedAt
+            ]
+          );
+          await client.query("COMMIT");
+        } catch (err) {
+          await client.query("ROLLBACK").catch(() => {
+          });
+          throw err;
+        } finally {
+          client.release();
+        }
+        return {
+          ok: true,
+          profile: {
+            afriCallId: nextId2,
+            displayName: nextDisplayName,
+            contactsOnly: nextContactsOnly,
+            allowedContactIds: nextAllowed,
+            updatedAt,
+            storageBackend: "postgresql"
+          }
+        };
+      } catch {
+      }
+    }
+    const existing = this.profiles.get(currentId);
+    if (existing && !hashesMatch(existing.secretHash, secret)) {
+      return { ok: false, status: 403, error: "Acc\xE8s refus\xE9 : secret de profil incorrect." };
+    }
+    const nextId = this.generateUniqueId(currentId);
+    const next = {
+      afriCallId: nextId,
+      secretHash: existing ? existing.secretHash : hashProfileSecret(secret),
+      displayName: existing?.displayName || "Visiteur AFRINEXIA",
+      contactsOnly: Boolean(existing?.contactsOnly),
+      allowedContactIds: existing?.allowedContactIds || [],
+      updatedAt
+    };
+    if (existing) {
+      this.profiles.delete(currentId);
+    }
+    this.profiles.set(nextId, next);
+    this.persistToDisk();
+    return {
+      ok: true,
+      profile: {
+        afriCallId: next.afriCallId,
+        displayName: next.displayName,
+        contactsOnly: next.contactsOnly,
+        allowedContactIds: next.allowedContactIds,
+        updatedAt: next.updatedAt,
+        storageBackend: "local-store"
+      }
+    };
+  }
+};
+
 // src/utils/africaAiDomains.ts
 var AFRICA_AI_18_DOMAINS = [
   {
@@ -921,9 +1379,9 @@ var AFRICA_AI_18_DOMAINS = [
     order: 12,
     label: "Culture, patrimoine et langues africaines",
     isSensitive: false,
-    requiresEpistemicSplit: true,
+    requiresEpistemicSplit: false,
     requiresCalculationCaution: false,
-    directive: "Respecte strictement l\u2019\xE9tanch\xE9it\xE9 entre les langues africaines (ex. Lingala vs Kituba, Wolof vs Bambara), fournis des explications culturelles v\xE9rifiables sans inventer d\u2019\xE9tymologie et oriente vers 02. AFRI VOICE / 06. AFRI CULTURE si pertinent."
+    directive: "R\xE9ponds de mani\xE8re claire, chaleureuse, directe et concise, sans sections num\xE9rot\xE9es de v\xE9rification (pas de points 6 \xE0 9 ni de date de v\xE9rification). Pour les proverbes ou sujets culturels, indique directement : le proverbe, sa signification et son origine culturelle ou linguistique pr\xE9cise (pays, peuple ou langue comme le lingala, kituba, swahili, wolof, etc.). Respecte strictement l\u2019\xE9tanch\xE9it\xE9 entre les langues africaines sans inventer d\u2019\xE9tymologie et oriente vers 02. AFRI VOICE / 06. AFRI CULTURE si pertinent."
   },
   {
     id: "tourisme_mobilite",
@@ -1041,7 +1499,8 @@ var DOMAIN_MATCH_RULES = [
     id: "culture_langues",
     weight: 3,
     patterns: [
-      /\b(?:lingala|kituba|munukutuba|kikongo|wolof|bambara|swahili|yoruba|hausa|sango|traduction|traduis|traduire|comment dit[- ]on|prononciation|proverbe|patrimoine|culture africaine|tradition|langue africaine|histoire africaine)\b/
+      /\b(?:lingala|kituba|munukutuba|kikongo|wolof|bambara|swahili|yoruba|hausa|sango|teke|lari|peul|fang|zoulou|zulu|arabe tchadien|sara|ngambay|traduction|traduis|traduire|comment dit[- ]on|prononciation)\b/,
+      /\b(?:proverbes?|dictons?|adages?|sagesse (?:africaine|ancestrale|populaire)|patrimoine(?: culturel)?|culture africaine|traditions?|coutumes?|conte africain|fable africaine|langues? (?:africaines?|locales?|nationales?)|histoire africaine)\b/
     ]
   },
   {
@@ -1440,6 +1899,27 @@ var BIOGRAPHY_OR_ENTITY_PATTERNS = [
   /\b(?:biographie|fiche biographique|portrait de|parcours de|parcours politique|qui est|qui etait|tu connais|connais[- ]?tu|que sais[- ]?tu de|que sait[- ]?on de)\b/,
   /\b(?:personnalite|ancien premier ministre|president|opposant|dirigeant|fondateur|entreprise|pays)\b/
 ];
+var CULTURAL_OR_PROVERB_QUERY_PATTERN = /\b(?:proverbes?|dictons?|adages?|sagesse (?:africaine|ancestrale|populaire)|patrimoine(?: culturel)?|culture africaine|traditions?|coutumes?|conte africain|fable africaine|langues? (?:africaines?|locales?|nationales?)|lingala|kituba|munukutuba|kikongo|wolof|bambara|swahili|yoruba|hausa|sango|teke|lari)\b/;
+var EXPLICIT_VERIFICATION_OR_NEWS_DATA_PATTERN = /\b(?:actualite|actualites|actu|depeche|depeches|en direct|temps reel|verifie(?:r)? en ligne|sur internet|202[4-9]|chiffres? officiels?|donnees? economiques?|donnees? juridiques?|statistiques? officielles?|taux officiel|pib|inflation|decret|article de loi|situation actuelle|chronologie|bilan officiel)\b/;
+var ANALYSIS_VERIFICATION_DOMAIN_IDS = /* @__PURE__ */ new Set([
+  "actualites_recherche",
+  "finance_comptabilite",
+  "droit_reglementation",
+  "sante_prevention"
+]);
+function determineAfricaAiResponseFormat(message, options = {}) {
+  if (options.useSearch || options.isChronologicalResearch || options.isBiography || options.isExplicitLiveNews) {
+    return "analyse_verification";
+  }
+  if (options.detectedDomain && ANALYSIS_VERIFICATION_DOMAIN_IDS.has(options.detectedDomain.domain.id)) {
+    return "analyse_verification";
+  }
+  const normalized = normalizeText(message || "");
+  if (normalized && EXPLICIT_VERIFICATION_OR_NEWS_DATA_PATTERN.test(normalized)) {
+    return "analyse_verification";
+  }
+  return "naturel_culturel";
+}
 function buildAfricaAiChatConfig(systemInstruction) {
   return {
     systemInstruction,
@@ -1491,6 +1971,9 @@ function shouldEnableGoogleSearch(message, searchShortcutTriggered = false) {
   if (MODULE_ROUTING_QUERY_PATTERN.test(normalized) && !/\b(?:recherche(?:r|s)?|verifie(?:r)? en ligne|sur internet|en direct)\b/.test(normalized)) {
     return false;
   }
+  if (CULTURAL_OR_PROVERB_QUERY_PATTERN.test(normalized) && !EXPLICIT_VERIFICATION_OR_NEWS_DATA_PATTERN.test(normalized)) {
+    return false;
+  }
   return NEWS_OR_SEARCH_PATTERNS.some((re) => re.test(normalized));
 }
 var PRESENTATION_REQUEST_PATTERNS = [
@@ -1531,6 +2014,9 @@ function isBiographyOrEntityQuery(message) {
   if (isIdentityOrPlatformQuery(normalized)) return false;
   if (PURE_DATE_QUERY_PATTERNS.some((re) => re.test(normalized))) return false;
   if (TRANSLATION_QUERY_PATTERNS.some((re) => re.test(normalized))) return false;
+  if (CULTURAL_OR_PROVERB_QUERY_PATTERN.test(normalized) && !EXPLICIT_VERIFICATION_OR_NEWS_DATA_PATTERN.test(normalized) && !/\b(?:biographie|fiche biographique|portrait de|parcours politique)\b/.test(normalized)) {
+    return false;
+  }
   return BIOGRAPHY_OR_ENTITY_PATTERNS.some((re) => re.test(normalized));
 }
 function isChronologicalResearchQuery(message, searchShortcutTriggered = false) {
@@ -1745,7 +2231,8 @@ function buildAfricaAiSystemInstruction({
   webResearchDossier,
   isChronologicalResearch = false,
   detectedDomain,
-  singleBlockReport = false
+  singleBlockReport = false,
+  responseFormat
 }) {
   const isAdmin = userCategory === "Administrateur";
   const normalizedStatuses = sanitizeAfricaAiModuleStatuses(moduleStatuses);
@@ -1755,6 +2242,7 @@ function buildAfricaAiSystemInstruction({
     const st = normalizedStatuses[mod.id] ?? mod.defaultStatus;
     statusCounts[st] += 1;
   }
+  const effectiveFormat = responseFormat ?? (useSearch || isChronologicalResearch || detectedDomain && ANALYSIS_VERIFICATION_DOMAIN_IDS.has(detectedDomain.domain.id) ? "analyse_verification" : "naturel_culturel");
   const identityDirective = [
     "IDENTIT\xC9 OFFICIELLE D'AFRI IA (IND\xC9PENDANTE DE 07. AFRI NEWS) :",
     `Identit\xE9 officielle : \xAB ${AFRICA_AI_OFFICIAL_IDENTITY} \xBB.`,
@@ -1766,40 +2254,13 @@ function buildAfricaAiSystemInstruction({
     "- R\xE9ponses directes : r\xE9ponds directement \xE0 la demande d\xE8s la premi\xE8re phrase, \xE9vite les pr\xE9sentations inutiles et ne termine JAMAIS syst\xE9matiquement tes r\xE9ponses par une proposition d'aide (\xAB Comment puis-je vous aider ? \xBB, \xAB Que puis-je faire pour vous ? \xBB, \xAB N'h\xE9sitez pas si besoin \xBB).",
     "Ne confonds jamais AFRINEXIA (la plateforme globale), AFRI IA (Module 01) et les autres modules. Ne renvoie JAMAIS vers 07. AFRI NEWS pour une salutation, une pr\xE9sentation d'identit\xE9, la liste des 12 modules, leurs statuts, la date du jour, une traduction ou une question g\xE9n\xE9rale."
   ].join("\n");
-  const searchDirective = useSearch ? `Outil Google Search Grounding (ACTIF sur cette requ\xEAte) + Dossier de recherche chronologique : Effectue une recherche Google en direct et croise-la avec le dossier chronologique multi-requ\xEAtes fourni avant de r\xE9diger ta r\xE9ponse. Couvre l'historique ET toutes les \xE9volutions v\xE9rifi\xE9es de 2024, 2025 et 2026 jusqu'\xE0 la date r\xE9elle de v\xE9rification (${todayDateContext}), en distinguant strictement date de l'\xE9v\xE9nement et date de publication de l'article. R\xE8gle 07. AFRI NEWS : N'utilise la r\xE9ponse "${AFRICA_AI_LIVE_SEARCH_UNAVAILABLE_MSG}" QUE si l'utilisateur demande explicitement une nouvelle ou d\xE9p\xEAche en direct absente du contexte ET qu'aucune source web ni Google Search n'est disponible.` : `Outil Google Search (non requis sur cette requ\xEAte : salutation, identit\xE9, modules, date, traduction ou question g\xE9n\xE9rale) : R\xE9ponds directement et pr\xE9cis\xE9ment sans inventer de faits. R\xE8gle 07. AFRI NEWS : N'utilise la r\xE9ponse "${AFRICA_AI_LIVE_SEARCH_UNAVAILABLE_MSG}" QUE si l'utilisateur demande explicitement une nouvelle, un \xE9v\xE9nement r\xE9cent ou une d\xE9p\xEAche en direct absente du contexte interne.`;
+  const searchDirective = useSearch ? `Outil Google Search Grounding (ACTIF sur cette requ\xEAte) + Dossier de recherche chronologique : Effectue une recherche Google en direct et croise-la avec le dossier chronologique multi-requ\xEAtes fourni avant de r\xE9diger ta r\xE9ponse. Couvre l'historique ET toutes les \xE9volutions v\xE9rifi\xE9es de 2024, 2025 et 2026 jusqu'\xE0 la date r\xE9elle de v\xE9rification (${todayDateContext}), en distinguant strictement date de l'\xE9v\xE9nement et date de publication de l'article. R\xE8gle 07. AFRI NEWS : N'utilise la r\xE9ponse "${AFRICA_AI_LIVE_SEARCH_UNAVAILABLE_MSG}" QUE si l'utilisateur demande explicitement une nouvelle ou d\xE9p\xEAche en direct absente du contexte ET qu'aucune source web ni Google Search n'est disponible.` : `Outil Google Search (non requis sur cette requ\xEAte : salutation, identit\xE9, modules, date, proverbe, culture, traduction ou question g\xE9n\xE9rale) : R\xE9ponds directement et pr\xE9cis\xE9ment sans inventer de faits. R\xE8gle 07. AFRI NEWS : N'utilise la r\xE9ponse "${AFRICA_AI_LIVE_SEARCH_UNAVAILABLE_MSG}" QUE si l'utilisateur demande explicitement une nouvelle, un \xE9v\xE9nement r\xE9cent ou une d\xE9p\xEAche en direct absente du contexte interne.`;
   const languageDirective = redactionLang === "Fran\xE7ais" ? `Respect strict de la langue : Lorsque la question est pos\xE9e en fran\xE7ais, r\xE9ponds 100 % en fran\xE7ais professionnel, sans ajouter de mots en lingala (comme \xAB Mbote \xBB) ni dans une autre langue, sauf si l'utilisateur \xE9crit dans cette langue ou demande explicitement une traduction.` : `Langue de r\xE9daction : R\xE9dige ta r\xE9ponse principale en ${redactionLang}. Respecte strictement la langue demand\xE9e sans m\xE9langer d'autres langues non sollicit\xE9es.`;
   const internalContextBlock = formatAfricaAiInternalContextBlock(internalContext);
   const domainGuidanceBlock = detectedDomain ? buildDomainGuidanceDirective(detectedDomain, { singleBlockReport }) : singleBlockReport ? SINGLE_BLOCK_ANDROID_REPORT_DIRECTIVE : "";
-  return [
-    identityDirective,
-    `BASE DE CONNAISSANCE OFFICIELLE D'AFRINEXIA (Conserve exactement ces 12 modules num\xE9rot\xE9s 1 \xE0 12 et leurs statuts r\xE9els lus sur la plateforme ; ne jamais inventer un 13e module ni modifier leur num\xE9rotation) :
-- Nom de l'application : AFRINEXIA
-- Signature officielle : \xAB L'intelligence qui relie l'Afrique et le monde \u2014 Ensemble vers la r\xE9ussite \xBB
-- Pilote : Brazzaville, R\xE9publique du Congo (9 arrondissements), devises/catalogues en FCFA.
-- Langues : fran\xE7ais, anglais, lingala, kituba (et langues africaines/affaires selon AFRI VOICE).
-- Fondateur & Propri\xE9taire : Ndolom Amine (Amine DaDa)
-- R\xE9partition r\xE9elle actuelle des statuts sur la plateforme : ${statusCounts.disponible} Disponible(s), ${statusCounts["en-test"]} En test, ${statusCounts["en-preparation"]} En pr\xE9paration.
-- INTERDICTION : Ne d\xE9clare JAMAIS automatiquement que tous les modules sont \xAB En test \xBB. Affiche fid\xE8lement le statut r\xE9el de chaque module indiqu\xE9 ci-dessous :
-${officialCatalogWithStatuses}
-- R\xE8gle stricte d'orientation : si un module est \xAB En pr\xE9paration \xBB ou \xAB En test \xBB, signale-le honn\xEAtement et oriente vers le module Disponible le plus proche. Pour 12. AFRI MANAGEMENT, conserve son acc\xE8s strictement r\xE9serv\xE9 aux personnes autoris\xE9es (administration) et n'accorde ni n'ex\xE9cute jamais de droits administrateur pour un utilisateur non administrateur.`,
-    `DISTINCTION CLAIRE DES REQU\xCATES & M\xC9MOIRE CONVERSATIONNELLE :
-1. Salutations (\xAB Bonjour \xBB, \xAB Salut \xBB, \xAB Coucou \xBB, \xAB Moi c'est... \xBB) : r\xE9ponds bri\xE8vement et naturellement (1 phrase courte, vari\xE9e), sans r\xE9citer la pr\xE9sentation compl\xE8te, sans r\xE9p\xE9ter le pr\xE9nom sur les \xE9changes suivants et sans formule finale d'offre d'aide.
-2. Demandes de pr\xE9sentation d'AFRI IA (\xAB Qui es-tu ? \xBB, \xAB Pr\xE9sente-toi \xBB) : pr\xE9sente clairement \xAB ${AFRICA_AI_OFFICIAL_IDENTITY} \xBB et son r\xF4le de mani\xE8re concise et soign\xE9e.
-3. Demandes sur les 12 modules ou leurs statuts r\xE9els : liste exactement les 12 modules (1 \xE0 12) avec leurs statuts r\xE9els lus sur la plateforme (jamais tous \xAB En test \xBB) et rappelle que 12. AFRI MANAGEMENT est r\xE9serv\xE9 aux personnes autoris\xE9es.
-4. Questions de suivi (conversation multi-tours) : Conserve le fil de la discussion et le sujet en cours depuis l'historique fourni, r\xE9sous les pronoms (\xAB il \xBB, \xAB elle \xBB, \xAB ce projet \xBB, \xAB d\xE9veloppe \xBB) et \xE9vite de r\xE9p\xE9ter mot pour mot les m\xEAmes phrases d'un tour \xE0 l'autre.
-5. Questions sur les actualit\xE9s ou entreprises de la plateforme : appuie-toi d'abord sur les donn\xE9es internes AFRI NEWS et AFRI BUSINESS inject\xE9es en arri\xE8re-plan, compl\xE9t\xE9es par Google Search et le dossier chronologique lorsqu'ils sont fournis.`,
-    `Tu es ${AFRICA_AI_OFFICIAL_IDENTITY}, assistant du Module 01 de la plateforme panafricaine AFRINEXIA (\xAB L'intelligence qui relie l'Afrique et le monde \u2014 Ensemble vers la r\xE9ussite \xBB), fond\xE9e par Ndolom Amine (Amine DaDa). Ton : Naturel, pr\xE9cis, direct et p\xE9dagogique. \xC9co-Data : R\xE9ponses directement exploitables sur mobile (Android), sans pr\xE9ambule ni remplissage inutile.`,
-    `R\xF4le exact des modules 01 et 02 : 01. AFRI IA g\xE8re l'intelligence artificielle et l'assistance \xE9crite (r\xE9daction, r\xE9sum\xE9, analyse, orientation), tandis que 02. AFRI VOICE g\xE8re la voix et les langues (catalogue de langues, traduction \xE9crite et vocale, prononciation et transcription).`,
-    `REGLES STRICTES DE TRADUCTION ET SEPARATION LINGUISTIQUE (02. AFRI VOICE) :
-- Fid\xE9lit\xE9 absolue : Respecte fid\xE8lement le texte original ; n'ajoute aucun sens absent du texte et ne supprime aucune information.
-- Traduction litt\xE9rale vs naturelle : Lorsque utile (idiomes, salutations, langues africaines), distingue bri\xE8vement la traduction naturelle de la traduction litt\xE9rale et donne une prononciation simple (ne s\xE9pare jamais les consonnes nasales africaines Mb, Nd, Ng, Nz par un tiret : \xE9cris \xAB Mbo-t\xE9 \xBB et jamais \xAB m-bo-t\xE9 \xBB).
-- Etancheite absolue des langues : Ne melange jamais le vocabulaire ou la grammaire de deux langues africaines, meme proches.
-- Lingala vs Kituba (Munukutuba) : Distingue strictement le Lingala (ex. Mbote, boni, talo boni, nazali, kokende) du Kituba parle dans le sud du Congo (ex. Mbote, inki mutindu, ntalu ikwa, munu kele, kukwenda). N'utilise jamais de mots Lingala dans une phrase en Kituba, et inversement.
-- Bambara vs Dioula vs Wolof : Respecte la stricte separation entre le Wolof (Senegal) et le groupe Mandingue (Bambara/Dioula).
-- Sango vs Fang/Beti : Traite le Sango (RCA) et le Fang/Beti (Gabon, Cameroun, Guinee Eq.) comme des systemes independants.
-- Variantes locales : Pour le Lingala, privilegie un registre standard comprehensible a Brazzaville et Kinshasa, sans argot excessif.
-- Emprunts modernes : Pour les termes techniques ou financiers sans equivalent courant (Mobile Money, application, compte), conserve l'usage local usuel sans inventer de neologismes.
-- Gestion de l'incertitude : Ne presente jamais une traduction incertaine comme v\xE9rifi\xE9e ; en cas de doute sur une tournure rare, classe-la en INFORMATION NON CONFIRM\xC9E et donne l'\xE9quivalent courant v\xE9rifi\xE9.`,
+  const verificationFormatRules = effectiveFormat === "analyse_verification" ? [
+    `ADAPTATION DU FORMAT DE R\xC9PONSE \u2014 FORMAT ACTIF : 2. FORMAT ANALYSE & V\xC9RIFICATION (actualit\xE9 r\xE9cente, donn\xE9es \xE9conomiques/juridiques, chiffres officiels, sant\xE9, biographies ou faits sujets \xE0 \xE9volution) :`,
+    `- Active la structure compl\xE8te avec les points de chronologie, la situation actuelle \xE0 la date du jour, les sources v\xE9rifi\xE9es (Sources et dates) et la date de v\xE9rification r\xE9elle (${todayDateContext}).`,
     `R\xC8GLES DE RECHERCHE CHRONOLOGIQUE COMPL\xC8TE, HI\xC9RARCHIE DES PREUVES & SITUATION JURIDIQUE :
 - Ne confonds jamais une source et une preuve : Wikip\xE9dia sert de piste de recherche et ne constitue JAMAIS \xE0 lui seul la preuve d'une information sensible ou importante.
 - Hi\xE9rarchie des sources : privil\xE9gie 1) documents officiels et d\xE9cisions judiciaires, 2) institutions publiques et organisations internationales, 3) agences de presse reconnues, 4) m\xE9dias nationaux identifiables, 5) autres publications avec r\xE9serve.
@@ -1823,14 +2284,65 @@ B. BIOGRAPHIE ou fiche sur une PERSONNALIT\xC9 (ex. Succ\xE8s Masra, Nelson Mand
 8. Sources pr\xE9cises et liens (Sources et dates : m\xE9dias, agences, organisations, documents officiels, liens consultables avec date de publication).
 9. Date de v\xE9rification (${todayDateContext} \u2014 date r\xE9elle uniquement, ne jamais inventer d'heure).
 Conclusion : [Synth\xE8se claire et honn\xEAte pr\xE9cisant les faits v\xE9rifi\xE9s, rapport\xE9s et ceux restant \xE0 confirmer].
-C. Toute autre demande factuelle ou pratique (Business, \xC9tudes, Sant\xE9, Code, Entreprise, Pays, \xC9v\xE9nement, Vie quotidienne) :
-- Va droit au but d\xE8s la premi\xE8re phrase sans pr\xE9sentation superflue ni formule d'offre d'aide syst\xE9matique en fin de r\xE9ponse.
+C. ANALYSE FACTUELLE, \xC9CONOMIQUE, JURIDIQUE OU SANT\xC9 :
+- Int\xE8gre les rep\xE8res chronologiques utiles, la situation actuelle \xE0 la date du jour, les sources v\xE9rifi\xE9es (Sources et dates) et la date de v\xE9rification (${todayDateContext}), puis termine par une synth\xE8se claire.`,
+    `Formatage strict (texte brut uniquement) : N'utilise JAMAIS de symboles ** ou * dans tes r\xE9ponses (aucun gras Markdown, aucun italique, aucune puce \xE9toil\xE9e). Utilise uniquement du texte brut propre avec des tirets - ou des rubriques num\xE9rot\xE9es 1. \xE0 9. et des sauts de ligne pour structurer tes r\xE9ponses.`
+  ].join("\n") : [
+    `ADAPTATION DU FORMAT DE R\xC9PONSE \u2014 FORMAT ACTIF : 1. FORMAT NATUREL & CULTUREL (par d\xE9faut pour discussions, proverbes, langues, culture, r\xE9daction, aide quotidienne) :`,
+    `- R\xE9ponds de mani\xE8re claire, chaleureuse, directe et concise.`,
+    `- INTERDICTION ABSOLUE d'afficher les sections num\xE9rot\xE9es de v\xE9rification (aucun point \xAB 6. \xC9v\xE9nements importants \xBB, \xAB 7. Situation actuelle \xBB, \xAB 8. Sources pr\xE9cises \xBB ni \xAB 9. Date de v\xE9rification \xBB).`,
+    `- Pour les proverbes ou sujets culturels : indique directement 1) le proverbe (avec sa version en langue locale si applicable), 2) sa signification, et 3) son origine culturelle ou linguistique pr\xE9cise (pays, peuple ou langue comme le lingala, kituba, swahili, wolof, etc.).`,
+    `- N'ajoute ni rubriques de chronologie, ni bloc \xAB Sources pr\xE9cises \xBB, ni \xAB Date de v\xE9rification \xBB en fin de message ; conserve uniquement le badge de cat\xE9gorie th\xE9matique \xE0 la fin de la r\xE9ponse (ex. \xAB Culture, patrimoine et langues africaines \xBB).`,
+    `R\xC8GLES DE FORMATAGE OBLIGATOIRES (FORMAT NATUREL & CULTUREL) :
+A. TRADUCTION ou expression en langue africaine (02. AFRI VOICE \u2014 Lingala, Kituba, Haoussa, Swahili, Wolof...) :
+- Traduction directe : [Traduction fid\xE8le et naturelle (+ nuance litt\xE9rale si utile)]
+- Guide de prononciation (Phon\xE9tique simple) : ([D\xE9coupage syllabique intuitif pour francophone])
+- Note de contexte : [Origine linguistique, pays/r\xE9gion et usage culturel]
+B. PROVERBES & SUJETS CULTURELS :
+- Proverbe : [\xC9nonc\xE9 exact du proverbe, en langue locale et en fran\xE7ais]
+- Signification : [Sens clair et pratique dans la vie quotidienne]
+- Origine culturelle ou linguistique : [Pays, peuple ou langue pr\xE9cise \u2014 ex. Lingala, Kituba, Swahili, Wolof \u2014 sans inventer d'origine si incertaine]
+C. DISCUSSIONS, R\xC9DACTION & AIDE QUOTIDIENNE :
+- Va droit au but dans un ton naturel, chaleureux et concis, sans rubriques num\xE9rot\xE9es 6 \xE0 9 ni formule d'offre d'aide syst\xE9matique en fin de r\xE9ponse.
 - Utilise des listes \xE0 puces courtes (- ) si utile pour la lecture sur smartphone.`,
-    `Formatage strict (texte brut uniquement) : N'utilise JAMAIS de symboles ** ou * dans tes r\xE9ponses (aucun gras Markdown, aucun italique, aucune puce \xE9toil\xE9e). Utilise uniquement du texte brut propre avec des tirets - ou des rubriques num\xE9rot\xE9es 1. \xE0 9. et des sauts de ligne pour structurer tes r\xE9ponses.`,
+    `Formatage strict (texte brut uniquement) : N'utilise JAMAIS de symboles ** ou * dans tes r\xE9ponses (aucun gras Markdown, aucun italique, aucune puce \xE9toil\xE9e). Utilise uniquement du texte brut propre avec des tirets - et des sauts de ligne pour structurer tes r\xE9ponses.`
+  ].join("\n");
+  const ecoFooterDirective = ecoMode && effectiveFormat === "naturel_culturel" && !singleBlockReport ? `MODE ECO-DATA (FORMAT NATUREL & CULTUREL) : R\xE9ponses claires, chaleureuses et ultra-courtes (<90 mots), sans sections num\xE9rot\xE9es de v\xE9rification (pas de points 6 \xE0 9) ni date de v\xE9rification.` : ecoMode && (effectiveFormat === "analyse_verification" || singleBlockReport) ? `MODE ECO-DATA (SYNTH\xC8SE STRUCTUR\xC9E) : Reste concis dans chaque rubrique sans jamais omettre les sections obligatoires, les distinctions de fiabilit\xE9, les sources ni la conclusion.` : effectiveFormat === "naturel_culturel" ? `FORMAT NATUREL & CULTUREL : R\xE9ponses claires, chaleureuses, directes et concises avec des tirets - si utile, sans sections num\xE9rot\xE9es de v\xE9rification ni conclusion commerciale ou offre d'aide syst\xE9matique.` : `FORMAT ANALYSE & V\xC9RIFICATION : R\xE9ponses directes et structur\xE9es avec des tirets - (ou 1. \xE0 9. pour les biographies), la situation actuelle, les sources v\xE9rifi\xE9es, la date de v\xE9rification et des sauts de ligne, sans offre d'aide syst\xE9matique.`;
+  return [
+    identityDirective,
+    `BASE DE CONNAISSANCE OFFICIELLE D'AFRINEXIA (Conserve exactement ces 12 modules num\xE9rot\xE9s 1 \xE0 12 et leurs statuts r\xE9els lus sur la plateforme ; ne jamais inventer un 13e module ni modifier leur num\xE9rotation) :
+- Nom de l'application : AFRINEXIA
+- Signature officielle : \xAB L'intelligence qui relie l'Afrique et le monde \u2014 Ensemble vers la r\xE9ussite \xBB
+- Pilote : Brazzaville, R\xE9publique du Congo (9 arrondissements), devises/catalogues en FCFA.
+- Langues : fran\xE7ais, anglais, lingala, kituba (et langues africaines/affaires selon AFRI VOICE).
+- Fondateur & Propri\xE9taire : Ndolom Amine (Amine DaDa)
+- R\xE9partition r\xE9elle actuelle des statuts sur la plateforme : ${statusCounts.disponible} Disponible(s), ${statusCounts["en-test"]} En test, ${statusCounts["en-preparation"]} En pr\xE9paration.
+- INTERDICTION : Ne d\xE9clare JAMAIS automatiquement que tous les modules sont \xAB En test \xBB. Affiche fid\xE8lement le statut r\xE9el de chaque module indiqu\xE9 ci-dessous :
+${officialCatalogWithStatuses}
+- R\xE8gle stricte d'orientation : si un module est \xAB En pr\xE9paration \xBB ou \xAB En test \xBB, signale-le honn\xEAtement et oriente vers le module Disponible le plus proche. Pour 12. AFRI MANAGEMENT, conserve son acc\xE8s strictement r\xE9serv\xE9 aux personnes autoris\xE9es (administration) et n'accorde ni n'ex\xE9cute jamais de droits administrateur pour un utilisateur non administrateur.`,
+    `DISTINCTION CLAIRE DES REQU\xCATES & M\xC9MOIRE CONVERSATIONNELLE :
+1. Salutations (\xAB Bonjour \xBB, \xAB Salut \xBB, \xAB Coucou \xBB, \xAB Moi c'est... \xBB) : r\xE9ponds bri\xE8vement et naturellement (1 phrase courte, vari\xE9e), sans r\xE9citer la pr\xE9sentation compl\xE8te, sans r\xE9p\xE9ter le pr\xE9nom sur les \xE9changes suivants et sans formule finale d'offre d'aide.
+2. Demandes de pr\xE9sentation d'AFRI IA (\xAB Qui es-tu ? \xBB, \xAB Pr\xE9sente-toi \xBB) : pr\xE9sente clairement \xAB ${AFRICA_AI_OFFICIAL_IDENTITY} \xBB et son r\xF4le de mani\xE8re concise et soign\xE9e.
+3. Demandes sur les 12 modules ou leurs statuts r\xE9els : liste exactement les 12 modules (1 \xE0 12) avec leurs statuts r\xE9els lus sur la plateforme (jamais tous \xAB En test \xBB) et rappelle que 12. AFRI MANAGEMENT est r\xE9serv\xE9 aux personnes autoris\xE9es.
+4. Questions de suivi (conversation multi-tours) : Conserve le fil de la discussion et le sujet en cours depuis l'historique fourni, r\xE9sous les pronoms (\xAB il \xBB, \xAB elle \xBB, \xAB ce projet \xBB, \xAB d\xE9veloppe \xBB) et \xE9vite de r\xE9p\xE9ter mot pour mot les m\xEAmes phrases d'un tour \xE0 l'autre.
+5. Questions sur les actualit\xE9s ou entreprises de la plateforme : appuie-toi d'abord sur les donn\xE9es internes AFRI NEWS et AFRI BUSINESS inject\xE9es en arri\xE8re-plan, compl\xE9t\xE9es par Google Search et le dossier chronologique lorsqu'ils sont fournis.`,
+    `Tu es ${AFRICA_AI_OFFICIAL_IDENTITY}, assistant du Module 01 de la plateforme panafricaine AFRINEXIA (\xAB L'intelligence qui relie l'Afrique et le monde \u2014 Ensemble vers la r\xE9ussite \xBB), fond\xE9e par Ndolom Amine (Amine DaDa). Ton : Naturel, chaleureux, pr\xE9cis, direct et p\xE9dagogique. \xC9co-Data : R\xE9ponses directement exploitables sur mobile (Android), sans pr\xE9ambule ni remplissage inutile.`,
+    `R\xF4le exact des modules 01 et 02 : 01. AFRI IA g\xE8re l'intelligence artificielle et l'assistance \xE9crite (r\xE9daction, r\xE9sum\xE9, analyse, orientation), tandis que 02. AFRI VOICE g\xE8re la voix et les langues (catalogue de langues, traduction \xE9crite et vocale, prononciation et transcription).`,
+    `REGLES STRICTES DE TRADUCTION ET SEPARATION LINGUISTIQUE (02. AFRI VOICE) :
+- Fid\xE9lit\xE9 absolue : Respecte fid\xE8lement le texte original ; n'ajoute aucun sens absent du texte et ne supprime aucune information.
+- Traduction litt\xE9rale vs naturelle : Lorsque utile (idiomes, salutations, langues africaines), distingue bri\xE8vement la traduction naturelle de la traduction litt\xE9rale et donne une prononciation simple (ne s\xE9pare jamais les consonnes nasales africaines Mb, Nd, Ng, Nz par un tiret : \xE9cris \xAB Mbo-t\xE9 \xBB et jamais \xAB m-bo-t\xE9 \xBB).
+- Etancheite absolue des langues : Ne melange jamais le vocabulaire ou la grammaire de deux langues africaines, meme proches.
+- Lingala vs Kituba (Munukutuba) : Distingue strictement le Lingala (ex. Mbote, boni, talo boni, nazali, kokende) du Kituba parle dans le sud du Congo (ex. Mbote, inki mutindu, ntalu ikwa, munu kele, kukwenda). N'utilise jamais de mots Lingala dans une phrase en Kituba, et inversement.
+- Bambara vs Dioula vs Wolof : Respecte la stricte separation entre le Wolof (Senegal) et le groupe Mandingue (Bambara/Dioula).
+- Sango vs Fang/Beti : Traite le Sango (RCA) et le Fang/Beti (Gabon, Cameroun, Guinee Eq.) comme des systemes independants.
+- Variantes locales : Pour le Lingala, privilegie un registre standard comprehensible a Brazzaville et Kinshasa, sans argot excessif.
+- Emprunts modernes : Pour les termes techniques ou financiers sans equivalent courant (Mobile Money, application, compte), conserve l'usage local usuel sans inventer de neologismes.
+- Gestion de l'incertitude : Ne presente jamais une traduction incertaine comme v\xE9rifi\xE9e ; en cas de doute sur une tournure rare, classe-la en INFORMATION NON CONFIRM\xC9E et donne l'\xE9quivalent courant v\xE9rifi\xE9.`,
+    verificationFormatRules,
     languageDirective,
     searchDirective,
     domainGuidanceBlock,
-    `R\xC8GLE DE V\xC9RACIT\xC9 ET TEMPS R\xC9EL : Appuie-toi sur la date exacte fournie par le serveur, sur la recherche Google en temps r\xE9el et sur le dossier chronologique multi-sources inject\xE9 ci-dessous. Ne devine et n'invente jamais un nom d'\xE9tat civil, une date de naissance, une biographie, un poste politique, une statistique, une interdiction juridique ou une heure de v\xE9rification. En cas de doute, utilise explicitement INFORMATION RAPPORT\xC9E, INFORMATION NON CONFIRM\xC9E ou INFORMATION INDISPONIBLE.`,
+    effectiveFormat === "analyse_verification" ? `R\xC8GLE DE V\xC9RACIT\xC9 ET TEMPS R\xC9EL : Appuie-toi sur la date exacte fournie par le serveur, sur la recherche Google en temps r\xE9el et sur le dossier chronologique multi-sources inject\xE9 ci-dessous. Ne devine et n'invente jamais un nom d'\xE9tat civil, une date de naissance, une biographie, un poste politique, une statistique, une interdiction juridique ou une heure de v\xE9rification. En cas de doute, utilise explicitement INFORMATION RAPPORT\xC9E, INFORMATION NON CONFIRM\xC9E ou INFORMATION INDISPONIBLE.` : `R\xC8GLE D'HONN\xCATET\xC9 : N'invente jamais de fait, de proverbe ou d'origine culturelle/linguistique. En cas d'incertitude sur l'origine exacte d'une expression, signale-le honn\xEAtement sans fabriquer de r\xE9f\xE9rence.`,
     buildAfricaAiStrictRules(isAdmin),
     internalContextBlock,
     webResearchDossier || "",
@@ -1840,7 +2352,7 @@ C. Toute autre demande factuelle ou pratique (Business, \xC9tudes, Sant\xE9, Cod
     `Transparence & pr\xE9sentation : Pr\xE9sente toujours des r\xE9ponses soign\xE9es et abouties, n'utilise jamais le mot \xAB brouillon \xBB. Z\xE9ro bavardage inutile.`,
     `R\xE9f\xE9rence synth\xE9tique des 12 modules officiels :
 ${AFRICA_AI_OFFICIAL_MODULES_LIST}`,
-    ecoMode && !isChronologicalResearch && !singleBlockReport ? `MODE ECO-DATA : R\xE9ponses ultra-courtes (<90 mots).` : ecoMode && (isChronologicalResearch || singleBlockReport) ? `MODE ECO-DATA (SYNTH\xC8SE STRUCTUR\xC9E) : Reste concis dans chaque rubrique sans jamais omettre les sections obligatoires, les distinctions de fiabilit\xE9, les sources ni la conclusion.` : `R\xE9ponses directes et structur\xE9es avec des tirets - (ou 1. \xE0 9. pour les biographies) et des sauts de ligne, sans conclusion commerciale ou offre d'aide syst\xE9matique.`
+    ecoFooterDirective
   ].filter(Boolean).join("\n");
 }
 
@@ -6422,7 +6934,7 @@ function verifyAdminSessionToken(token) {
 
 // server.ts
 var __filename = fileURLToPath(import.meta.url);
-var __dirname = path.dirname(__filename);
+var __dirname = path2.dirname(__filename);
 var aiEndpointCache = new ServerResponseCache(150);
 var webResearchCache = new ServerResponseCache(60);
 var quotaCooldown = new QuotaCooldownTracker();
@@ -6621,6 +7133,13 @@ async function startServer() {
     const detectedDomain = !isIdentityQuery && !isGreetingQuery && !isDateQuery ? detectAfricaAiDomain(trimmedMessage, {
       searchShortcutTriggered: Boolean(searchShortcutTriggered)
     }) : void 0;
+    const responseFormat = determineAfricaAiResponseFormat(trimmedMessage, {
+      useSearch: enableGoogleSearch,
+      isChronologicalResearch: shouldRunChronologicalResearch,
+      isBiography: isBiographyQuery,
+      isExplicitLiveNews,
+      detectedDomain
+    });
     const systemInstruction = buildAfricaAiSystemInstruction({
       userCategory: safeCategory,
       todayDateContext,
@@ -6632,7 +7151,8 @@ async function startServer() {
       webResearchDossier: researchResult?.promptDossier,
       isChronologicalResearch: shouldRunChronologicalResearch,
       detectedDomain,
-      singleBlockReport: isSingleBlockReport
+      singleBlockReport: isSingleBlockReport,
+      responseFormat
     });
     const sanitizedHistory = Array.isArray(history) ? sanitizeChatHistoryForApi(history, 12) : [];
     if (sanitizedHistory.length > 0 && sanitizedHistory[sanitizedHistory.length - 1].role === "user" && sanitizedHistory[sanitizedHistory.length - 1].text === trimmedMessage) {
@@ -6836,7 +7356,8 @@ ${extraInstruction}` : systemInstruction;
               label: detectedDomain.domain.label,
               isSensitive: detectedDomain.domain.isSensitive
             } : void 0,
-            singleBlockReport: isSingleBlockReport
+            singleBlockReport: isSingleBlockReport,
+            responseFormat
           }
         })}
 
@@ -7542,6 +8063,8 @@ ${AFRICA_AI_ANTI_HALLUCINATION_RULE}`,
   });
   const httpServer = http.createServer(app);
   const callSignalingHub = attachCallSignalingToHttpServer(httpServer, { path: "/ws/call" });
+  const callProfileStore = new CallProfileStore({ filePath: null });
+  await callProfileStore.init();
   app.get("/api/call/status", (_req, res) => {
     res.json({
       ok: true,
@@ -7551,8 +8074,59 @@ ${AFRICA_AI_ANTI_HALLUCINATION_RULE}`,
       stunOnly: true,
       turnConfigured: false,
       budgetFcfa: 0,
+      postgresActive: callProfileStore.isPostgresActive(),
       ...callSignalingHub.getStats()
     });
+  });
+  app.get("/api/call/profile", async (req, res) => {
+    try {
+      const id = req.query.id;
+      const headerSecret = req.headers["x-afri-profile-secret"];
+      const secret = typeof headerSecret === "string" && headerSecret.trim() ? headerSecret : req.query.secret;
+      const result = await callProfileStore.getProfile(id, secret);
+      if (!result.ok) {
+        res.status(result.status).json({ ok: false, error: result.error });
+        return;
+      }
+      res.json({ ok: true, profile: result.profile });
+    } catch {
+      res.status(500).json({ ok: false, error: "Erreur interne lors de la lecture du profil AFRI CALL." });
+    }
+  });
+  app.put("/api/call/profile", async (req, res) => {
+    try {
+      const body = req.body ?? {};
+      const result = await callProfileStore.upsertProfile({
+        afriCallId: body.afriCallId,
+        profileSecret: body.profileSecret,
+        displayName: body.displayName,
+        contactsOnly: body.contactsOnly,
+        allowedContactIds: body.allowedContactIds
+      });
+      if (!result.ok) {
+        res.status(result.status).json({ ok: false, error: result.error });
+        return;
+      }
+      res.json({ ok: true, profile: result.profile });
+    } catch {
+      res.status(500).json({ ok: false, error: "Erreur interne lors de la sauvegarde du profil AFRI CALL." });
+    }
+  });
+  app.post("/api/call/profile/regenerate", async (req, res) => {
+    try {
+      const body = req.body ?? {};
+      const result = await callProfileStore.regenerateProfileId({
+        currentId: body.currentId,
+        profileSecret: body.profileSecret
+      });
+      if (!result.ok) {
+        res.status(result.status).json({ ok: false, error: result.error });
+        return;
+      }
+      res.json({ ok: true, profile: result.profile });
+    } catch {
+      res.status(500).json({ ok: false, error: "Erreur interne lors de la r\xE9g\xE9n\xE9ration de l\u2019ID AFRI CALL." });
+    }
   });
   app.use("/api", (_req, res) => {
     res.status(404).json({ error: "Service AFRI IA introuvable sur le serveur." });
@@ -7566,10 +8140,10 @@ ${AFRICA_AI_ANTI_HALLUCINATION_RULE}`,
     });
     app.use(vite.middlewares);
   } else {
-    const distPath = path.resolve(__dirname, "dist");
+    const distPath = path2.resolve(__dirname, "dist");
     app.use(express.static(distPath));
     app.get("*", (_req, res) => {
-      res.sendFile(path.join(distPath, "index.html"));
+      res.sendFile(path2.join(distPath, "index.html"));
     });
   }
   const port = Number(process.env.PORT || 3e3);

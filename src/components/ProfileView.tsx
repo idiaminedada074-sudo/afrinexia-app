@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useCallback } from 'react';
 import { Zap, CheckCircle2, ArrowRight, Image as ImageIcon, RotateCcw, Lock, Unlock, X, Eye, EyeOff, ShieldCheck, Mail, Copy, Check } from 'lucide-react';
 import {
   PUBLIC_USER_CATEGORIES,
@@ -7,6 +7,7 @@ import {
   type ModuleId,
   type UserCategory,
 } from '../utils/ecosystem';
+import { loadOrCreateAfriCallProfile } from '../utils/callHelpers';
 import {
   hasFounderPinConfigured,
   setupFounderPin,
@@ -21,7 +22,7 @@ import {
   clearAdminSession,
   type AdminSession,
 } from '../utils/adminSession';
-import { getSafeLocalStorage } from '../utils/sessionPrefs';
+import { getSafeLocalStorage, resolveEffectiveDisplayName } from '../utils/sessionPrefs';
 import { OfficialLogo } from './OfficialLogo';
 
 interface ProfileViewProps {
@@ -100,6 +101,56 @@ export function ProfileView({
     : (userCategory === 'Administrateur' ? 'Particulier' : (displayCategory || userCategory));
   const pinConfigured = hasFounderPinConfigured(storage);
   const capabilities = getCategoryCapabilities(activeCategory);
+
+  const [callProfile] = useState(() => loadOrCreateAfriCallProfile(storage));
+  const [firstName, setFirstName] = useState<string>(() => storage?.getItem('aa_user_firstname') || '');
+  const [lastName, setLastName] = useState<string>(() => storage?.getItem('aa_user_lastname') || '');
+  const [phone, setPhone] = useState<string>(() => storage?.getItem('aa_user_phone') || '');
+  const [email, setEmail] = useState<string>(() => storage?.getItem('aa_user_email') || '');
+  const [profileNotice, setProfileNotice] = useState<string | null>(null);
+
+  const syncUserToPostgres = useCallback(async (fName: string, lName: string, ph: string, em: string) => {
+    const effectiveName = resolveEffectiveDisplayName(userName, fName, lName);
+    const payload = {
+      afriCallId: callProfile.afriCallId,
+      firstName: fName,
+      lastName: lName,
+      displayName: effectiveName,
+      phone: ph,
+      email: em,
+      category: activeCategory,
+    };
+    try {
+      await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+    } catch {
+      // ignore
+    }
+  }, [callProfile.afriCallId, userName, activeCategory]);
+
+  useEffect(() => {
+    if (storage) {
+      storage.setItem('aa_user_firstname', firstName);
+      storage.setItem('aa_user_lastname', lastName);
+      storage.setItem('aa_user_phone', phone);
+      storage.setItem('aa_user_email', email);
+    }
+    void syncUserToPostgres(firstName, lastName, phone, email);
+  }, [firstName, lastName, phone, email, syncUserToPostgres, storage]);
+
+  const handleSaveProfileForm = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const effectiveName = resolveEffectiveDisplayName(userName, firstName, lastName);
+    if (effectiveName && effectiveName !== userName && (userName === 'Visiteur AFRINEXIA' || !userName.trim())) {
+      onChangeUserName(effectiveName);
+    }
+    await syncUserToPostgres(firstName, lastName, phone, email);
+    setProfileNotice('Profil et identifiant AFRI-XXXXXX enregistrés et synchronisés dans la base PostgreSQL !');
+    setTimeout(() => setProfileNotice(null), 4000);
+  };
 
   const handleSubmitAdminAuth = (e?: React.FormEvent | React.MouseEvent | React.KeyboardEvent) => {
     if (e && typeof e.preventDefault === 'function') {
@@ -283,6 +334,117 @@ export function ProfileView({
               <option value="English">English</option>
             </select>
           </div>
+        </div>
+
+        {/* Formulaire détaillé : Prénom, Nom, Téléphone, E-mail et ID AFRI-XXXXXX synchronisé vers PostgreSQL */}
+        <div className="pt-4 border-t border-amber-400/30 space-y-3">
+          <div>
+            <h3 className="font-display text-sm font-bold text-[#111827]">
+              Informations personnelles &amp; Identifiant AFRI CALL
+            </h3>
+            <p className="text-xs text-[#4B5563] mt-0.5">
+              Ces informations permettent de vous identifier dans le réseau AFRINEXIA et d'apparaître automatiquement dans le module 03 AFRI CALL.
+            </p>
+          </div>
+
+          <form onSubmit={handleSaveProfileForm} className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label htmlFor="profile-firstname" className="block text-xs font-medium text-[#374151] mb-1">
+                  Prénom
+                </label>
+                <input
+                  id="profile-firstname"
+                  type="text"
+                  value={firstName}
+                  onChange={(e) => setFirstName(e.target.value)}
+                  placeholder="Votre prénom"
+                  className="w-full px-3 py-2 bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 rounded-xl text-xs font-medium text-[#111827]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="profile-lastname" className="block text-xs font-medium text-[#374151] mb-1">
+                  Nom
+                </label>
+                <input
+                  id="profile-lastname"
+                  type="text"
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  placeholder="Votre nom"
+                  className="w-full px-3 py-2 bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 rounded-xl text-xs font-medium text-[#111827]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="profile-phone" className="block text-xs font-medium text-[#374151] mb-1">
+                  Téléphone
+                </label>
+                <input
+                  id="profile-phone"
+                  type="tel"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="+242 ..."
+                  className="w-full px-3 py-2 bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 rounded-xl text-xs font-medium text-[#111827]"
+                />
+              </div>
+
+              <div>
+                <label htmlFor="profile-email" className="block text-xs font-medium text-[#374151] mb-1">
+                  E-mail
+                </label>
+                <input
+                  id="profile-email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="votre@email.com"
+                  className="w-full px-3 py-2 bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 rounded-xl text-xs font-medium text-[#111827]"
+                />
+              </div>
+            </div>
+
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 bg-[#F8FAFC] p-3 rounded-xl border border-[#DCE6E0]">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-[#14532d]">Identifiant AFRI CALL :</span>
+                <span className="px-2.5 py-1 bg-white border border-[#0B5D3B]/40 rounded-lg text-xs font-mono font-bold text-[#111827]">
+                  {callProfile.afriCallId}
+                </span>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(callProfile.afriCallId);
+                      setProfileNotice('Identifiant AFRI CALL copié dans le presse-papier !');
+                      setTimeout(() => setProfileNotice(null), 3000);
+                    } catch {
+                      // ignore
+                    }
+                  }}
+                  className="px-3 py-2 bg-white hover:bg-[#EBF7F0] text-[#14532d] border border-emerald-700 text-xs font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Copier mon ID</span>
+                </button>
+                <button
+                  type="submit"
+                  className="px-4 py-2 bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+                >
+                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Enregistrer le profil</span>
+                </button>
+              </div>
+            </div>
+            {profileNotice && (
+              <p role="status" className="text-xs font-semibold text-[#14532d] bg-[#EBF7F0] border border-[#0B5D3B]/30 rounded-lg px-3 py-2">
+                {profileNotice}
+              </p>
+            )}
+          </form>
         </div>
 
         <div className="pt-4 border-t border-amber-400/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">

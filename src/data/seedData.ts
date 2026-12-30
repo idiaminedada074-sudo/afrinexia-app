@@ -29,6 +29,7 @@ export interface CallContact {
   blocked: boolean;
   group?: CallContactGroup;
   phone?: string;
+  afriCallId?: string;
   isUserAdded?: boolean;
 }
 
@@ -329,6 +330,7 @@ export const SEED_CONTACTS: CallContact[] = [
     blocked: false,
     group: 'Support AFRINEXIA',
     phone: '+242 06 800 12 00',
+    afriCallId: 'AFRI-SUP001',
   },
   {
     id: 'cnt-pilot',
@@ -339,6 +341,7 @@ export const SEED_CONTACTS: CallContact[] = [
     blocked: false,
     group: 'Équipe pilote',
     phone: '+242 05 510 24 00',
+    afriCallId: 'AFRI-PLT002',
   },
   {
     id: 'cnt-1',
@@ -349,6 +352,7 @@ export const SEED_CONTACTS: CallContact[] = [
     blocked: false,
     group: 'Équipe pilote',
     phone: '+242 06 614 22 10',
+    afriCallId: 'AFRI-BZV103',
   },
   {
     id: 'cnt-2',
@@ -359,6 +363,7 @@ export const SEED_CONTACTS: CallContact[] = [
     blocked: false,
     group: 'Équipe pilote',
     phone: '+242 05 532 48 90',
+    afriCallId: 'AFRI-PNR104',
   },
   {
     id: 'cnt-3',
@@ -368,6 +373,7 @@ export const SEED_CONTACTS: CallContact[] = [
     qualityHint: 'Appel de groupe (max 6 en pilote)',
     blocked: false,
     group: 'Équipe pilote',
+    afriCallId: 'AFRI-EDU105',
   },
 ];
 

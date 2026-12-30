@@ -25,7 +25,9 @@ import {
   readUserPrefs,
   writeSessionEntered,
   writeUserPrefs,
+  resolveEffectiveDisplayName,
 } from './utils/sessionPrefs';
+import { loadOrCreateAfriCallProfile } from './utils/callHelpers';
 
 const LOGO_KEY = 'aa_custom_logo_v1';
 
@@ -54,9 +56,43 @@ export default function App() {
     }
   });
 
-  const [userName, setUserName] = useState<string>(() =>
-    readUserPrefs(getSafeLocalStorage()).userName
-  );
+  const [userName, setUserName] = useState<string>(() => {
+    const storage = getSafeLocalStorage();
+    const prefs = readUserPrefs(storage);
+    const fName = storage?.getItem('aa_user_firstname') || '';
+    const lName = storage?.getItem('aa_user_lastname') || '';
+    return resolveEffectiveDisplayName(prefs.userName, fName, lName);
+  });
+
+  // Synchronise automatiquement le profil complet dans PostgreSQL au chargement de l'application
+  useEffect(() => {
+    const storage = getSafeLocalStorage();
+    if (!storage || typeof fetch === 'undefined') return;
+    const fName = storage.getItem('aa_user_firstname') || '';
+    const lName = storage.getItem('aa_user_lastname') || '';
+    const phone = storage.getItem('aa_user_phone') || '';
+    const email = storage.getItem('aa_user_email') || '';
+    const callProfile = loadOrCreateAfriCallProfile(storage);
+    const effective = resolveEffectiveDisplayName(userName, fName, lName);
+
+    if (effective && effective !== userName && (userName === 'Visiteur AFRINEXIA' || !userName.trim())) {
+      setUserName(effective);
+    }
+
+    void fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        afriCallId: callProfile.afriCallId,
+        firstName: fName,
+        lastName: lName,
+        displayName: effective,
+        phone,
+        email,
+        category: userCategory,
+      }),
+    }).catch(() => {});
+  }, []);
 
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState<boolean>(false);
   const [showAdminUnlockModal, setShowAdminUnlockModal] = useState<boolean>(false);

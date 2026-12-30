@@ -14,6 +14,33 @@ export interface UserPrefs {
   userCategory: UserCategory;
   preferredLang: string;
   ecoMode: boolean;
+  firstName?: string;
+  lastName?: string;
+  phone?: string;
+  email?: string;
+}
+
+export function resolveEffectiveDisplayName(
+  displayName?: string | null,
+  firstName?: string | null,
+  lastName?: string | null,
+  fallback = 'Visiteur AFRINEXIA'
+): string {
+  const cleanDisplay = (displayName || '').trim();
+  const cleanFirst = (firstName || '').trim();
+  const cleanLast = (lastName || '').trim();
+  const combined = [cleanFirst, cleanLast].filter(Boolean).join(' ').trim();
+
+  if (cleanDisplay && cleanDisplay.toLowerCase() !== 'visiteur afrinexia') {
+    return cleanDisplay;
+  }
+  if (combined) {
+    return combined;
+  }
+  if (cleanDisplay) {
+    return cleanDisplay;
+  }
+  return fallback;
 }
 
 export const DEFAULT_USER_PREFS: UserPrefs = {
@@ -38,14 +65,38 @@ export function readUserPrefs(storage: StorageLike | null): UserPrefs {
   if (!storage) return { ...DEFAULT_USER_PREFS };
   try {
     const raw = storage.getItem(PREFS_KEY);
-    if (!raw) return { ...DEFAULT_USER_PREFS };
-    const parsed = JSON.parse(raw) as Partial<UserPrefs> | null;
-    if (!parsed || typeof parsed !== 'object') return { ...DEFAULT_USER_PREFS };
+    const firstName = storage.getItem('aa_user_firstname') || undefined;
+    const lastName = storage.getItem('aa_user_lastname') || undefined;
+    const phone = storage.getItem('aa_user_phone') || undefined;
+    const email = storage.getItem('aa_user_email') || undefined;
 
-    const userName =
+    if (!raw) {
+      const effective = resolveEffectiveDisplayName('', firstName, lastName);
+      const res: UserPrefs = { ...DEFAULT_USER_PREFS, userName: effective };
+      if (firstName) res.firstName = firstName;
+      if (lastName) res.lastName = lastName;
+      if (phone) res.phone = phone;
+      if (email) res.email = email;
+      return res;
+    }
+    const parsed = JSON.parse(raw) as Partial<UserPrefs> | null;
+    if (!parsed || typeof parsed !== 'object') {
+      const effective = resolveEffectiveDisplayName('', firstName, lastName);
+      const res: UserPrefs = { ...DEFAULT_USER_PREFS, userName: effective };
+      if (firstName) res.firstName = firstName;
+      if (lastName) res.lastName = lastName;
+      if (phone) res.phone = phone;
+      if (email) res.email = email;
+      return res;
+    }
+
+    const rawUserName =
       typeof parsed.userName === 'string' && parsed.userName.trim()
-        ? parsed.userName
-        : DEFAULT_USER_PREFS.userName;
+        ? parsed.userName.trim()
+        : '';
+    const resolvedFirst = firstName || parsed.firstName || '';
+    const resolvedLast = lastName || parsed.lastName || '';
+    const userName = resolveEffectiveDisplayName(rawUserName, resolvedFirst, resolvedLast);
 
     const userCategory =
       typeof parsed.userCategory === 'string' &&
@@ -60,7 +111,20 @@ export function readUserPrefs(storage: StorageLike | null): UserPrefs {
 
     const ecoMode = Boolean(parsed.ecoMode);
 
-    return { userName, userCategory, preferredLang, ecoMode };
+    const res: UserPrefs = {
+      userName,
+      userCategory,
+      preferredLang,
+      ecoMode,
+    };
+    if (resolvedFirst) res.firstName = resolvedFirst;
+    if (resolvedLast) res.lastName = resolvedLast;
+    const resolvedPhone = phone || parsed.phone;
+    if (resolvedPhone) res.phone = resolvedPhone;
+    const resolvedEmail = email || parsed.email;
+    if (resolvedEmail) res.email = resolvedEmail;
+
+    return res;
   } catch {
     return { ...DEFAULT_USER_PREFS };
   }

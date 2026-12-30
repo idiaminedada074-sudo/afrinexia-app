@@ -1,6 +1,7 @@
 /**
  * Helpers purs et configuration WebRTC P2P pour le module 03. AFRI CALL.
  * Contrainte stricte : budget 0 FCFA — STUN gratuit uniquement (aucun serveur TURN payant).
+ * Optimisation Brazzaville : priorité Opus mono basse bande passante & mesure qualité temps réel.
  */
 
 export interface StunServerEntry {
@@ -49,6 +50,17 @@ export interface IncomingCallInvite {
   ecoMode: boolean;
   mediaType: 'audio' | 'video';
   sdp: { type: 'offer'; sdp: string };
+}
+
+export type RtcNetworkQualityTier = 'excellent' | 'good' | 'fair' | 'poor';
+
+export interface RtcNetworkQualitySnapshot {
+  tier: RtcNetworkQualityTier;
+  bars: 1 | 2 | 3 | 4;
+  label: string;
+  codecLabel: string;
+  rttMs: number | null;
+  packetLossPct: number | null;
 }
 
 export function buildRtcConfiguration(
@@ -112,6 +124,133 @@ export function buildMediaConstraints(
   return { audio, video };
 }
 
+/**
+ * Optimise le SDP WebRTC pour forcer Opus mono basse bande passante (16 kbps) en mode Éco-Data.
+ */
+export function preferOpusMonoSdp(sdp: string, ecoMode: boolean): string {
+  if (!sdp || !ecoMode) return sdp;
+  const lines = sdp.split(/\r?\n/);
+  const opusRtpmap = lines.find((line) => /^a=rtpmap:(\d+)\s+opus\/48000/i.test(line));
+  const match = opusRtpmap?.match(/^a=rtpmap:(\d+)\s+opus\/48000/i);
+  if (!match) return sdp;
+
+  const payloadType = match[1];
+  const fmtpPrefix = `a=fmtp:${payloadType} `;
+  let updated = false;
+
+  const nextLines = lines.map((line) => {
+    if (!line.startsWith(fmtpPrefix)) return line;
+    updated = true;
+    const rawParams = line.slice(fmtpPrefix.length).trim();
+    const params = new Map<string, string>();
+    for (const part of rawParams.split(';')) {
+      const [k, v] = part.split('=').map((s) => s.trim());
+      if (k) params.set(k, v ?? '1');
+    }
+    params.set('stereo', '0');
+    params.set('sprop-stereo', '0');
+    params.set('maxaveragebitrate', '16000');
+    params.set('useinbandfec', '1');
+    params.set('usedtx', '1');
+    const serialized = Array.from(params.entries())
+      .map(([k, v]) => `${k}=${v}`)
+      .join(';');
+    return `${fmtpPrefix}${serialized}`;
+  });
+
+  if (!updated && opusRtpmap) {
+    const idx = nextLines.indexOf(opusRtpmap);
+    nextLines.splice(
+      idx + 1,
+      0,
+      `a=fmtp:${payloadType} minptime=20;useinbandfec=1;stereo=0;sprop-stereo=0;maxaveragebitrate=16000;usedtx=1`
+    );
+  }
+
+  return nextLines.join('\r\n');
+}
+
+export function evaluateRtcNetworkQuality(input: {
+  rttMs?: number | null;
+  packetLossPct?: number | null;
+  ecoMode: boolean;
+  isReconnecting?: boolean;
+}): RtcNetworkQualitySnapshot {
+  const codecLabel = input.ecoMode ? 'Opus mono · Éco-Data' : 'Audio standard';
+  const rttMs =
+    typeof input.rttMs === 'number' && Number.isFinite(input.rttMs)
+      ? Math.max(0, Math.round(input.rttMs))
+      : null;
+  const packetLossPct =
+    typeof input.packetLossPct === 'number' && Number.isFinite(input.packetLossPct)
+      ? Math.max(0, Math.min(100, Number(input.packetLossPct.toFixed(1))))
+      : null;
+
+  if (input.isReconnecting) {
+    return {
+      tier: 'poor',
+      bars: 1,
+      label: 'Réseau instable (reconnexion)',
+      codecLabel,
+      rttMs,
+      packetLossPct,
+    };
+  }
+
+  if (rttMs === null && packetLossPct === null) {
+    return {
+      tier: 'good',
+      bars: 3,
+      label: input.ecoMode ? 'Qualité adaptée 3G/4G' : 'Qualité nominale',
+      codecLabel,
+      rttMs: null,
+      packetLossPct: null,
+    };
+  }
+
+  const loss = packetLossPct ?? 0;
+  const rtt = rttMs ?? 120;
+
+  if (rtt <= 140 && loss <= 1.5) {
+    return {
+      tier: 'excellent',
+      bars: 4,
+      label: 'Signal optimal',
+      codecLabel,
+      rttMs,
+      packetLossPct,
+    };
+  }
+  if (rtt <= 280 && loss <= 4) {
+    return {
+      tier: 'good',
+      bars: 3,
+      label: 'Signal bon',
+      codecLabel,
+      rttMs,
+      packetLossPct,
+    };
+  }
+  if (rtt <= 450 && loss <= 8) {
+    return {
+      tier: 'fair',
+      bars: 2,
+      label: 'Réseau moyen (Brazzaville Éco)',
+      codecLabel,
+      rttMs,
+      packetLossPct,
+    };
+  }
+  return {
+    tier: 'poor',
+    bars: 1,
+    label: 'Réseau faible — Opus mono actif',
+    codecLabel,
+    rttMs,
+    packetLossPct,
+  };
+}
+
 export function isRtcPeerConnected(
   connectionState?: string,
   iceConnectionState?: string
@@ -128,6 +267,9 @@ export function isRtcPeerConnected(
 
 export function mapRtcFailureNotice(codeOrReason?: string): string {
   const code = (codeOrReason || '').toUpperCase();
+  if (code.includes('CONTACTS_ONLY')) {
+    return 'Ce correspondant n’autorise que les appels provenant de ses contacts enregistrés.';
+  }
   if (code.includes('PEER_OFFLINE')) {
     return 'Ce correspondant n’est plus connecté sur AFRI CALL. Utilisez une note vocale hors ligne.';
   }
@@ -154,7 +296,7 @@ export async function applyEcoDataSenderParams(
   ecoMode: boolean
 ): Promise<void> {
   if (typeof pc.getSenders !== 'function') return;
-  const audioMaxBitrate = ecoMode ? 20_000 : 48_000;
+  const audioMaxBitrate = ecoMode ? 16_000 : 48_000;
   const videoMaxBitrate = ecoMode ? 150_000 : 600_000;
 
   for (const sender of pc.getSenders()) {

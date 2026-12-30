@@ -138,7 +138,16 @@ test('4. Rendu AFRI CALL : répertoire rapide, Appel Audio (Mode Éco-Data), App
   assert.match(html, /Appel Vidéo/);
   assert.match(html, /Notes vocales rapides/);
   assert.match(html, /Enregistrer une note vocale/);
-  assert.match(html, /Historique des appels récents/);
+
+  const htmlHistory = withMockLocalStorage({}, () =>
+    renderToStaticMarkup(
+      React.createElement(AfricaCallPanel, {
+        onReport: () => {},
+        initialTab: 'history',
+      })
+    )
+  );
+  assert.match(htmlHistory, /Historique des appels récents/);
 });
 
 test('5. Rendu AFRI PAY : bannière réglementaire, simulateur Mobile Money, QR SPECIMEN / DÉMO et journal des reçus', () => {
@@ -1802,36 +1811,75 @@ test('23. Activation des modules réservée à 12 AFRI MANAGEMENT (isAdminVerifi
   );
 });
 
-test('23. Rendu AFRI CALL Étape 1 : interface visuelle Messagerie instantanée sans casser WebRTC ni les notes vocales', () => {
-  const html = withMockLocalStorage({}, () =>
+test('23. Rendu AFRI CALL 3 onglets : Contacts & Appel Direct, Historique et Clavier Téléphone (+242)', () => {
+  const htmlTab1 = withMockLocalStorage({}, () =>
     renderToStaticMarkup(
       React.createElement(AfricaCallPanel, {
         onReport: () => {},
+        initialTab: 'contacts',
       })
     )
   );
 
-  // Nouveaux éléments visuels demandés
-  assert.match(html, /data-testid="afri-call-chat-panel"/);
-  assert.match(html, /Messagerie instantanée/);
-  assert.match(html, /placeholder="Écrire un message\.\.\."/);
-  assert.match(html, /data-testid="afri-call-chat-input"/);
-  assert.match(html, /data-testid="afri-call-chat-send-btn"[^>]*>.*?Envoyer/);
-  assert.match(html, /data-testid="afri-call-chat-messages"/);
-  assert.match(html, /Interface en préparation · Étape 1/);
+  // Carte identifiant permanent & confidentialité
+  assert.match(htmlTab1, /data-testid="afri-call-identity-card"/);
+  assert.match(htmlTab1, /data-testid="my-afri-call-id"[^>]*>AFRI-[A-Z0-9]{6}</);
+  assert.match(htmlTab1, /data-testid="copy-my-id-btn"[^>]*>.*?Copier mon ID/);
+  assert.match(htmlTab1, /data-testid="regenerate-id-btn"[^>]*>.*?Régénérer mon ID/);
+  assert.match(htmlTab1, /data-testid="contacts-only-toggle"/);
+  assert.match(htmlTab1, /Autoriser uniquement mes contacts à m&#x27;appeler/);
 
-  // Préservation des fonctionnalités existantes d'AFRI CALL
-  assert.match(html, /Appels WebRTC P2P en direct/);
-  assert.match(html, /data-testid="dial-audio-btn"/);
-  assert.match(html, /data-testid="dial-video-btn"/);
-  assert.match(html, /Appel Audio \(Mode Éco-Data\)/);
-  assert.match(html, /Appel Vidéo/);
-  assert.match(html, /Notes vocales rapides/);
-  assert.match(html, /Historique des appels récents/);
+  // 3 onglets officiels
+  assert.match(htmlTab1, /data-testid="afri-call-tab-contacts"/);
+  assert.match(htmlTab1, /data-testid="afri-call-tab-history"/);
+  assert.match(htmlTab1, /data-testid="afri-call-tab-keypad"/);
 
-  // Aucune fausse réception ni annonce trompeuse de messagerie opérationnelle
-  assert.doesNotMatch(html, /Messagerie opérationnelle/i);
-  assert.doesNotMatch(html, /Chiffrement de bout en bout/i);
+  // Onglet 1 : appel direct, répertoire 1 clic, chat & notes vocales
+  assert.match(htmlTab1, /data-testid="afri-call-chat-panel"/);
+  assert.match(htmlTab1, /Messagerie instantanée/);
+  assert.match(htmlTab1, /placeholder="Écrire un message\.\.\."/);
+  assert.match(htmlTab1, /Appels WebRTC P2P en direct/);
+  assert.match(htmlTab1, /data-testid="dial-audio-btn"/);
+  assert.match(htmlTab1, /data-testid="dial-video-btn"/);
+  assert.match(htmlTab1, /data-testid="open-add-contact-btn"/);
+  assert.match(htmlTab1, /Notes vocales rapides/);
+  assert.doesNotMatch(htmlTab1, /Messagerie opérationnelle/i);
+  assert.doesNotMatch(htmlTab1, /Chiffrement de bout en bout/i);
+
+  // Onglet 2 : Historique (Émis, Reçu, Manqué, durée, Rappeler)
+  const htmlTab2 = withMockLocalStorage({}, () =>
+    renderToStaticMarkup(
+      React.createElement(AfricaCallPanel, {
+        onReport: () => {},
+        initialTab: 'history',
+      })
+    )
+  );
+  assert.match(htmlTab2, /data-testid="afri-call-history-panel"/);
+  assert.match(htmlTab2, /Historique des appels récents/);
+  assert.match(htmlTab2, /Émis/);
+  assert.match(htmlTab2, /Reçu/);
+  assert.match(htmlTab2, /Manqué/);
+  assert.match(htmlTab2, /Rappeler/);
+
+  // Onglet 3 : Clavier Téléphone (+242) + bandeau Étape 3 AFRI PAY FCFA
+  const htmlTab3 = withMockLocalStorage({}, () =>
+    renderToStaticMarkup(
+      React.createElement(AfricaCallPanel, {
+        onReport: () => {},
+        initialTab: 'keypad',
+      })
+    )
+  );
+  assert.match(htmlTab3, /data-testid="afri-call-keypad-panel"/);
+  assert.match(htmlTab3, /data-testid="keypad-country-select"/);
+  assert.match(htmlTab3, /\+242/);
+  assert.match(
+    htmlTab3,
+    /Appels vers mobiles MTN\/Airtel et fixes internationaux — Activation prévue à l&#x27;Étape 3 avec AFRI PAY \(facturation en FCFA\)/
+  );
+  assert.match(htmlTab3, /data-testid="gsm-call-disabled-btn"[^>]*disabled/);
+  assert.match(htmlTab3, /Bientôt disponible/);
 });
 
 test('24. Correctifs ciblés AFRI CALL : zéro <form>, zéro window.confirm, statut WebSocket visible et message sans destinataire vocal', () => {
@@ -1859,7 +1907,17 @@ test('24. Correctifs ciblés AFRI CALL : zéro <form>, zéro window.confirm, sta
   assert.match(htmlDefault, /data-testid="ws-retry-connect-btn"/);
   assert.match(htmlDefault, /data-testid="dial-audio-btn"/);
   assert.match(htmlDefault, /data-testid="dial-video-btn"/);
-  assert.match(htmlDefault, /data-testid="clear-history-btn"/);
+
+  // Bouton Nettoyer l'historique présent dans l'onglet Historique
+  const htmlHistory = withMockLocalStorage({}, () =>
+    renderToStaticMarkup(
+      React.createElement(AfricaCallPanel, {
+        onReport: () => {},
+        initialTab: 'history',
+      })
+    )
+  );
+  assert.match(htmlHistory, /data-testid="clear-history-btn"/);
 
   // Tous les contacts bloqués -> message explicite dans Notes vocales rapides
   const allBlockedIds = SEED_CONTACTS.map((c) => c.id);

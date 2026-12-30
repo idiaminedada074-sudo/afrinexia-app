@@ -1,12 +1,13 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   Ban,
   Camera,
   CameraOff,
   Check,
-  CheckCircle2,
+  Clock,
   Copy,
+  Grid,
   Lock,
   Mic,
   MicOff,
@@ -19,11 +20,14 @@ import {
   RefreshCw,
   Search,
   Send,
+  Shield,
   ShieldAlert,
   ShieldCheck,
+  Signal,
   Square,
   Trash2,
   UserPlus,
+  Users,
   Video,
   Volume2,
   Wifi,
@@ -38,6 +42,7 @@ import {
 import {
   createCallHistoryRecord,
   createUserCallContact,
+  extractAllowedContactIds,
   filterCallContacts,
   formatBrazzavilleTimeLabel,
   formatCallDuration,
@@ -46,11 +51,17 @@ import {
   loadBlockedContactIds,
   loadCallHistory,
   loadCustomCallContacts,
+  loadOrCreateAfriCallProfile,
   loadVoiceNotes,
+  normalizeContactAfriId,
+  regenerateAfriCallProfileId,
+  saveAfriCallProfile,
   saveBlockedContactIds,
   saveCallHistory,
   saveCustomCallContacts,
   saveVoiceNotes,
+  type AfriCallProfile,
+  type CallDirection,
   type CallHistoryItem,
   type CallRecordOutcome,
   type CallSessionMode,
@@ -62,11 +73,14 @@ import {
   buildCallWebSocketUrl,
   buildMediaConstraints,
   buildRtcConfiguration,
+  evaluateRtcNetworkQuality,
   isRtcPeerConnected,
   mapRtcFailureNotice,
   normalizeAfriCallIdInput,
+  preferOpusMonoSdp,
   type IncomingCallInvite,
   type OnlineCallPeer,
+  type RtcNetworkQualitySnapshot,
   type SignalingConnectionState,
   type WebRtcCallPhase,
 } from '../../utils/callWebrtc';
@@ -76,8 +90,12 @@ import {
   saveVoiceNoteAudioToIndexedDb,
 } from '../../utils/voiceNoteStorage';
 import { requestMicrophonePermission } from '../../utils/permissions';
-import { getSafeLocalStorage, readUserPrefs } from '../../utils/sessionPrefs';
+import { getSafeLocalStorage, readUserPrefs, resolveEffectiveDisplayName } from '../../utils/sessionPrefs';
 import { AfriCallChatPanel } from './AfriCallChatPanel';
+import { AfriCallHistoryTab } from './AfriCallHistoryTab';
+import { AfriCallKeypadTab } from './AfriCallKeypadTab';
+
+export type AfriCallTab = 'contacts' | 'history' | 'keypad';
 
 interface ActiveWebRtcCall {
   callId: string;
@@ -100,6 +118,9 @@ interface ActiveWebRtcCall {
 
 interface AfricaCallPanelProps {
   onReport: (module: 'AFRI CALL', title: string, reason: string) => void;
+  ecoMode?: boolean;
+  userName?: string;
+  initialTab?: AfriCallTab;
 }
 
 const CONTACT_FILTERS: Array<'Tous' | CallContactGroup> = [
@@ -123,16 +144,35 @@ function getSafeSessionStorage(): Storage | null {
   return null;
 }
 
-export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
+export function AfricaCallPanel({
+  onReport,
+  ecoMode,
+  userName,
+  initialTab = 'contacts',
+}: AfricaCallPanelProps) {
   const storage = getSafeLocalStorage();
 
-  // --- Identité utilisateur & Signalisation WebSocket ---
+  // --- Onglet actif (3 onglets) ---
+  const [activeTab, setActiveTab] = useState<AfriCallTab>(initialTab);
+
+  // --- Identité permanente AFRI-XXXXXX & Confidentialité ---
+  const [permanentProfile, setPermanentProfile] = useState<AfriCallProfile>(() =>
+    loadOrCreateAfriCallProfile(storage)
+  );
+  const [confirmRegenerateId, setConfirmRegenerateId] = useState<boolean>(false);
+  const [isRegeneratingId, setIsRegeneratingId] = useState<boolean>(false);
+  const [profileSyncBackend, setProfileSyncBackend] = useState<
+    'local' | 'postgresql' | 'local-store'
+  >('local');
+
   const [callerDisplayName, setCallerDisplayName] = useState<string>(() => {
+    const fName = storage?.getItem('aa_user_firstname') || '';
+    const lName = storage?.getItem('aa_user_lastname') || '';
     const prefs = readUserPrefs(storage);
-    return prefs.userName || 'Visiteur AFRINEXIA';
+    return resolveEffectiveDisplayName(userName || prefs.userName, fName, lName);
   });
   const [wsState, setWsState] = useState<SignalingConnectionState>('disconnected');
-  const [myPeerId, setMyPeerId] = useState<string>('');
+  const [myPeerId, setMyPeerId] = useState<string>(() => permanentProfile.afriCallId);
   const [onlinePeers, setOnlinePeers] = useState<OnlineCallPeer[]>([]);
   const [dialPeerInput, setDialPeerInput] = useState<string>('');
   const [dialFeedback, setDialFeedback] = useState<string | null>(null);
@@ -155,19 +195,25 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
   const [groupFilter, setGroupFilter] = useState<'Tous' | CallContactGroup>('Tous');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Formulaire d'ajout de contact utilisateur
+  // Formulaire d'ajout de contact utilisateur (sans <form>)
   const [showAddContact, setShowAddContact] = useState(false);
   const [newName, setNewName] = useState('');
+  const [newAfriCallId, setNewAfriCallId] = useState('');
   const [newRole, setNewRole] = useState('');
   const [newCity, setNewCity] = useState('Brazzaville');
   const [newPhone, setNewPhone] = useState('');
   const [contactFeedback, setContactFeedback] = useState<string | null>(null);
 
-  // --- Appel actif WebRTC & Permissions ---
-  const [ecoDataCallEnabled, setEcoDataCallEnabled] = useState(true);
+  // --- Appel actif WebRTC, Qualité réseau & Permissions ---
+  const [ecoDataCallEnabled, setEcoDataCallEnabled] = useState<boolean>(() =>
+    typeof ecoMode === 'boolean' ? ecoMode : true
+  );
   const [permissionState, setPermissionState] = useState<string>('Sur demande uniquement');
   const [activeCall, setActiveCall] = useState<ActiveWebRtcCall | null>(null);
   const [incomingInvite, setIncomingInvite] = useState<IncomingCallInvite | null>(null);
+  const [networkQuality, setNetworkQuality] = useState<RtcNetworkQualitySnapshot>(() =>
+    evaluateRtcNetworkQuality({ ecoMode: typeof ecoMode === 'boolean' ? ecoMode : true })
+  );
 
   // --- Historique des appels récents (localStorage) ---
   const [callHistory, setCallHistory] = useState<CallHistoryItem[]>(() =>
@@ -188,7 +234,7 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
   const [pendingAudioUrl, setPendingAudioUrl] = useState<string | undefined>(undefined);
   const [pendingDurationSec, setPendingDurationSec] = useState<number>(0);
 
-  // --- Refs WebSocket, WebRTC & Médias ---
+  // --- Refs WebSocket, WebRTC & Profil ---
   const callNoticeRef = useRef<HTMLDivElement | null>(null);
   const wsRef = useRef<WebSocket | null>(null);
   const wsReconnectTimerRef = useRef<number | null>(null);
@@ -210,11 +256,33 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
   const incomingInviteRef = useRef<IncomingCallInvite | null>(null);
   const ecoDataRef = useRef<boolean>(ecoDataCallEnabled);
   const displayNameRef = useRef<string>(callerDisplayName);
+  const permanentProfileRef = useRef<AfriCallProfile>(permanentProfile);
+  const allowedContactIdsRef = useRef<string[]>([]);
+
+  const lastWsProfileSignatureRef = useRef<string>('');
+  const lastHttpProfileSignatureRef = useRef<string>('');
+  const initialDbSyncDoneRef = useRef<boolean>(false);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
   const recordingChunksRef = useRef<Blob[]>([]);
   const recordingSecondsRef = useRef<number>(0);
+
+  // Synchroniser ecoMode externe si transmis depuis App/ModuleContainer
+  useEffect(() => {
+    if (typeof ecoMode === 'boolean') {
+      setEcoDataCallEnabled(ecoMode);
+    }
+  }, [ecoMode]);
+
+  useEffect(() => {
+    const fName = storage?.getItem('aa_user_firstname') || '';
+    const lName = storage?.getItem('aa_user_lastname') || '';
+    const resolved = resolveEffectiveDisplayName(userName, fName, lName);
+    if (resolved) {
+      setCallerDisplayName(resolved);
+    }
+  }, [userName, storage]);
 
   useEffect(() => {
     activeCallRef.current = activeCall;
@@ -232,14 +300,216 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
     displayNameRef.current = callerDisplayName;
   }, [callerDisplayName]);
 
-  const mergedContacts: CallContact[] = [...customContacts, ...SEED_CONTACTS].map((c) => ({
-    ...c,
-    blocked: blockedIds.includes(c.id) || c.blocked,
-  }));
+  useEffect(() => {
+    permanentProfileRef.current = permanentProfile;
+  }, [permanentProfile]);
 
-  const visibleContacts = filterCallContacts(mergedContacts, groupFilter, searchQuery);
-  const unblockedContacts = mergedContacts.filter((c) => !c.blocked);
-  const otherOnlinePeers = onlinePeers.filter((p) => p.peerId !== myPeerId);
+  const [dbRegisteredUsers, setDbRegisteredUsers] = useState<CallContact[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    const fetchRegisteredUsers = async () => {
+      try {
+        const res = await fetch('/api/users');
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          ok?: boolean;
+          users?: Array<{
+            afriCallId: string;
+            firstName: string;
+            lastName: string;
+            displayName: string;
+            phone: string;
+            email: string;
+            category: string;
+          }>;
+        };
+        if (!active || !data.ok || !Array.isArray(data.users)) return;
+        const mapped: CallContact[] = data.users.map((u) => {
+          const resolvedName = resolveEffectiveDisplayName(
+            u.displayName,
+            u.firstName,
+            u.lastName,
+            u.afriCallId
+          );
+          return {
+            id: u.afriCallId,
+            name: resolvedName,
+            afriCallId: u.afriCallId,
+            role: u.category || 'Utilisateur enregistré',
+            city: 'Brazzaville',
+            phone: u.phone || '+242 ...',
+            qualityHint: 'HD · P2P STUN',
+            blocked: false,
+            group: 'Contact utilisateur',
+          };
+        });
+        setDbRegisteredUsers(mapped);
+      } catch {
+        // ignore
+      }
+    };
+    void fetchRegisteredUsers();
+    const interval = window.setInterval(fetchRegisteredUsers, 8000);
+    return () => {
+      active = false;
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  const mergedContacts: CallContact[] = useMemo(() => {
+    const base = [...customContacts, ...SEED_CONTACTS, ...dbRegisteredUsers];
+    const seen = new Set<string>();
+    return base
+      .filter((c) => {
+        const key = c.afriCallId || c.id;
+        if (seen.has(key)) return false;
+        seen.add(key);
+        return true;
+      })
+      .map((c) => ({
+        ...c,
+        blocked: blockedIds.includes(c.id) || blockedIds.includes(c.afriCallId || '') || c.blocked,
+      }));
+  }, [customContacts, blockedIds, dbRegisteredUsers]);
+
+  const allowedContactIds = useMemo(
+    () => extractAllowedContactIds(mergedContacts),
+    [mergedContacts]
+  );
+
+  useEffect(() => {
+    allowedContactIdsRef.current = allowedContactIds;
+  }, [allowedContactIds]);
+
+  const visibleContacts = useMemo(
+    () => filterCallContacts(mergedContacts, groupFilter, searchQuery),
+    [mergedContacts, groupFilter, searchQuery]
+  );
+
+  const unblockedContacts = useMemo(
+    () => mergedContacts.filter((c) => !c.blocked),
+    [mergedContacts]
+  );
+
+  const displayedId = permanentProfile.afriCallId || myPeerId;
+
+  const otherOnlinePeers = useMemo(
+    () =>
+      onlinePeers
+        .filter((p) => p.peerId !== myPeerId && p.peerId !== displayedId)
+        .map((p) => {
+          const matchContact = mergedContacts.find(
+            (c) => c.afriCallId === p.peerId || c.id === p.peerId
+          );
+          const matchDb = dbRegisteredUsers.find(
+            (u) => u.afriCallId === p.peerId || u.id === p.peerId
+          );
+          const candidateName =
+            (p.displayName && p.displayName.trim().toLowerCase() !== 'visiteur afrinexia')
+              ? p.displayName
+              : matchContact?.name && matchContact.name.trim().toLowerCase() !== 'visiteur afrinexia'
+              ? matchContact.name
+              : matchDb?.name && matchDb.name.trim().toLowerCase() !== 'visiteur afrinexia'
+              ? matchDb.name
+              : p.peerId;
+          return {
+            ...p,
+            displayName: candidateName,
+          };
+        }),
+    [onlinePeers, myPeerId, displayedId, mergedContacts, dbRegisteredUsers]
+  );
+
+  // Hydratation initiale du profil depuis PostgreSQL / stockage serveur si disponible
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof fetch === 'undefined') return;
+    let active = true;
+
+    const hydrateFromServer = async () => {
+      const current = permanentProfileRef.current;
+      try {
+        const res = await fetch(
+          `/api/call/profile?id=${encodeURIComponent(current.afriCallId)}`,
+          {
+            method: 'GET',
+            headers: {
+              'x-afri-profile-secret': current.profileSecret,
+            },
+          }
+        );
+        if (!active) return;
+
+        if (res.ok) {
+          const data = (await res.json()) as {
+            ok?: boolean;
+            profile?: {
+              afriCallId: string;
+              displayName: string;
+              contactsOnly: boolean;
+              storageBackend?: 'postgresql' | 'local-store';
+              updatedAt: string;
+            } | null;
+          };
+
+          if (data.profile) {
+            setProfileSyncBackend(data.profile.storageBackend || 'local-store');
+            setPermanentProfile((prev) => {
+              if (
+                prev.afriCallId === data.profile!.afriCallId &&
+                prev.contactsOnly === data.profile!.contactsOnly
+              ) {
+                return prev;
+              }
+              const reconciled: AfriCallProfile = {
+                ...prev,
+                afriCallId: data.profile!.afriCallId,
+                contactsOnly: Boolean(data.profile!.contactsOnly),
+                updatedAt: data.profile!.updatedAt || prev.updatedAt,
+              };
+              saveAfriCallProfile(getSafeLocalStorage(), reconciled);
+              return reconciled;
+            });
+            initialDbSyncDoneRef.current = true;
+            return;
+          }
+        }
+
+        // Si le profil n'existe pas encore côté serveur, on le crée proprement
+        const putRes = await fetch('/api/call/profile', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            afriCallId: current.afriCallId,
+            profileSecret: current.profileSecret,
+            displayName: displayNameRef.current,
+            contactsOnly: current.contactsOnly,
+            allowedContactIds: allowedContactIdsRef.current,
+          }),
+        });
+        if (!active) return;
+        if (putRes.ok) {
+          const putData = (await putRes.json()) as {
+            profile?: { storageBackend?: 'postgresql' | 'local-store' };
+          };
+          if (putData.profile?.storageBackend) {
+            setProfileSyncBackend(putData.profile.storageBackend);
+          }
+        }
+      } catch {
+        // Repli transparent sur localStorage
+      } finally {
+        if (active) {
+          initialDbSyncDoneRef.current = true;
+        }
+      }
+    };
+
+    void hydrateFromServer();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Hydratation IndexedDB des audios des notes vocales après montage client
   useEffect(() => {
@@ -282,7 +552,8 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
         ActiveWebRtcCall,
         'remotePeerId' | 'remoteName' | 'mode' | 'elapsedSeconds' | 'startedAtLabel'
       >,
-      outcome: CallRecordOutcome
+      outcome: CallRecordOutcome,
+      direction: CallDirection
     ) => {
       const isTestLocal = call.remotePeerId === 'AFRI-TEST-LOCAL';
       const record = createCallHistoryRecord({
@@ -290,10 +561,13 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
         contactName: call.remoteName,
         mode: call.mode,
         durationSeconds:
-          outcome === 'connected' || outcome === 'local_test' ? Math.max(1, call.elapsedSeconds) : 0,
+          outcome === 'connected' || outcome === 'local_test'
+            ? Math.max(1, call.elapsedSeconds)
+            : 0,
         timeLabel: `Aujourd’hui · ${call.startedAtLabel}`,
         callType: isTestLocal ? 'TEST LOCAL' : 'APPEL RÉEL',
         outcome: isTestLocal ? 'local_test' : outcome,
+        direction: outcome === 'missed' ? 'missed' : direction,
         remotePeerId: isTestLocal ? undefined : call.remotePeerId,
       });
       setCallHistory((prev) => {
@@ -391,7 +665,11 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
     (outcome: CallRecordOutcome, noticeMsg?: string) => {
       const current = activeCallRef.current;
       if (current) {
-        appendCallHistory(current, current.wasConnected ? 'connected' : outcome);
+        appendCallHistory(
+          current,
+          current.wasConnected ? 'connected' : outcome,
+          current.direction
+        );
       }
       cleanupPeerConnection();
       setActiveCall(null);
@@ -461,7 +739,9 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
               wasConnected: true,
               connectionState: connState,
               iceState,
-              statusDetail: 'Liaison audio/vidéo P2P établie (STUN · 0 pub)',
+              statusDetail: ecoDataRef.current
+                ? 'Liaison P2P établie (Opus mono Éco-Data · STUN · 0 pub)'
+                : 'Liaison audio/vidéo P2P établie (STUN · 0 pub)',
             };
             activeCallRef.current = updated;
             return updated;
@@ -488,16 +768,28 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
             }
             const cur = activeCallRef.current;
             const cid = activeCallIdRef.current;
-            if (cur?.wasConnected && cur.direction === 'outgoing' && cid && pc.signalingState === 'stable') {
+            if (
+              cur?.wasConnected &&
+              cur.direction === 'outgoing' &&
+              cid &&
+              pc.signalingState === 'stable'
+            ) {
               void pc
                 .createOffer({ iceRestart: true })
                 .then(async (restartOffer) => {
                   if (pcRef.current !== pc) return;
-                  await pc.setLocalDescription(restartOffer);
+                  const optimizedSdp = preferOpusMonoSdp(
+                    restartOffer.sdp || '',
+                    ecoDataRef.current
+                  );
+                  await pc.setLocalDescription({
+                    type: restartOffer.type,
+                    sdp: optimizedSdp,
+                  });
                   sendSignal({
                     type: 'call:renegotiate',
                     callId: cid,
-                    sdp: { type: restartOffer.type, sdp: restartOffer.sdp },
+                    sdp: { type: restartOffer.type, sdp: optimizedSdp },
                   });
                 })
                 .catch(() => {
@@ -569,16 +861,20 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
       ws.onopen = () => {
         wsReconnectAttemptRef.current = 0;
         const sess = getSafeSessionStorage();
-        const savedPeerId = sess?.getItem(SESSION_PEER_ID_KEY) || '';
         const savedToken = sess?.getItem(SESSION_TOKEN_KEY) || '';
+        const profile = permanentProfileRef.current;
+
         ws.send(
           JSON.stringify({
             type: 'register',
             displayName: displayNameRef.current,
             city: 'Brazzaville',
             ecoMode: ecoDataRef.current,
-            requestedPeerId: savedPeerId || undefined,
+            requestedPeerId: profile.afriCallId,
+            profileSecret: profile.profileSecret,
             sessionToken: savedToken || undefined,
+            contactsOnly: profile.contactsOnly,
+            allowedContactIds: allowedContactIdsRef.current,
           })
         );
       };
@@ -596,12 +892,38 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
         if (type === 'registered') {
           const assignedPeerId = String(msg.peerId || '');
           const token = String(msg.sessionToken || '');
-          setMyPeerId(assignedPeerId);
+          // Préserver toujours l'ID permanent localStorage lors du 'registered'
+          setMyPeerId(assignedPeerId || permanentProfileRef.current.afriCallId);
           setWsState('connected');
           const sess = getSafeSessionStorage();
           if (sess && assignedPeerId && token) {
             sess.setItem(SESSION_PEER_ID_KEY, assignedPeerId);
             sess.setItem(SESSION_TOKEN_KEY, token);
+          }
+          if (Array.isArray(msg.peers)) {
+            setOnlinePeers(msg.peers as OnlineCallPeer[]);
+          }
+          lastWsProfileSignatureRef.current = '';
+          return;
+        }
+
+        if (type === 'profile:regenerated') {
+          const nextPeerId = String(msg.peerId || '');
+          if (nextPeerId) {
+            setMyPeerId(nextPeerId);
+            setPermanentProfile((prev) => {
+              const updated: AfriCallProfile = {
+                ...prev,
+                afriCallId: nextPeerId,
+                updatedAt: new Date().toISOString(),
+              };
+              saveAfriCallProfile(getSafeLocalStorage(), updated);
+              return updated;
+            });
+            const sess = getSafeSessionStorage();
+            if (sess) {
+              sess.setItem(SESSION_PEER_ID_KEY, nextPeerId);
+            }
           }
           if (Array.isArray(msg.peers)) {
             setOnlinePeers(msg.peers as OnlineCallPeer[]);
@@ -647,6 +969,18 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
 
         if (type === 'call:incoming') {
           const invite = msg as unknown as IncomingCallInvite;
+          const profile = permanentProfileRef.current;
+          const callerId = normalizeAfriCallIdInput(invite.fromPeerId || '');
+
+          if (profile.contactsOnly && !allowedContactIdsRef.current.includes(callerId)) {
+            sendSignal({
+              type: 'call:reject',
+              callId: invite.callId,
+              reason: 'contacts_only',
+            });
+            return;
+          }
+
           if (activeCallRef.current || incomingInviteRef.current) {
             sendSignal({
               type: 'call:reject',
@@ -735,11 +1069,12 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
             if (sdp.type === 'offer') {
               await pc.setRemoteDescription(new RTCSessionDescription(sdp));
               const ans = await pc.createAnswer();
-              await pc.setLocalDescription(ans);
+              const optimizedSdp = preferOpusMonoSdp(ans.sdp || '', ecoDataRef.current);
+              await pc.setLocalDescription({ type: ans.type, sdp: optimizedSdp });
               sendSignal({
                 type: 'call:renegotiate',
                 callId,
-                sdp: { type: ans.type, sdp: ans.sdp },
+                sdp: { type: ans.type, sdp: optimizedSdp },
               });
             } else if (sdp.type === 'answer') {
               await pc.setRemoteDescription(new RTCSessionDescription(sdp));
@@ -756,6 +1091,8 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
             'rejected',
             reason === 'busy'
               ? `${msg.fromName || 'Le correspondant'} est déjà en appel.`
+              : reason === 'contacts_only'
+              ? mapRtcFailureNotice('CONTACTS_ONLY')
               : `${msg.fromName || 'Le correspondant'} a refusé l’appel.`
           );
           return;
@@ -801,8 +1138,26 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
           const callId = String(msg.callId || '');
           const reason = String(msg.reason || '');
           if (incomingInviteRef.current?.callId === callId) {
+            appendCallHistory(
+              {
+                remotePeerId: incomingInviteRef.current.fromPeerId,
+                remoteName: incomingInviteRef.current.fromName,
+                mode:
+                  incomingInviteRef.current.mediaType === 'video'
+                    ? 'Vidéo'
+                    : 'Audio (Mode Éco-Data)',
+                elapsedSeconds: 0,
+                startedAtLabel: new Intl.DateTimeFormat('fr-FR', {
+                  timeZone: 'Africa/Brazzaville',
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }).format(new Date()),
+              },
+              'missed',
+              'missed'
+            );
             setIncomingInvite(null);
-            setCallNotice('L’appelant a annulé l’appel avant votre réponse.');
+            setCallNotice('Appel manqué — le correspondant a raccroché avant votre réponse.');
             return;
           }
           if (activeCallRef.current && (!callId || activeCallRef.current.callId === callId)) {
@@ -847,7 +1202,7 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
     } catch {
       setWsState('error');
     }
-  }, [finalizeCallSession, flushPendingIceCandidates, sendSignal]);
+  }, [appendCallHistory, finalizeCallSession, flushPendingIceCandidates, sendSignal]);
 
   useEffect(() => {
     isUnmountedRef.current = false;
@@ -869,17 +1224,68 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
     };
   }, [cleanupPeerConnection, connectSignaling]);
 
-  // Synchroniser le nom / Eco-Data avec le serveur quand modifié
+  // Synchroniser profil, confidentialité & contacts autorisés via signature dédupliquée (anti rate-limit)
   useEffect(() => {
-    if (wsState === 'connected') {
+    const signature = JSON.stringify({
+      afriCallId: permanentProfile.afriCallId,
+      displayName: callerDisplayName,
+      ecoMode: ecoDataCallEnabled,
+      contactsOnly: permanentProfile.contactsOnly,
+      allowedContactIds,
+    });
+
+    if (wsState === 'connected' && lastWsProfileSignatureRef.current !== signature) {
+      lastWsProfileSignatureRef.current = signature;
       sendSignal({
         type: 'profile:update',
         displayName: callerDisplayName,
         city: 'Brazzaville',
         ecoMode: ecoDataCallEnabled,
+        contactsOnly: permanentProfile.contactsOnly,
+        allowedContactIds,
       });
     }
-  }, [callerDisplayName, ecoDataCallEnabled, sendSignal, wsState]);
+
+    if (
+      initialDbSyncDoneRef.current &&
+      typeof fetch !== 'undefined' &&
+      lastHttpProfileSignatureRef.current !== signature
+    ) {
+      lastHttpProfileSignatureRef.current = signature;
+      void fetch('/api/call/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          afriCallId: permanentProfile.afriCallId,
+          profileSecret: permanentProfile.profileSecret,
+          displayName: callerDisplayName,
+          contactsOnly: permanentProfile.contactsOnly,
+          allowedContactIds,
+        }),
+      })
+        .then(async (res) => {
+          if (!res.ok) return;
+          const data = (await res.json()) as {
+            profile?: { storageBackend?: 'postgresql' | 'local-store' };
+          };
+          if (data.profile?.storageBackend) {
+            setProfileSyncBackend(data.profile.storageBackend);
+          }
+        })
+        .catch(() => {
+          // Persistance locale déjà sauvegardée
+        });
+    }
+  }, [
+    allowedContactIds,
+    callerDisplayName,
+    ecoDataCallEnabled,
+    permanentProfile.afriCallId,
+    permanentProfile.contactsOnly,
+    permanentProfile.profileSecret,
+    sendSignal,
+    wsState,
+  ]);
 
   // Chronomètre strict : ne démarre QUE lorsque phase === 'connected'
   useEffect(() => {
@@ -893,6 +1299,72 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
     }, 1000);
     return () => window.clearInterval(tickTimer);
   }, [activeCall?.callId, activeCall?.phase]);
+
+  // Sondage qualité réseau temps réel pendant l'appel (RTT / pertes paquets / Opus mono)
+  useEffect(() => {
+    if (!activeCall) {
+      setNetworkQuality(evaluateRtcNetworkQuality({ ecoMode: ecoDataCallEnabled }));
+      return;
+    }
+
+    const updateQuality = async () => {
+      const pc = pcRef.current;
+      let rttMs: number | null = null;
+      let packetLossPct: number | null = null;
+
+      if (pc && typeof pc.getStats === 'function') {
+        try {
+          const stats = await pc.getStats();
+          let packetsLost = 0;
+          let packetsTotal = 0;
+
+          stats.forEach((report) => {
+            const rec = report as unknown as Record<string, unknown>;
+            if (
+              rec.type === 'candidate-pair' &&
+              rec.state === 'succeeded' &&
+              typeof rec.currentRoundTripTime === 'number'
+            ) {
+              rttMs = Math.round(rec.currentRoundTripTime * 1000);
+            } else if (rec.type === 'remote-inbound-rtp') {
+              if (typeof rec.roundTripTime === 'number' && rttMs === null) {
+                rttMs = Math.round(rec.roundTripTime * 1000);
+              }
+              if (typeof rec.fractionLost === 'number') {
+                packetLossPct = rec.fractionLost * 100;
+              }
+            } else if (rec.type === 'inbound-rtp') {
+              const lost = typeof rec.packetsLost === 'number' ? rec.packetsLost : 0;
+              const recv = typeof rec.packetsReceived === 'number' ? rec.packetsReceived : 0;
+              packetsLost += Math.max(0, lost);
+              packetsTotal += Math.max(0, lost + recv);
+            }
+          });
+
+          if (packetLossPct === null && packetsTotal > 0) {
+            packetLossPct = (packetsLost / packetsTotal) * 100;
+          }
+        } catch {
+          // ignore getStats failure on unsupported browsers
+        }
+      }
+
+      setNetworkQuality(
+        evaluateRtcNetworkQuality({
+          rttMs,
+          packetLossPct,
+          ecoMode: ecoDataCallEnabled,
+          isReconnecting: activeCall.phase === 'reconnecting',
+        })
+      );
+    };
+
+    void updateQuality();
+    const timer = window.setInterval(() => {
+      void updateQuality();
+    }, 2500);
+    return () => window.clearInterval(timer);
+  }, [activeCall?.callId, activeCall?.phase, ecoDataCallEnabled]);
 
   // Chronomètre pendant l'enregistrement d'une note vocale
   useEffect(() => {
@@ -935,6 +1407,89 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
     }
   }, []);
 
+  const handleToggleContactsOnly = () => {
+    setPermanentProfile((prev) => {
+      const updated: AfriCallProfile = {
+        ...prev,
+        contactsOnly: !prev.contactsOnly,
+        updatedAt: new Date().toISOString(),
+      };
+      saveAfriCallProfile(getSafeLocalStorage(), updated);
+      return updated;
+    });
+  };
+
+  const handleConfirmRegenerateId = async () => {
+    if (activeCallRef.current || isRegeneratingId) return;
+    setIsRegeneratingId(true);
+    setConfirmRegenerateId(false);
+
+    const current = permanentProfileRef.current;
+    let nextProfile: AfriCallProfile | null = null;
+
+    if (typeof fetch !== 'undefined') {
+      try {
+        const res = await fetch('/api/call/profile/regenerate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            currentId: current.afriCallId,
+            profileSecret: current.profileSecret,
+          }),
+        });
+        if (res.ok) {
+          const data = (await res.json()) as {
+            ok?: boolean;
+            profile?: {
+              afriCallId: string;
+              contactsOnly?: boolean;
+              updatedAt?: string;
+              storageBackend?: 'postgresql' | 'local-store';
+            };
+          };
+          if (data.profile?.afriCallId) {
+            nextProfile = {
+              afriCallId: data.profile.afriCallId,
+              profileSecret: current.profileSecret,
+              contactsOnly:
+                typeof data.profile.contactsOnly === 'boolean'
+                  ? data.profile.contactsOnly
+                  : current.contactsOnly,
+              updatedAt: data.profile.updatedAt || new Date().toISOString(),
+            };
+            saveAfriCallProfile(getSafeLocalStorage(), nextProfile);
+            if (data.profile.storageBackend) {
+              setProfileSyncBackend(data.profile.storageBackend);
+            }
+          }
+        }
+      } catch {
+        // Fallback local ci-dessous
+      }
+    }
+
+    if (!nextProfile) {
+      nextProfile = regenerateAfriCallProfileId(getSafeLocalStorage(), current);
+    }
+
+    setPermanentProfile(nextProfile);
+    setMyPeerId(nextProfile.afriCallId);
+    const sess = getSafeSessionStorage();
+    if (sess) {
+      sess.setItem(SESSION_PEER_ID_KEY, nextProfile.afriCallId);
+    }
+
+    if (wsState === 'connected') {
+      sendSignal({
+        type: 'profile:regenerate',
+        requestedPeerId: nextProfile.afriCallId,
+      });
+    }
+
+    setCopyFeedback(`Nouvel ID AFRI CALL attribué : ${nextProfile.afriCallId}.`);
+    setIsRegeneratingId(false);
+  };
+
   // --- Démarrer un véritable appel WebRTC P2P vers un correspondant en ligne ---
   const startWebRtcPeerCall = async (
     targetPeerIdInput: string,
@@ -953,7 +1508,7 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
       showCallNoticeWithScroll(msg);
       return;
     }
-    if (targetPeerId === myPeerId) {
+    if (targetPeerId === myPeerId || targetPeerId === displayedId) {
       const msg =
         'Impossible de vous appeler vous-même. Utilisez le bouton « Tester mon micro et ma caméra (Appel test) » ou ouvrez AFRI CALL sur un second appareil.';
       setDialFeedback(msg);
@@ -992,7 +1547,7 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
       setPermissionState(
         mediaType === 'video'
           ? 'Caméra et microphone autorisés (WebRTC actif)'
-          : 'Microphone autorisé (Mode Éco-Data WebRTC actif)'
+          : 'Microphone autorisé (Mode Éco-Data Opus mono actif)'
       );
     } catch (err: unknown) {
       const isDenied =
@@ -1059,17 +1614,21 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
         offerToReceiveAudio: true,
         offerToReceiveVideo: mediaType === 'video',
       });
-      await pc.setLocalDescription(offer);
+      const optimizedSdp = preferOpusMonoSdp(offer.sdp || '', ecoDataCallEnabled);
+      await pc.setLocalDescription({ type: offer.type, sdp: optimizedSdp });
 
       const sent = sendSignal({
         type: 'call:offer',
         targetPeerId,
         mediaType,
-        sdp: { type: 'offer', sdp: offer.sdp },
+        sdp: { type: 'offer', sdp: optimizedSdp },
       });
 
       if (!sent) {
-        finalizeCallSession('failed', 'Échec d’envoi de l’offre sur le WebSocket. Vérifiez votre connexion.');
+        finalizeCallSession(
+          'failed',
+          'Échec d’envoi de l’offre sur le WebSocket. Vérifiez votre connexion.'
+        );
         return;
       }
 
@@ -1124,7 +1683,9 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
       if (mediaType === 'video') {
         try {
           stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-          setPermissionState('Microphone autorisé (Caméra non disponible, bascule audio effectuée)');
+          setPermissionState(
+            'Microphone autorisé (Caméra non disponible, bascule audio effectuée)'
+          );
         } catch {
           const permNotice = 'Permission microphone / caméra refusée ou périphérique indisponible.';
           setPermissionState(permNotice);
@@ -1253,13 +1814,14 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
       await pc.setRemoteDescription(new RTCSessionDescription(invite.sdp));
       await flushPendingIceCandidates(invite.callId, pc);
       const answer = await pc.createAnswer();
-      await pc.setLocalDescription(answer);
+      const optimizedSdp = preferOpusMonoSdp(answer.sdp || '', ecoDataCallEnabled);
+      await pc.setLocalDescription({ type: answer.type, sdp: optimizedSdp });
       await flushPendingIceCandidates(invite.callId, pc);
 
       sendSignal({
         type: 'call:answer',
         callId: invite.callId,
-        sdp: { type: 'answer', sdp: answer.sdp },
+        sdp: { type: 'answer', sdp: optimizedSdp },
       });
     } catch {
       sendSignal({ type: 'call:hangup', callId: invite.callId, reason: 'sdp_error' });
@@ -1287,7 +1849,8 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
           minute: '2-digit',
         }).format(new Date()),
       },
-      'rejected'
+      'rejected',
+      'incoming'
     );
     setIncomingInvite(null);
   };
@@ -1331,20 +1894,23 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
     });
   };
 
-  // --- Clic depuis le répertoire rapide (pas de faux appel simulé !) ---
+  // --- Clic depuis le répertoire rapide (1 seul clic sans retaper le code) ---
   const handleDirectoryContactCall = (contact: CallContact, requestedMode: CallSessionMode) => {
     if (contact.blocked) return;
+    const contactAfriId = normalizeContactAfriId(contact.afriCallId || contact.phone);
     const matchedOnline = otherOnlinePeers.find(
       (p) =>
-        p.displayName.toLowerCase() === contact.name.toLowerCase() ||
-        p.peerId === normalizeAfriCallIdInput(contact.phone || '')
+        (contactAfriId && p.peerId === contactAfriId) ||
+        p.displayName.toLowerCase() === contact.name.toLowerCase()
     );
-    if (matchedOnline) {
-      setDialPeerInput(matchedOnline.peerId);
+    const effectiveTargetId = matchedOnline?.peerId || contactAfriId;
+
+    if (matchedOnline && effectiveTargetId) {
+      setDialPeerInput(effectiveTargetId);
       setDirectoryFeedback(null);
       setDialFeedback(null);
       void startWebRtcPeerCall(
-        matchedOnline.peerId,
+        effectiveTargetId,
         contact.name,
         contact.city,
         requestedMode
@@ -1352,7 +1918,11 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
       return;
     }
 
-    const offlineNotice = `« ${contact.name} » n’est pas connecté en ligne sur AFRI CALL actuellement. Sélectionnez un utilisateur en ligne ci-dessus, saisissez son identifiant AFRI-XXXXXX ou envoyez une note vocale hors ligne.`;
+    if (effectiveTargetId) {
+      setDialPeerInput(effectiveTargetId);
+    }
+
+    const offlineNotice = `« ${contact.name} »${effectiveTargetId ? ` (${effectiveTargetId})` : ''} n’est pas connecté en ligne sur AFRI CALL actuellement. Sélectionnez un utilisateur en ligne ou envoyez une note vocale hors ligne.`;
     setDirectoryFeedback({ contactId: contact.id, message: offlineNotice });
     setDialFeedback(offlineNotice);
     setCallNotice(offlineNotice);
@@ -1370,14 +1940,28 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
     void startWebRtcPeerCall(targetPeerId, dialPeerInput, 'Réseau distant', requestedMode);
   };
 
+  const handleCallbackFromHistory = (
+    peerId: string,
+    label: string,
+    mode: CallSessionMode
+  ) => {
+    setActiveTab('contacts');
+    setDialPeerInput(peerId);
+    setDialFeedback(null);
+    const preferredMode: CallSessionMode = ecoDataCallEnabled
+      ? 'Audio (Mode Éco-Data)'
+      : mode;
+    void startWebRtcPeerCall(peerId, label, 'Réseau distant', preferredMode);
+  };
+
   const handleCopyMyId = async () => {
-    if (!myPeerId) return;
+    if (!displayedId) return;
     setCopyFeedback(null);
 
     let copied = false;
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(myPeerId);
+        await navigator.clipboard.writeText(displayedId);
         copied = true;
       }
     } catch {
@@ -1387,7 +1971,7 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
     if (!copied && typeof document !== 'undefined') {
       try {
         const tempInput = document.createElement('textarea');
-        tempInput.value = myPeerId;
+        tempInput.value = displayedId;
         tempInput.setAttribute('readonly', '');
         tempInput.style.position = 'fixed';
         tempInput.style.opacity = '0';
@@ -1403,7 +1987,7 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
     }
 
     if (copied) {
-      const okMsg = `ID ${myPeerId} copié.`;
+      const okMsg = `ID ${displayedId} copié.`;
       setCopiedId(true);
       setCopyFeedback(okMsg);
       window.setTimeout(() => {
@@ -1412,7 +1996,7 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
       }, 2500);
     } else {
       setCopiedId(false);
-      setCopyFeedback(`Copie bloquée : sélectionnez manuellement ${myPeerId}.`);
+      setCopyFeedback(`Copie bloquée : sélectionnez manuellement ${displayedId}.`);
     }
   };
 
@@ -1421,8 +2005,16 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
       setContactFeedback('Veuillez saisir le nom complet du contact avant d’enregistrer.');
       return;
     }
+    const cleanAfriId = normalizeContactAfriId(newAfriCallId);
+    if (newAfriCallId.trim() && !cleanAfriId) {
+      setContactFeedback(
+        'Format d’ID AFRI CALL invalide (attendu : AFRI-XXXXXX, ex. AFRI-7K2M9P).'
+      );
+      return;
+    }
     const created = createUserCallContact({
       name: newName,
+      afriCallId: cleanAfriId || undefined,
       role: newRole,
       city: newCity,
       phone: newPhone,
@@ -1433,11 +2025,14 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
     setGroupFilter('Tous');
     setSearchQuery('');
     setNewName('');
+    setNewAfriCallId('');
     setNewRole('');
     setNewPhone('');
     setShowAddContact(false);
     setVoiceRecipientId(created.id);
-    setContactFeedback(`Contact « ${created.name} » ajouté au répertoire local.`);
+    setContactFeedback(
+      `Contact « ${created.name} »${created.afriCallId ? ` (${created.afriCallId})` : ''} ajouté au répertoire local.`
+    );
   };
 
   const handleDeleteCustomContact = (id: string) => {
@@ -1592,7 +2187,7 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
       {/* Élément audio distant toujours monté pour restituer les appels WebRTC */}
       <audio ref={remoteAudioRef} autoPlay playsInline className="hidden" />
 
-      {/* En-tête Statut WebRTC P2P (EN TEST) & Éco-Data */}
+      {/* En-tête Statut WebRTC P2P (EN TEST) & Éco-Data Brazzaville */}
       <div className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
@@ -1616,16 +2211,18 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
             <span className="font-semibold text-[#111827]">{permissionState}</span>
           </p>
           <p className="text-[11px] text-[#4B5563]">
-            Serveur STUN gratuit ({AFRI_CALL_STUN_SERVERS[0].urls}) · Budget 0 FCFA (sans serveur TURN payant).
+            Serveur STUN gratuit ({AFRI_CALL_STUN_SERVERS[0].urls}) · Codec{' '}
+            {ecoDataCallEnabled ? 'Opus mono Éco-Data (~16 kbps)' : 'Audio standard'} · Budget 0 FCFA.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
+            data-testid="eco-data-call-toggle"
             onClick={() => setEcoDataCallEnabled((v) => !v)}
             aria-pressed={ecoDataCallEnabled}
-            className={`px-3 py-2 min-h-[40px] text-xs font-bold rounded-xl border cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
+            className={`px-3 py-2 min-h-[40px] text-xs font-bold rounded-xl border cursor-pointer inline-flex items-center gap-1.5 ${
               ecoDataCallEnabled
                 ? 'bg-[#14532d] text-white border-[#14532d]'
                 : 'bg-white text-[#111827] border-[#DCE6E0]'
@@ -1644,6 +2241,200 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
           </button>
         </div>
       </div>
+
+      {/* Carte d'identité permanente AFRI CALL (AFRI-XXXXXX) & Confidentialité */}
+      <section
+        aria-label="Identifiant permanent et confidentialité AFRI CALL"
+        data-testid="afri-call-identity-card"
+        className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-3.5 shadow-sm"
+      >
+        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-[11px] uppercase tracking-wider font-extrabold text-[#14532d]">
+                Mon ID AFRI CALL permanent
+              </span>
+              <span
+                data-testid="ws-connection-badge"
+                className={`px-2 py-0.5 rounded-md text-[11px] font-bold inline-flex items-center gap-1 border ${
+                  wsState === 'connected'
+                    ? 'bg-[#DEF7EC] text-[#03543F] border-[#84E1BC]'
+                    : wsState === 'reconnecting' || wsState === 'connecting'
+                    ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40'
+                    : 'bg-[#FEF2F2] text-[#B91C1C] border-[#FED7D7]'
+                }`}
+              >
+                {wsState === 'connected' ? (
+                  <>
+                    <Wifi className="w-3 h-3" aria-hidden="true" />
+                    <span>Signalisation connectée</span>
+                  </>
+                ) : wsState === 'reconnecting' || wsState === 'connecting' ? (
+                  <>
+                    <RefreshCw className="w-3 h-3 animate-spin" aria-hidden="true" />
+                    <span>Connexion au serveur...</span>
+                  </>
+                ) : (
+                  <>
+                    <WifiOff className="w-3 h-3" aria-hidden="true" />
+                    <span>Signalisation hors ligne</span>
+                  </>
+                )}
+              </span>
+              <span className="px-2 py-0.5 rounded-md bg-[#F8FAFC] border border-[#DCE6E0] text-[10px] font-bold text-[#4B5563]">
+                {profileSyncBackend === 'postgresql'
+                  ? 'Profil sauvegardé (PostgreSQL + local)'
+                  : 'Profil sauvegardé localement'}
+              </span>
+            </div>
+            <p className="text-xs text-[#4B5563]">
+              Partagez cet identifiant unique permanent pour recevoir des appels directs depuis Android ou navigateur.
+            </p>
+          </div>
+
+          <div className="flex flex-col items-stretch sm:items-end gap-1.5">
+            <div className="flex flex-wrap items-center gap-2 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl px-3 py-2">
+              <p
+                data-testid="my-afri-call-id"
+                className="font-mono-num text-base font-extrabold text-[#14532d] select-all tracking-wider"
+              >
+                {displayedId}
+              </p>
+
+              <button
+                type="button"
+                disabled={!displayedId}
+                onClick={() => void handleCopyMyId()}
+                data-testid="copy-my-id-btn"
+                aria-label="Copier mon ID AFRI CALL"
+                className="px-3 py-1.5 min-h-[34px] bg-[#14532d] hover:bg-[#0f3d22] text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+              >
+                {copiedId ? (
+                  <>
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Copié</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Copier mon ID</span>
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                disabled={Boolean(activeCall) || isRegeneratingId}
+                onClick={() => setConfirmRegenerateId((v) => !v)}
+                data-testid="regenerate-id-btn"
+                aria-label="Régénérer mon ID AFRI CALL"
+                className="px-2.5 py-1.5 min-h-[34px] bg-white hover:bg-[#FEF2F2] text-[#4B5563] hover:text-[#991B1B] border border-[#DCE6E0] rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+              >
+                <RefreshCw className="w-3 h-3" aria-hidden="true" />
+                <span>Régénérer mon ID</span>
+              </button>
+            </div>
+
+            {copyFeedback && (
+              <p
+                role="status"
+                data-testid="copy-id-feedback"
+                className={`text-[11px] font-semibold ${
+                  copyFeedback.startsWith('Copie bloquée')
+                    ? 'text-[#B45309]'
+                    : 'text-[#065F46]'
+                }`}
+              >
+                {copyFeedback}
+              </p>
+            )}
+          </div>
+        </div>
+
+        {/* Confirmation en ligne pour régénérer l'ID sans popup bloquant */}
+        {confirmRegenerateId && (
+          <div
+            role="alert"
+            data-testid="regenerate-id-confirm-box"
+            className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+          >
+            <span className="font-semibold text-[#991B1B]">
+              Régénérer votre identifiant AFRI CALL rendra votre ancien code ({displayedId}) injoignable. Continuer ?
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                data-testid="confirm-regenerate-id-btn"
+                onClick={() => void handleConfirmRegenerateId()}
+                className="px-3 py-1.5 bg-[#B91C1C] hover:bg-[#991B1B] text-white text-[11px] font-bold rounded-lg cursor-pointer"
+              >
+                Confirmer la régénération
+              </button>
+              <button
+                type="button"
+                data-testid="cancel-regenerate-id-btn"
+                onClick={() => setConfirmRegenerateId(false)}
+                className="px-3 py-1.5 bg-white border border-[#DCE6E0] text-[#111827] text-[11px] font-bold rounded-lg cursor-pointer"
+              >
+                Annuler
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Nom affiché + Interrupteur de confidentialité contacts uniquement */}
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-[#E5EDE8] items-center">
+          <div className="md:col-span-5 space-y-1">
+            <label
+              htmlFor="afri-call-display-name"
+              className="block text-[11px] font-bold text-[#111827]"
+            >
+              Votre nom affiché aux correspondants
+            </label>
+            <input
+              id="afri-call-display-name"
+              type="text"
+              autoComplete="off"
+              maxLength={48}
+              value={callerDisplayName}
+              onChange={(e) => setCallerDisplayName(e.target.value)}
+              placeholder={callerDisplayName || "Nom complet ou d'affichage"}
+              className="w-full px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs"
+            />
+          </div>
+
+          <div className="md:col-span-7 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl px-3.5 py-2.5">
+            <div className="space-y-0.5 min-w-0">
+              <div className="flex items-center gap-1.5">
+                <Shield className="w-3.5 h-3.5 text-[#14532d] shrink-0" aria-hidden="true" />
+                <span className="text-xs font-bold text-[#111827]">
+                  Autoriser uniquement mes contacts à m&apos;appeler
+                </span>
+              </div>
+              <p className="text-[11px] text-[#4B5563]">
+                {permanentProfile.contactsOnly
+                  ? `Protection active : seuls vos ${allowedContactIds.length} contacts avec ID AFRI-XXXXXX peuvent vous joindre.`
+                  : 'Tout correspondant disposant de votre ID AFRI-XXXXXX peut vous appeler.'}
+              </p>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={permanentProfile.contactsOnly}
+              data-testid="contacts-only-toggle"
+              onClick={handleToggleContactsOnly}
+              className={`px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-extrabold border shrink-0 cursor-pointer ${
+                permanentProfile.contactsOnly
+                  ? 'bg-[#14532d] text-white border-[#14532d]'
+                  : 'bg-white text-[#374151] border-[#DCE6E0]'
+              }`}
+            >
+              {permanentProfile.contactsOnly ? 'Activé' : 'Désactivé'}
+            </button>
+          </div>
+        </div>
+      </section>
 
       {/* Bannière d'appel entrant réel */}
       {incomingInvite && (
@@ -1712,356 +2503,7 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
         </div>
       )}
 
-      {/* Panneau Signalisation WebSocket & Appels WebRTC en direct */}
-      <div
-        data-testid="webrtc-signaling-panel"
-        className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-4"
-      >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h3 className="font-display text-base font-bold text-[#111827]">
-                Appels WebRTC P2P en direct
-              </h3>
-              <span
-                data-testid="ws-connection-badge"
-                className={`px-2 py-0.5 rounded-md text-[11px] font-bold inline-flex items-center gap-1 border ${
-                  wsState === 'connected'
-                    ? 'bg-[#DEF7EC] text-[#03543F] border-[#84E1BC]'
-                    : wsState === 'reconnecting' || wsState === 'connecting'
-                    ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40'
-                    : 'bg-[#FEF2F2] text-[#B91C1C] border-[#FED7D7]'
-                }`}
-              >
-                {wsState === 'connected' ? (
-                  <>
-                    <Wifi className="w-3 h-3" aria-hidden="true" />
-                    <span>Signalisation connectée</span>
-                  </>
-                ) : wsState === 'reconnecting' || wsState === 'connecting' ? (
-                  <>
-                    <RefreshCw className="w-3 h-3 animate-spin" aria-hidden="true" />
-                    <span>Connexion au serveur...</span>
-                  </>
-                ) : (
-                  <>
-                    <WifiOff className="w-3 h-3" aria-hidden="true" />
-                    <span>Signalisation hors ligne</span>
-                  </>
-                )}
-              </span>
-            </div>
-            <p className="text-xs text-[#4B5563]">
-              Communiquez avec un second téléphone Android ou un autre navigateur via son identifiant AFRI CALL.
-            </p>
-          </div>
-
-          {/* Mon identifiant AFRI CALL + Nom affiché */}
-          <div className="flex flex-col items-stretch sm:items-end gap-1">
-            <div className="flex flex-wrap items-center gap-2 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl px-3 py-2">
-              <div className="space-y-0.5">
-                <p className="text-[10px] uppercase tracking-wider font-bold text-[#4B5563]">
-                  Mon ID AFRI CALL
-                </p>
-                <p
-                  data-testid="my-afri-call-id"
-                  className="font-mono-num text-sm font-extrabold text-[#14532d] select-all"
-                >
-                  {myPeerId || 'En attribution...'}
-                </p>
-              </div>
-              <button
-                type="button"
-                disabled={!myPeerId}
-                onClick={() => void handleCopyMyId()}
-                data-testid="copy-my-id-btn"
-                aria-label="Copier mon identifiant AFRI CALL"
-                className="px-2.5 py-1.5 min-h-[34px] bg-white hover:bg-[#EBF7F0] border border-[#DCE6E0] rounded-lg text-xs font-bold text-[#111827] inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
-              >
-                {copiedId ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-[#059669]" aria-hidden="true" />
-                    <span>Copié</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Copier</span>
-                  </>
-                )}
-              </button>
-            </div>
-            {copyFeedback && (
-              <p
-                role="status"
-                data-testid="copy-id-feedback"
-                className={`text-[11px] font-semibold ${
-                  copyFeedback.startsWith('Copie bloquée')
-                    ? 'text-[#B45309]'
-                    : 'text-[#065F46]'
-                }`}
-              >
-                {copyFeedback}
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Nom d'appelant + Composition directe par ID */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-          <div className="md:col-span-4 space-y-1">
-            <label htmlFor="afri-call-display-name" className="block text-[11px] font-bold text-[#111827]">
-              Votre nom affiché
-            </label>
-            <input
-              id="afri-call-display-name"
-              type="text"
-              autoComplete="off"
-              maxLength={48}
-              value={callerDisplayName}
-              onChange={(e) => setCallerDisplayName(e.target.value)}
-              placeholder="Visiteur AFRINEXIA"
-              className="w-full px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs"
-            />
-          </div>
-
-          <div className="md:col-span-5 space-y-1">
-            <label htmlFor="dial-afri-call-id" className="block text-[11px] font-bold text-[#111827]">
-              Appeler par ID AFRI CALL
-            </label>
-            <input
-              id="dial-afri-call-id"
-              data-testid="dial-peer-input"
-              type="text"
-              autoComplete="off"
-              value={dialPeerInput}
-              onChange={(e) => {
-                setDialPeerInput(normalizeAfriCallIdInput(e.target.value));
-                if (dialFeedback) setDialFeedback(null);
-              }}
-              placeholder="Ex. AFRI-7K2M9P"
-              className="w-full px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs font-mono-num uppercase"
-            />
-          </div>
-
-          <div className="md:col-span-3 flex flex-wrap sm:flex-nowrap gap-2">
-            <button
-              type="button"
-              disabled={Boolean(activeCall)}
-              onClick={() => handleDialClick('Audio (Mode Éco-Data)')}
-              data-testid="dial-audio-btn"
-              className="flex-1 px-3 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] disabled:opacity-40 text-white text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.98] transition-all"
-            >
-              <Phone className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Audio</span>
-            </button>
-
-            <button
-              type="button"
-              disabled={Boolean(activeCall)}
-              onClick={() => handleDialClick('Vidéo')}
-              data-testid="dial-video-btn"
-              className="flex-1 px-3 py-2 min-h-[40px] bg-[#F8FAFC] hover:bg-[#EBF7F0] disabled:opacity-40 text-[#B45309] border border-[#DCE6E0] text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs active:scale-[0.98] transition-all"
-            >
-              <Video className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Vidéo</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Message d'alerte / validation immédiate sous les boutons */}
-        {dialFeedback && (
-          <div
-            role="alert"
-            data-testid="dial-inline-feedback"
-            className="bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-2"
-          >
-            <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
-              <span>{dialFeedback}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setDialFeedback(null)}
-              className="text-[11px] underline font-bold cursor-pointer shrink-0"
-            >
-              Fermer
-            </button>
-          </div>
-        )}
-
-        {/* Option Mode Test Local : Micro et Caméra sans correspondant */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-[#DCE6E0] bg-[#F8FAFC] rounded-xl p-3">
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-[#111827]">
-              Mode Test Local (Micro & Caméra)
-            </p>
-            <p className="text-[11px] text-[#4B5563]">
-              Vérifiez votre micro, votre caméra et l’écran d’appel même avec 0 correspondant en ligne.
-            </p>
-          </div>
-          <button
-            type="button"
-            disabled={Boolean(activeCall)}
-            onClick={() => void startLocalEchoTestCall('Vidéo')}
-            data-testid="local-echo-test-btn"
-            className="px-3.5 py-2 min-h-[38px] bg-[#EBF7F0] hover:bg-[#D1FAE5] disabled:opacity-40 text-[#14532d] border border-[#0B5D3B]/40 text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors shadow-2xs"
-          >
-            <Camera className="w-3.5 h-3.5 text-[#14532d]" aria-hidden="true" />
-            <span>Tester mon micro et ma caméra (Appel test)</span>
-          </button>
-        </div>
-
-        {wsState !== 'connected' && (
-          <div
-            role="status"
-            data-testid="ws-unavailable-notice"
-            className="bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] rounded-xl px-3.5 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2"
-          >
-            <span>
-              {wsState === 'connecting' || wsState === 'reconnecting'
-                ? 'Connexion au serveur de signalisation en cours — les appels en direct seront disponibles dès la connexion.'
-                : 'Signalisation WebSocket indisponible — les appels WebRTC en direct sont temporairement impossibles.'}
-            </span>
-            <button
-              type="button"
-              onClick={connectSignaling}
-              data-testid="ws-retry-connect-btn"
-              className="px-2.5 py-1 bg-white border border-[#FCA5A5] rounded-lg text-[11px] font-bold text-[#991B1B] hover:bg-[#FEE2E2] cursor-pointer"
-            >
-              Reconnecter
-            </button>
-          </div>
-        )}
-
-        {/* Liste des correspondants réellement connectés en ligne */}
-        <div className="space-y-2 pt-2 border-t border-[#DCE6E0]">
-          <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold text-[#111827]">
-              Correspondants en ligne sur le serveur ({otherOnlinePeers.length})
-            </p>
-            {wsState !== 'connected' && (
-              <button
-                type="button"
-                onClick={connectSignaling}
-                className="text-xs font-bold text-[#14532d] underline cursor-pointer"
-              >
-                Reconnecter
-              </button>
-            )}
-          </div>
-
-          {otherOnlinePeers.length === 0 ? (
-            <p className="text-xs text-[#4B5563] bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl px-3 py-2.5">
-              Aucun autre appareil connecté pour l’instant. Ouvrez AFRI CALL sur un second téléphone ou un second onglet pour tester un véritable appel audio ou vidéo.
-            </p>
-          ) : (
-            <div data-testid="online-peers-list" className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {otherOnlinePeers.map((peer) => (
-                <div
-                  key={peer.peerId}
-                  data-testid={`online-peer-${peer.peerId}`}
-                  className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3 flex items-center justify-between gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-1.5 flex-wrap">
-                      <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" aria-hidden="true" />
-                      <p className="font-display font-bold text-xs text-[#111827] truncate">
-                        {peer.displayName}
-                      </p>
-                      {peer.busy && (
-                        <span className="px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold">
-                          Occupé
-                        </span>
-                      )}
-                    </div>
-                    <p className="font-mono-num text-[11px] text-[#4B5563]">
-                      {peer.peerId} · {peer.city}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      disabled={peer.busy || Boolean(activeCall)}
-                      onClick={() => {
-                        setDialPeerInput(peer.peerId);
-                        setDialFeedback(null);
-                        void startWebRtcPeerCall(
-                          peer.peerId,
-                          peer.displayName,
-                          peer.city,
-                          'Audio (Mode Éco-Data)'
-                        );
-                      }}
-                      aria-label={`Appeler ${peer.displayName} en audio`}
-                      className="px-2.5 py-1.5 min-h-[34px] bg-[#14532d] hover:bg-[#0f3d22] disabled:opacity-40 text-white text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Phone className="w-3 h-3" aria-hidden="true" />
-                      <span>Audio</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={peer.busy || Boolean(activeCall)}
-                      onClick={() => {
-                        setDialPeerInput(peer.peerId);
-                        setDialFeedback(null);
-                        void startWebRtcPeerCall(
-                          peer.peerId,
-                          peer.displayName,
-                          peer.city,
-                          'Vidéo'
-                        );
-                      }}
-                      aria-label={`Appeler ${peer.displayName} en vidéo`}
-                      className="px-2.5 py-1.5 min-h-[34px] bg-white hover:bg-[#EBF7F0] disabled:opacity-40 text-[#B45309] border border-[#DCE6E0] text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
-                    >
-                      <Video className="w-3 h-3" aria-hidden="true" />
-                      <span>Vidéo</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Messagerie instantanée AFRI CALL */}
-        <AfriCallChatPanel
-          recipientLabel={
-            dialPeerInput
-              ? `ID AFRI CALL : ${dialPeerInput}`
-              : otherOnlinePeers.length > 0
-              ? `${otherOnlinePeers[0].displayName} (${otherOnlinePeers[0].peerId})`
-              : 'Canal général / AFRI CALL'
-          }
-        />
-      </div>
-
-      {/* Message d'état / erreur honnête */}
-      {callNotice && (
-        <div
-          ref={callNoticeRef}
-          role="status"
-          data-testid="call-notice-banner"
-          className="bg-[#FFFBEB] border border-[#F59E0B]/50 text-[#92400E] rounded-xl px-4 py-3 text-xs font-medium flex items-start justify-between gap-3"
-        >
-          <div className="flex items-start gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-            <span>{callNotice}</span>
-          </div>
-          <button
-            type="button"
-            onClick={() => setCallNotice(null)}
-            className="underline font-bold text-xs cursor-pointer shrink-0"
-          >
-            Fermer
-          </button>
-        </div>
-      )}
-
-      {/* Interface d'appel WebRTC P2P actif */}
+      {/* Interface d'appel WebRTC P2P actif + Indicateur qualité réseau temps réel */}
       {activeCall && activeCallSummary && (
         <div
           role="region"
@@ -2107,23 +2549,66 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
               </p>
             </div>
 
-            <div className="text-left sm:text-right shrink-0">
-              <p className="text-[11px] uppercase tracking-wider text-[#4B5563] font-semibold">
-                Durée réelle d’appel
-              </p>
-              <p
-                data-testid="active-call-timer"
-                className="font-mono-num text-2xl font-extrabold text-[#B45309]"
+            <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
+              <div className="text-left sm:text-right">
+                <p className="text-[11px] uppercase tracking-wider text-[#4B5563] font-semibold">
+                  Durée réelle d’appel
+                </p>
+                <p
+                  data-testid="active-call-timer"
+                  className="font-mono-num text-2xl font-extrabold text-[#B45309]"
+                >
+                  {activeCall.phase === 'connected'
+                    ? formatTimerClock(activeCall.elapsedSeconds)
+                    : '00:00'}
+                </p>
+                <p className="text-[11px] text-[#4B5563]">Démarré à {activeCall.startedAtLabel}</p>
+              </div>
+
+              {/* Indicateur de qualité réseau en temps réel */}
+              <div
+                data-testid="active-call-network-quality"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#DCE6E0] text-[11px]"
               >
-                {activeCall.phase === 'connected'
-                  ? formatTimerClock(activeCall.elapsedSeconds)
-                  : '00:00'}
-              </p>
-              <p className="text-[11px] text-[#4B5563]">Démarré à {activeCall.startedAtLabel}</p>
+                <Signal
+                  className={`w-3.5 h-3.5 shrink-0 ${
+                    networkQuality.tier === 'excellent' || networkQuality.tier === 'good'
+                      ? 'text-[#059669]'
+                      : networkQuality.tier === 'fair'
+                      ? 'text-[#D97706]'
+                      : 'text-[#DC2626]'
+                  }`}
+                  aria-hidden="true"
+                />
+                <div className="flex items-end gap-0.5 h-3" aria-hidden="true">
+                  {[1, 2, 3, 4].map((bar) => (
+                    <span
+                      key={bar}
+                      className={`w-1 rounded-xs ${
+                        bar === 1
+                          ? 'h-1.5'
+                          : bar === 2
+                          ? 'h-2'
+                          : bar === 3
+                          ? 'h-2.5'
+                          : 'h-3'
+                      } ${
+                        bar <= networkQuality.bars ? 'bg-[#059669]' : 'bg-gray-300'
+                      }`}
+                    />
+                  ))}
+                </div>
+                <span className="font-bold text-[#111827]">{networkQuality.label}</span>
+                <span className="text-[#4B5563]">· {networkQuality.codecLabel}</span>
+                {networkQuality.rttMs !== null && (
+                  <span className="font-mono-num text-[#14532d] font-bold">
+                    ({networkQuality.rttMs} ms)
+                  </span>
+                )}
+              </div>
             </div>
           </div>
 
-          {/* Flux vidéo distant + aperçu local pour les appels vidéo */}
           {activeCall.mediaType === 'video' && (
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-[#0F172A] rounded-xl p-3">
               <div className="sm:col-span-2 relative rounded-lg overflow-hidden bg-[#1E293B] aspect-video flex items-center justify-center">
@@ -2216,544 +2701,815 @@ export function AfricaCallPanel({ onReport }: AfricaCallPanelProps) {
         </div>
       )}
 
-      {/* Corps principal : Répertoire rapide + Notes vocales & Historique */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-        {/* Colonne gauche : Répertoire de contacts rapides */}
-        <div className="lg:col-span-7 space-y-3.5">
-          <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-              <div>
-                <h3 className="font-display text-base font-bold text-[#111827]">
-                  Répertoire rapide AFRI CALL
-                </h3>
-                <p className="text-xs text-[#4B5563]">
-                  Équipe pilote, Support AFRINEXIA et vos contacts enregistrés localement.
+      {/* Message d'état / erreur honnête */}
+      {callNotice && (
+        <div
+          ref={callNoticeRef}
+          role="status"
+          data-testid="call-notice-banner"
+          className="bg-[#FFFBEB] border border-[#F59E0B]/50 text-[#92400E] rounded-xl px-4 py-3 text-xs font-medium flex items-start justify-between gap-3"
+        >
+          <div className="flex items-start gap-2">
+            <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+            <span>{callNotice}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCallNotice(null)}
+            className="underline font-bold text-xs cursor-pointer shrink-0"
+          >
+            Fermer
+          </button>
+        </div>
+      )}
+
+      {/* Barre de navigation à 3 onglets AFRI CALL */}
+      <nav
+        role="tablist"
+        aria-label="Onglets 03 AFRI CALL"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-[#F8FAFC] border border-[#DCE6E0] rounded-2xl p-1.5"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'contacts'}
+          data-testid="afri-call-tab-contacts"
+          onClick={() => setActiveTab('contacts')}
+          className={`px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer ${
+            activeTab === 'contacts'
+              ? 'bg-[#14532d] text-white shadow-xs'
+              : 'bg-white text-[#111827] hover:bg-[#EBF7F0]'
+          }`}
+        >
+          <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Contacts &amp; Appel Direct</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'history'}
+          data-testid="afri-call-tab-history"
+          onClick={() => setActiveTab('history')}
+          className={`px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer ${
+            activeTab === 'history'
+              ? 'bg-[#14532d] text-white shadow-xs'
+              : 'bg-white text-[#111827] hover:bg-[#EBF7F0]'
+          }`}
+        >
+          <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Historique ({callHistory.length})</span>
+        </button>
+
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === 'keypad'}
+          data-testid="afri-call-tab-keypad"
+          onClick={() => setActiveTab('keypad')}
+          className={`px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer ${
+            activeTab === 'keypad'
+              ? 'bg-[#14532d] text-white shadow-xs'
+              : 'bg-white text-[#111827] hover:bg-[#EBF7F0]'
+          }`}
+        >
+          <Grid className="w-4 h-4 shrink-0" aria-hidden="true" />
+          <span>Clavier Téléphone (+242)</span>
+        </button>
+      </nav>
+
+      {/* ONGLET 1 : Contacts & Appel Direct */}
+      {activeTab === 'contacts' && (
+        <div className="space-y-5">
+          {/* Panneau Signalisation WebSocket & Appel rapide par ID */}
+          <div
+            data-testid="webrtc-signaling-panel"
+            className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-4"
+          >
+            <div className="space-y-1">
+              <h3 className="font-display text-base font-bold text-[#111827]">
+                Appels WebRTC P2P en direct
+              </h3>
+              <p className="text-xs text-[#4B5563]">
+                Saisissez un identifiant AFRI-XXXXXX ci-dessous ou appelez en 1 clic depuis votre répertoire.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div className="md:col-span-6 space-y-1">
+                <label
+                  htmlFor="dial-afri-call-id"
+                  className="block text-[11px] font-bold text-[#111827]"
+                >
+                  Appeler par ID AFRI CALL
+                </label>
+                <input
+                  id="dial-afri-call-id"
+                  data-testid="dial-peer-input"
+                  type="text"
+                  autoComplete="off"
+                  value={dialPeerInput}
+                  onChange={(e) => {
+                    setDialPeerInput(normalizeAfriCallIdInput(e.target.value));
+                    if (dialFeedback) setDialFeedback(null);
+                  }}
+                  placeholder="Ex. AFRI-7K2M9P"
+                  className="w-full px-3 py-2 min-h-[42px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs font-mono-num uppercase"
+                />
+              </div>
+
+              <div className="md:col-span-6 flex flex-wrap sm:flex-nowrap gap-2">
+                <button
+                  type="button"
+                  disabled={Boolean(activeCall)}
+                  onClick={() => handleDialClick('Audio (Mode Éco-Data)')}
+                  data-testid="dial-audio-btn"
+                  className="flex-1 px-3.5 py-2 min-h-[42px] bg-[#14532d] hover:bg-[#0f3d22] disabled:opacity-40 text-white text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Appel Audio (Éco-Data)</span>
+                </button>
+
+                <button
+                  type="button"
+                  disabled={Boolean(activeCall)}
+                  onClick={() => handleDialClick('Vidéo')}
+                  data-testid="dial-video-btn"
+                  className="flex-1 px-3.5 py-2 min-h-[42px] bg-[#F8FAFC] hover:bg-[#EBF7F0] disabled:opacity-40 text-[#B45309] border border-[#DCE6E0] text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                >
+                  <Video className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Appel Vidéo</span>
+                </button>
+              </div>
+            </div>
+
+            {dialFeedback && (
+              <div
+                role="alert"
+                data-testid="dial-inline-feedback"
+                className="bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-2"
+              >
+                <div className="flex items-center gap-2">
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
+                  <span>{dialFeedback}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setDialFeedback(null)}
+                  className="text-[11px] underline font-bold cursor-pointer shrink-0"
+                >
+                  Fermer
+                </button>
+              </div>
+            )}
+
+            {/* Mode Test Local : Micro et Caméra sans correspondant */}
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-[#DCE6E0] bg-[#F8FAFC] rounded-xl p-3">
+              <div className="min-w-0">
+                <p className="text-xs font-bold text-[#111827]">
+                  Mode Test Local (Micro &amp; Caméra)
+                </p>
+                <p className="text-[11px] text-[#4B5563]">
+                  Vérifiez votre micro, votre caméra et l’écran d’appel même avec 0 correspondant en ligne.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => setShowAddContact((v) => !v)}
-                className="px-3.5 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white border border-[#14532d] font-bold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                disabled={Boolean(activeCall)}
+                onClick={() => void startLocalEchoTestCall('Vidéo')}
+                data-testid="local-echo-test-btn"
+                className="px-3.5 py-2 min-h-[38px] bg-[#EBF7F0] hover:bg-[#D1FAE5] disabled:opacity-40 text-[#14532d] border border-[#0B5D3B]/40 text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 shadow-2xs"
               >
-                {showAddContact ? (
-                  <>
-                    <X className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Fermer</span>
-                  </>
-                ) : (
-                  <>
-                    <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
-                    <span>Ajouter un contact</span>
-                  </>
-                )}
+                <Camera className="w-3.5 h-3.5 text-[#14532d]" aria-hidden="true" />
+                <span>Tester mon micro et ma caméra (Appel test)</span>
               </button>
             </div>
 
-            <div className="relative">
-              <Search
-                className="w-4 h-4 text-[#4B5563] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
-                aria-hidden="true"
-              />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Rechercher un contact, support ou ville..."
-                aria-label="Rechercher dans le répertoire AFRI CALL"
-                className="w-full pl-9 pr-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs"
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              {CONTACT_FILTERS.map((grp) => (
+            {wsState !== 'connected' && (
+              <div
+                role="status"
+                data-testid="ws-unavailable-notice"
+                className="bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] rounded-xl px-3.5 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2"
+              >
+                <span>
+                  {wsState === 'connecting' || wsState === 'reconnecting'
+                    ? 'Connexion au serveur de signalisation en cours — les appels en direct seront disponibles dès la connexion.'
+                    : 'Signalisation WebSocket indisponible — les appels WebRTC en direct sont temporairement impossibles.'}
+                </span>
                 <button
-                  key={grp}
                   type="button"
-                  onClick={() => setGroupFilter(grp)}
-                  className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg border cursor-pointer transition-colors ${
-                    groupFilter === grp
-                      ? 'bg-[#14532d] text-white border-[#14532d]'
-                      : 'bg-[#F8FAFC] text-[#111827] border-[#DCE6E0] hover:bg-[#EBF7F0]'
-                  }`}
+                  onClick={connectSignaling}
+                  data-testid="ws-retry-connect-btn"
+                  className="px-2.5 py-1 bg-white border border-[#FCA5A5] rounded-lg text-[11px] font-bold text-[#991B1B] hover:bg-[#FEE2E2] cursor-pointer"
                 >
-                  {grp === 'Contact utilisateur' ? 'Mes contacts' : grp}
+                  Reconnecter
                 </button>
-              ))}
-            </div>
-          </div>
-
-          {contactFeedback && (
-            <div
-              role="status"
-              className="bg-[#F8FAFC] border border-[#A7DFC0] text-[#111827] rounded-xl px-4 py-2 text-xs font-semibold flex items-center justify-between gap-2"
-            >
-              <span>{contactFeedback}</span>
-              <button
-                type="button"
-                onClick={() => setContactFeedback(null)}
-                className="underline text-xs cursor-pointer"
-              >
-                OK
-              </button>
-            </div>
-          )}
-
-          {/* Formulaire d'ajout de contact utilisateur */}
-          {showAddContact && (
-            <div
-              data-testid="add-contact-panel"
-              className="bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl p-4 space-y-3"
-            >
-              <h4 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-1.5">
-                <Plus className="w-4 h-4" aria-hidden="true" />
-                <span>Nouveau contact rapide (sauvegardé localement)</span>
-              </h4>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input
-                  type="text"
-                  autoComplete="off"
-                  data-lpignore="true"
-                  data-form-type="other"
-                  value={newName}
-                  onChange={(e) => setNewName(e.target.value)}
-                  placeholder="Nom complet *"
-                  className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
-                />
-                <input
-                  type="text"
-                  autoComplete="off"
-                  data-lpignore="true"
-                  data-form-type="other"
-                  value={newRole}
-                  onChange={(e) => setNewRole(e.target.value)}
-                  placeholder="Rôle / Activité (ex. Fournisseur)"
-                  className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
-                />
-                <input
-                  type="text"
-                  autoComplete="off"
-                  data-lpignore="true"
-                  data-form-type="other"
-                  value={newCity}
-                  onChange={(e) => setNewCity(e.target.value)}
-                  placeholder="Ville / Arrondissement"
-                  className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
-                />
-                <input
-                  type="text"
-                  autoComplete="off"
-                  data-lpignore="true"
-                  data-form-type="other"
-                  value={newPhone}
-                  onChange={(e) => setNewPhone(e.target.value)}
-                  placeholder="Téléphone ou ID AFRI-XXXXXX"
-                  className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
-                />
               </div>
-              <button
-                type="button"
-                onClick={handleAddContact}
-                data-testid="save-contact-btn"
-                className="px-4 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-bold rounded-lg cursor-pointer"
-              >
-                Enregistrer le contact
-              </button>
-            </div>
-          )}
+            )}
 
-          {/* Liste des contacts */}
-          <div className="space-y-2.5">
-            {visibleContacts.length === 0 ? (
-              <div className="bg-white border border-[#DCE6E0] rounded-xl p-5 text-center text-xs text-[#4B5563]">
-                Aucun contact ne correspond à ce filtre.
-              </div>
-            ) : (
-              visibleContacts.map((contact) => {
-                const groupLabel: CallContactGroup = contact.isUserAdded
-                  ? 'Contact utilisateur'
-                  : contact.group || 'Équipe pilote';
-                const isPeerOnline = otherOnlinePeers.some(
-                  (p) =>
-                    p.displayName.toLowerCase() === contact.name.toLowerCase() ||
-                    p.peerId === normalizeAfriCallIdInput(contact.phone || '')
-                );
-                return (
-                  <div
-                    key={contact.id}
-                    className="bg-white border border-[#DCE6E0] rounded-xl p-4 flex flex-col gap-3"
+            {/* Correspondants actuellement connectés en ligne */}
+            <div className="space-y-2 pt-2 border-t border-[#DCE6E0]">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[#111827]">
+                  Correspondants en ligne sur le serveur ({otherOnlinePeers.length})
+                </p>
+                {wsState !== 'connected' && (
+                  <button
+                    type="button"
+                    onClick={connectSignaling}
+                    className="text-xs font-bold text-[#14532d] underline cursor-pointer"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
-                        <div className="flex flex-wrap items-center gap-1.5 mb-1">
-                          <span
-                            className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
-                              contact.isUserAdded
-                                ? 'bg-[#F8FAFC] text-[#065F46] border-[#DCE6E0]'
-                                : groupLabel === 'Support AFRINEXIA'
-                                ? 'bg-[#F8FAFC] text-[#B45309] border-[#DCE6E0]'
-                                : 'bg-[#F8FAFC] text-[#4B5563] border-[#DCE6E0]'
-                            }`}
-                          >
-                            {contact.isUserAdded ? 'Ajouté par utilisateur' : groupLabel}
-                          </span>
-                          {isPeerOnline && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#DEF7EC] text-[#03543F] border border-[#84E1BC]">
-                              En ligne WebRTC
-                            </span>
-                          )}
-                          {contact.blocked && (
-                            <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FEF2F2] text-[#B91C1C] border border-[#FED7D7]">
-                              Bloqué
+                    Reconnecter
+                  </button>
+                )}
+              </div>
+
+              {otherOnlinePeers.length === 0 ? (
+                <p className="text-xs text-[#4B5563] bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl px-3 py-2.5">
+                  Aucun autre appareil connecté pour l’instant. Ouvrez AFRI CALL sur un second téléphone ou un second onglet pour tester un véritable appel audio ou vidéo.
+                </p>
+              ) : (
+                <div data-testid="online-peers-list" className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {otherOnlinePeers.map((peer) => (
+                    <div
+                      key={peer.peerId}
+                      data-testid={`online-peer-${peer.peerId}`}
+                      className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3 flex items-center justify-between gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" aria-hidden="true" />
+                          <p className="font-display font-bold text-xs text-[#111827] truncate">
+                            {peer.displayName}
+                          </p>
+                          {peer.busy && (
+                            <span className="px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold">
+                              Occupé
                             </span>
                           )}
                         </div>
-                        <p className="font-display font-bold text-sm text-[#111827]">
-                          {contact.name}
+                        <p className="font-mono-num text-[11px] text-[#4B5563]">
+                          {peer.peerId} · {peer.city}
                         </p>
-                        <p className="text-xs text-[#4B5563]">
-                          {contact.role} · {contact.city}
-                          {contact.phone ? ` · ${contact.phone}` : ''}
-                        </p>
-                        <p className="text-[11px] text-[#111827] mt-1">{contact.qualityHint}</p>
                       </div>
 
-                      {contact.isUserAdded && (
+                      <div className="flex items-center gap-1.5 shrink-0">
                         <button
                           type="button"
-                          onClick={() => handleDeleteCustomContact(contact.id)}
-                          aria-label={`Supprimer le contact ${contact.name}`}
-                          className="p-1.5 text-[#4B5563] hover:text-[#B91C1C] rounded-lg cursor-pointer"
+                          disabled={peer.busy || Boolean(activeCall)}
+                          onClick={() => {
+                            setDialPeerInput(peer.peerId);
+                            setDialFeedback(null);
+                            void startWebRtcPeerCall(
+                              peer.peerId,
+                              peer.displayName,
+                              peer.city,
+                              'Audio (Mode Éco-Data)'
+                            );
+                          }}
+                          aria-label={`Appeler ${peer.displayName} en audio`}
+                          className="px-2.5 py-1.5 min-h-[34px] bg-[#14532d] hover:bg-[#0f3d22] disabled:opacity-40 text-white text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
                         >
-                          <Trash2 className="w-4 h-4" />
+                          <Phone className="w-3 h-3" aria-hidden="true" />
+                          <span>Audio</span>
                         </button>
-                      )}
-                    </div>
 
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#DCE6E0]">
-                      <button
-                        type="button"
-                        disabled={contact.blocked}
-                        onClick={() =>
-                          handleDirectoryContactCall(contact, 'Audio (Mode Éco-Data)')
-                        }
-                        aria-label={`Appel Audio (Mode Éco-Data) avec ${contact.name}`}
-                        className="px-3.5 py-2 min-h-[38px] bg-[#14532d] hover:bg-[#0f3d22] disabled:opacity-40 text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Phone className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Appel Audio (Mode Éco-Data)</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={contact.blocked}
-                        onClick={() => handleDirectoryContactCall(contact, 'Vidéo')}
-                        aria-label={`Appel Vidéo avec ${contact.name}`}
-                        className="px-3 py-2 min-h-[38px] bg-[#F8FAFC] hover:bg-[#EBF7F0] disabled:opacity-40 text-[#B45309] border border-[#DCE6E0] text-xs font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Video className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Appel Vidéo</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => toggleBlock(contact.id)}
-                        className="px-2.5 py-2 min-h-[38px] text-xs font-medium text-[#4B5563] hover:text-[#111827] border border-[#DCE6E0] rounded-lg inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <Ban className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>{contact.blocked ? 'Débloquer' : 'Bloquer'}</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          onReport(
-                            'AFRI CALL',
-                            `Contact : ${contact.name}`,
-                            'Signalement appel / abus'
-                          );
-                          setDirectoryFeedback({
-                            contactId: contact.id,
-                            message: `Signalement pour « ${contact.name} » enregistré dans AFRI MANAGEMENT.`,
-                          });
-                        }}
-                        className="px-2.5 py-2 min-h-[38px] text-xs font-medium text-[#B45309] border border-[#DCE6E0] rounded-lg inline-flex items-center gap-1 cursor-pointer"
-                      >
-                        <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
-                        <span>Signaler</span>
-                      </button>
-                    </div>
-
-                    {directoryFeedback?.contactId === contact.id && (
-                      <p
-                        role="status"
-                        data-testid={`contact-inline-feedback-${contact.id}`}
-                        className="text-[11px] font-semibold text-[#92400E] bg-[#FFFBEB] border border-[#F59E0B]/40 rounded-lg px-2.5 py-1.5"
-                      >
-                        {directoryFeedback.message}
-                      </p>
-                    )}
-                  </div>
-                );
-              })
-            )}
-          </div>
-        </div>
-
-        {/* Colonne droite : Notes vocales rapides + Historique des appels récents */}
-        <div className="lg:col-span-5 space-y-5">
-          {/* Notes vocales rapides */}
-          <div
-            data-testid="voice-notes-panel"
-            className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-3"
-          >
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-1.5">
-                <Volume2 className="w-4 h-4 text-[#111827]" aria-hidden="true" />
-                <span>Notes vocales rapides</span>
-              </h3>
-              <span className="text-[11px] font-semibold text-[#B45309]">
-                Max 60 s · IndexedDB locale
-              </span>
-            </div>
-
-            <div className="space-y-1">
-              <label htmlFor="vn-recipient" className="block text-xs font-semibold text-[#111827]">
-                Destinataire
-              </label>
-              <select
-                id="vn-recipient"
-                disabled={unblockedContacts.length === 0}
-                value={
-                  unblockedContacts.some((c) => c.id === voiceRecipientId)
-                    ? voiceRecipientId
-                    : unblockedContacts[0]?.id || ''
-                }
-                onChange={(e) => setVoiceRecipientId(e.target.value)}
-                className="w-full px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs font-semibold text-[#111827] disabled:opacity-60"
-              >
-                {unblockedContacts.length === 0 ? (
-                  <option value="">Aucun destinataire disponible</option>
-                ) : (
-                  unblockedContacts.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name} ({c.isUserAdded ? 'Mon contact' : c.group || 'Pilote'})
-                    </option>
-                  ))
-                )}
-              </select>
-              {unblockedContacts.length === 0 && (
-                <p
-                  role="status"
-                  data-testid="no-voice-recipient-notice"
-                  className="text-[11px] font-semibold text-[#B45309] bg-[#FFFBEB] border border-[#F59E0B]/40 rounded-lg px-2.5 py-2"
-                >
-                  Aucun destinataire disponible pour une note vocale (tous les contacts sont bloqués). Débloquez un contact ou ajoutez-en un nouveau.
-                </p>
-              )}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {!isRecordingNote ? (
-                <button
-                  type="button"
-                  onClick={() => void startVoiceNoteRecording()}
-                  className="px-3.5 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Mic className="w-4 h-4" aria-hidden="true" />
-                  <span>Enregistrer une note vocale</span>
-                </button>
-              ) : (
-                <button
-                  type="button"
-                  onClick={stopVoiceNoteRecording}
-                  className="px-3.5 py-2 min-h-[40px] bg-[#C53030] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
-                >
-                  <Square className="w-3.5 h-3.5" aria-hidden="true" />
-                  <span>Arrêter ({formatTimerClock(recordingSeconds)})</span>
-                </button>
-              )}
-            </div>
-
-            {pendingAudioUrl && (
-              <div className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-2.5 space-y-1.5">
-                <p className="text-[11px] font-bold text-[#111827]">
-                  Aperçu audio prêt ({formatCallDuration(pendingDurationSec)}) :
-                </p>
-                <audio controls src={pendingAudioUrl} className="w-full h-9" />
-              </div>
-            )}
-
-            <input
-              type="text"
-              autoComplete="off"
-              data-lpignore="true"
-              data-form-type="other"
-              value={voiceCaption}
-              onChange={(e) => setVoiceCaption(e.target.value)}
-              placeholder="Objet ou court message accompagnant la note (optionnel)..."
-              aria-label="Objet de la note vocale"
-              className="w-full px-3 py-2 min-h-[38px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
-            />
-
-            <button
-              type="button"
-              onClick={handleSendVoiceNote}
-              data-testid="send-voice-note-btn"
-              className="w-full px-4 py-2.5 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white border border-[#14532d] text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer"
-            >
-              <Send className="w-3.5 h-3.5" aria-hidden="true" />
-              <span>Envoyer la note vocale</span>
-            </button>
-
-            {voiceStatusMsg && (
-              <p
-                role="status"
-                data-testid="voice-status-msg"
-                className="text-[11px] font-medium text-[#111827] leading-relaxed"
-              >
-                {voiceStatusMsg}
-              </p>
-            )}
-
-            {voiceNotes.length > 0 && (
-              <div className="pt-2 border-t border-[#DCE6E0] space-y-2">
-                <p className="text-[11px] font-bold text-[#4B5563] uppercase tracking-wider">
-                  Notes vocales sauvegardées ({voiceNotes.length})
-                </p>
-                <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                  {voiceNotes.map((vn) => (
-                    <div
-                      key={vn.id}
-                      className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-2.5 space-y-1.5 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-[#111827] truncate">
-                          À : {vn.recipientName}
-                        </span>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <span className="text-[11px] font-mono-num text-[#4B5563]">
-                            {vn.durationLabel}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteVoiceNote(vn.id)}
-                            aria-label={`Supprimer la note pour ${vn.recipientName}`}
-                            className="text-[#4B5563] hover:text-[#B91C1C] cursor-pointer"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
-                        </div>
+                        <button
+                          type="button"
+                          disabled={peer.busy || Boolean(activeCall)}
+                          onClick={() => {
+                            setDialPeerInput(peer.peerId);
+                            setDialFeedback(null);
+                            void startWebRtcPeerCall(
+                              peer.peerId,
+                              peer.displayName,
+                              peer.city,
+                              'Vidéo'
+                            );
+                          }}
+                          aria-label={`Appeler ${peer.displayName} en vidéo`}
+                          className="px-2.5 py-1.5 min-h-[34px] bg-white hover:bg-[#EBF7F0] disabled:opacity-40 text-[#B45309] border border-[#DCE6E0] text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Video className="w-3 h-3" aria-hidden="true" />
+                          <span>Vidéo</span>
+                        </button>
                       </div>
-                      {vn.caption && <p className="text-[#111827]">{vn.caption}</p>}
-                      {vn.audioDataUrl && (
-                        <audio controls src={vn.audioDataUrl} className="w-full h-8" />
-                      )}
-                      <p className="text-[10px] text-[#4B5563]">{vn.createdAtLabel}</p>
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
-          </div>
-
-          {/* Historique des appels récents (localStorage) */}
-          <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#DCE6E0] flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <h3 className="font-display text-sm font-bold text-[#111827]">
-                  Historique des appels récents
-                </h3>
-                <span className="text-[11px] font-mono-num font-semibold text-[#111827]">
-                  ({callHistory.length})
-                </span>
-              </div>
-              {callHistory.length > 0 && !confirmClearHistory && (
-                <button
-                  type="button"
-                  onClick={() => setConfirmClearHistory(true)}
-                  data-testid="clear-history-btn"
-                  aria-label="Effacer l'historique des appels"
-                  className="px-2.5 py-1 text-[11px] font-semibold text-[#B91C1C] hover:bg-[#FEF2F2] border border-[#FED7D7] rounded-lg cursor-pointer transition-colors"
-                >
-                  Nettoyer l&apos;historique
-                </button>
               )}
             </div>
+          </div>
 
-            {callHistory.length > 0 && confirmClearHistory && (
-              <div
-                role="alert"
-                data-testid="clear-history-confirm-box"
-                className="px-4 py-2.5 bg-[#FEF2F2] border-b border-[#FED7D7] flex flex-wrap items-center justify-between gap-2 text-xs"
-              >
-                <span className="font-semibold text-[#991B1B]">
-                  Effacer tout l&apos;historique des appels ?
-                </span>
-                <div className="flex items-center gap-2">
+          {/* Répertoire rapide (gauche) + Notes vocales & Chat (droite) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            <div className="lg:col-span-7 space-y-3.5">
+              <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <div>
+                    <h3 className="font-display text-base font-bold text-[#111827]">
+                      Répertoire de contacts AFRI CALL
+                    </h3>
+                    <p className="text-xs text-[#4B5563]">
+                      Appelez en 1 seul clic via l&apos;ID AFRI CALL sans retaper le code.
+                    </p>
+                  </div>
                   <button
                     type="button"
-                    onClick={handleClearHistory}
-                    data-testid="confirm-clear-history-btn"
-                    className="px-3 py-1.5 bg-[#B91C1C] hover:bg-[#991B1B] text-white text-[11px] font-bold rounded-lg cursor-pointer"
+                    data-testid="open-add-contact-btn"
+                    onClick={() => setShowAddContact((v) => !v)}
+                    className="px-3.5 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white border border-[#14532d] font-bold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                   >
-                    Confirmer
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmClearHistory(false)}
-                    data-testid="cancel-clear-history-btn"
-                    className="px-3 py-1.5 bg-white border border-[#DCE6E0] text-[#111827] text-[11px] font-bold rounded-lg cursor-pointer"
-                  >
-                    Annuler
+                    {showAddContact ? (
+                      <>
+                        <X className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>Fermer</span>
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus className="w-3.5 h-3.5" aria-hidden="true" />
+                        <span>+ Ajouter un contact</span>
+                      </>
+                    )}
                   </button>
                 </div>
-              </div>
-            )}
 
-            {callHistory.length === 0 ? (
-              <p className="p-4 text-xs text-[#4B5563]">
-                Aucun appel enregistré localement pour le moment.
-              </p>
-            ) : (
-              <div className="divide-y divide-[#E5E7EB]">
-                {callHistory.map((item) => {
-                  const badgeColor =
-                    item.callType === 'APPEL RÉEL'
-                      ? 'bg-[#DEF7EC] text-[#03543F] border-[#84E1BC]'
-                      : item.callType === 'TEST LOCAL'
-                      ? 'bg-[#FEF08A] text-[#713F12] border-[#FDE047]'
-                      : 'bg-[#F3F4F6] text-[#4B5563] border-[#D1D5DB]';
+                <div className="relative">
+                  <Search
+                    className="w-4 h-4 text-[#4B5563] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    aria-hidden="true"
+                  />
+                  <input
+                    type="search"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Rechercher un nom, ID AFRI-XXXXXX ou ville..."
+                    aria-label="Rechercher dans le répertoire AFRI CALL"
+                    className="w-full pl-9 pr-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs"
+                  />
+                </div>
 
-                  return (
-                    <div
-                      key={item.id}
-                      className="px-4 py-3 flex items-center justify-between gap-2 text-xs"
+                <div className="flex flex-wrap gap-1.5">
+                  {CONTACT_FILTERS.map((grp) => (
+                    <button
+                      key={grp}
+                      type="button"
+                      onClick={() => setGroupFilter(grp)}
+                      className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg border cursor-pointer ${
+                        groupFilter === grp
+                          ? 'bg-[#14532d] text-white border-[#14532d]'
+                          : 'bg-[#F8FAFC] text-[#111827] border-[#DCE6E0] hover:bg-[#EBF7F0]'
+                      }`}
                     >
-                      <div className="min-w-0 space-y-1">
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold border ${badgeColor}`}>
-                            {item.callType}
-                          </span>
-                          <span className="font-semibold text-[#111827] truncate">{item.contactName}</span>
-                        </div>
-                        <p className="text-[#4B5563] text-[11px]">{item.mode}</p>
-                        <p className="text-[10px] text-[#111827] inline-flex items-center gap-1">
-                          <CheckCircle2 className="w-3 h-3 text-[#14532d]" aria-hidden="true" />
-                          <span>{item.securityNote}</span>
-                        </p>
-                      </div>
-                      <div className="text-right font-mono-num text-[#4B5563] shrink-0">
-                        <p className="font-semibold text-[#111827]">{item.durationLabel}</p>
-                        <p className="text-[11px]">{item.timeLabel}</p>
-                      </div>
-                    </div>
-                  );
-                })}
+                      {grp === 'Contact utilisateur' ? 'Mes contacts' : grp}
+                    </button>
+                  ))}
+                </div>
               </div>
-            )}
+
+              {contactFeedback && (
+                <div
+                  role="status"
+                  className="bg-[#F8FAFC] border border-[#A7DFC0] text-[#111827] rounded-xl px-4 py-2 text-xs font-semibold flex items-center justify-between gap-2"
+                >
+                  <span>{contactFeedback}</span>
+                  <button
+                    type="button"
+                    onClick={() => setContactFeedback(null)}
+                    className="underline text-xs cursor-pointer"
+                  >
+                    OK
+                  </button>
+                </div>
+              )}
+
+              {/* Ajout de contact par ID AFRI CALL (zéro <form>) */}
+              {showAddContact && (
+                <div
+                  data-testid="add-contact-panel"
+                  className="bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl p-4 space-y-3"
+                >
+                  <h4 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-1.5">
+                    <Plus className="w-4 h-4" aria-hidden="true" />
+                    <span>Nouveau contact par ID AFRI CALL</span>
+                  </h4>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      data-lpignore="true"
+                      data-form-type="other"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      placeholder="Nom complet *"
+                      className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
+                    />
+                    <input
+                      type="text"
+                      data-testid="new-contact-afri-id-input"
+                      autoComplete="off"
+                      data-lpignore="true"
+                      data-form-type="other"
+                      value={newAfriCallId}
+                      onChange={(e) => setNewAfriCallId(normalizeAfriCallIdInput(e.target.value))}
+                      placeholder="ID AFRI CALL (ex. AFRI-7K2M9P)"
+                      className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs font-mono-num uppercase"
+                    />
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      data-lpignore="true"
+                      data-form-type="other"
+                      value={newRole}
+                      onChange={(e) => setNewRole(e.target.value)}
+                      placeholder="Rôle / Activité (ex. Fournisseur)"
+                      className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
+                    />
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      data-lpignore="true"
+                      data-form-type="other"
+                      value={newCity}
+                      onChange={(e) => setNewCity(e.target.value)}
+                      placeholder="Ville / Arrondissement"
+                      className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
+                    />
+                    <input
+                      type="text"
+                      autoComplete="off"
+                      data-lpignore="true"
+                      data-form-type="other"
+                      value={newPhone}
+                      onChange={(e) => setNewPhone(e.target.value)}
+                      placeholder="Téléphone (+242... optionnel)"
+                      className="sm:col-span-2 px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleAddContact}
+                    data-testid="save-contact-btn"
+                    className="px-4 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-bold rounded-lg cursor-pointer"
+                  >
+                    Enregistrer le contact
+                  </button>
+                </div>
+              )}
+
+              {/* Liste des contacts */}
+              <div className="space-y-2.5">
+                {visibleContacts.length === 0 ? (
+                  <div className="bg-white border border-[#DCE6E0] rounded-xl p-5 text-center text-xs text-[#4B5563]">
+                    Aucun contact ne correspond à ce filtre.
+                  </div>
+                ) : (
+                  visibleContacts.map((contact) => {
+                    const groupLabel: CallContactGroup = contact.isUserAdded
+                      ? 'Contact utilisateur'
+                      : contact.group || 'Équipe pilote';
+                    const contactAfriId = normalizeContactAfriId(
+                      contact.afriCallId || contact.phone
+                    );
+                    const isPeerOnline = otherOnlinePeers.some(
+                      (p) =>
+                        (contactAfriId && p.peerId === contactAfriId) ||
+                        p.displayName.toLowerCase() === contact.name.toLowerCase()
+                    );
+                    return (
+                      <div
+                        key={contact.id}
+                        data-testid={`directory-contact-${contact.id}`}
+                        className="bg-white border border-[#DCE6E0] rounded-xl p-4 flex flex-col gap-3"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-1.5 mb-1">
+                              <span
+                                data-testid={`contact-status-dot-${contact.id}`}
+                                title={isPeerOnline ? 'En ligne' : 'Hors ligne'}
+                                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                                  isPeerOnline ? 'bg-emerald-500' : 'bg-gray-400'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                                  contact.isUserAdded
+                                    ? 'bg-[#F8FAFC] text-[#065F46] border-[#DCE6E0]'
+                                    : groupLabel === 'Support AFRINEXIA'
+                                    ? 'bg-[#F8FAFC] text-[#B45309] border-[#DCE6E0]'
+                                    : 'bg-[#F8FAFC] text-[#4B5563] border-[#DCE6E0]'
+                                }`}
+                              >
+                                {contact.isUserAdded ? 'Ajouté par utilisateur' : groupLabel}
+                              </span>
+                              {contactAfriId && (
+                                <span className="px-2 py-0.5 rounded-md text-[10px] font-mono-num font-bold bg-[#EBF7F0] text-[#14532d] border border-[#A7DFC0]">
+                                  {contactAfriId}
+                                </span>
+                              )}
+                              <span
+                                className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
+                                  isPeerOnline
+                                    ? 'bg-[#DEF7EC] text-[#03543F] border-[#84E1BC]'
+                                    : 'bg-gray-100 text-gray-600 border-gray-200'
+                                }`}
+                              >
+                                {isPeerOnline ? 'En ligne WebRTC' : 'Hors ligne'}
+                              </span>
+                              {contact.blocked && (
+                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FEF2F2] text-[#B91C1C] border border-[#FED7D7]">
+                                  Bloqué
+                                </span>
+                              )}
+                            </div>
+                            {(() => {
+                              const matchDbUser = dbRegisteredUsers.find(
+                                (u) => (contactAfriId && u.afriCallId === contactAfriId) || u.id === contact.id
+                              );
+                              const effectiveContactName =
+                                contact.name && contact.name.trim().toLowerCase() !== 'visiteur afrinexia'
+                                  ? contact.name
+                                  : matchDbUser?.name && matchDbUser.name.trim().toLowerCase() !== 'visiteur afrinexia'
+                                  ? matchDbUser.name
+                                  : contactAfriId || contact.name;
+                              return (
+                                <p className="font-display font-bold text-sm text-[#111827]">
+                                  {effectiveContactName}
+                                </p>
+                              );
+                            })()}
+                            <p className="text-xs text-[#4B5563]">
+                              {contact.role} · {contact.city}
+                              {contact.phone ? ` · ${contact.phone}` : ''}
+                            </p>
+                            <p className="text-[11px] text-[#111827] mt-1">{contact.qualityHint}</p>
+                          </div>
+
+                          {contact.isUserAdded && (
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteCustomContact(contact.id)}
+                              aria-label={`Supprimer le contact ${contact.name}`}
+                              className="p-1.5 text-[#4B5563] hover:text-[#B91C1C] rounded-lg cursor-pointer"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          )}
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#DCE6E0]">
+                          <button
+                            type="button"
+                            disabled={contact.blocked}
+                            onClick={() =>
+                              handleDirectoryContactCall(contact, 'Audio (Mode Éco-Data)')
+                            }
+                            aria-label={`Appel Audio (Mode Éco-Data) avec ${contact.name}`}
+                            className="px-3.5 py-2 min-h-[38px] bg-[#14532d] hover:bg-[#0f3d22] disabled:opacity-40 text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Phone className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Appel Audio (Mode Éco-Data)</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            disabled={contact.blocked}
+                            onClick={() => handleDirectoryContactCall(contact, 'Vidéo')}
+                            aria-label={`Appel Vidéo avec ${contact.name}`}
+                            className="px-3 py-2 min-h-[38px] bg-[#F8FAFC] hover:bg-[#EBF7F0] disabled:opacity-40 text-[#B45309] border border-[#DCE6E0] text-xs font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                          >
+                            <Video className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Appel Vidéo</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => toggleBlock(contact.id)}
+                            className="px-2.5 py-2 min-h-[38px] text-xs font-medium text-[#4B5563] hover:text-[#111827] border border-[#DCE6E0] rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <Ban className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>{contact.blocked ? 'Débloquer' : 'Bloquer'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => {
+                              onReport(
+                                'AFRI CALL',
+                                `Contact : ${contact.name}`,
+                                'Signalement appel / abus'
+                              );
+                              setDirectoryFeedback({
+                                contactId: contact.id,
+                                message: `Signalement pour « ${contact.name} » enregistré dans AFRI MANAGEMENT.`,
+                              });
+                            }}
+                            className="px-2.5 py-2 min-h-[38px] text-xs font-medium text-[#B45309] border border-[#DCE6E0] rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                          >
+                            <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
+                            <span>Signaler</span>
+                          </button>
+                        </div>
+
+                        {directoryFeedback?.contactId === contact.id && (
+                          <p
+                            role="status"
+                            data-testid={`contact-inline-feedback-${contact.id}`}
+                            className="text-[11px] font-semibold text-[#92400E] bg-[#FFFBEB] border border-[#F59E0B]/40 rounded-lg px-2.5 py-1.5"
+                          >
+                            {directoryFeedback.message}
+                          </p>
+                        )}
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+
+            {/* Colonne droite : Notes vocales rapides + Messagerie instantanée */}
+            <div className="lg:col-span-5 space-y-5">
+              <div
+                data-testid="voice-notes-panel"
+                className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-3"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-1.5">
+                    <Volume2 className="w-4 h-4 text-[#111827]" aria-hidden="true" />
+                    <span>Notes vocales rapides</span>
+                  </h3>
+                  <span className="text-[11px] font-semibold text-[#B45309]">
+                    Max 60 s · IndexedDB locale
+                  </span>
+                </div>
+
+                <div className="space-y-1">
+                  <label htmlFor="vn-recipient" className="block text-xs font-semibold text-[#111827]">
+                    Destinataire
+                  </label>
+                  <select
+                    id="vn-recipient"
+                    disabled={unblockedContacts.length === 0}
+                    value={
+                      unblockedContacts.some((c) => c.id === voiceRecipientId)
+                        ? voiceRecipientId
+                        : unblockedContacts[0]?.id || ''
+                    }
+                    onChange={(e) => setVoiceRecipientId(e.target.value)}
+                    className="w-full px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs font-semibold text-[#111827] disabled:opacity-60"
+                  >
+                    {unblockedContacts.length === 0 ? (
+                      <option value="">Aucun destinataire disponible</option>
+                    ) : (
+                      unblockedContacts.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name} ({c.isUserAdded ? 'Mon contact' : c.group || 'Pilote'})
+                        </option>
+                      ))
+                    )}
+                  </select>
+                  {unblockedContacts.length === 0 && (
+                    <p
+                      role="status"
+                      data-testid="no-voice-recipient-notice"
+                      className="text-[11px] font-semibold text-[#B45309] bg-[#FFFBEB] border border-[#F59E0B]/40 rounded-lg px-2.5 py-2"
+                    >
+                      Aucun destinataire disponible pour une note vocale (tous les contacts sont bloqués). Débloquez un contact ou ajoutez-en un nouveau.
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {!isRecordingNote ? (
+                    <button
+                      type="button"
+                      onClick={() => void startVoiceNoteRecording()}
+                      className="px-3.5 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Mic className="w-4 h-4" aria-hidden="true" />
+                      <span>Enregistrer une note vocale</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={stopVoiceNoteRecording}
+                      className="px-3.5 py-2 min-h-[40px] bg-[#C53030] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Square className="w-3.5 h-3.5" aria-hidden="true" />
+                      <span>Arrêter ({formatTimerClock(recordingSeconds)})</span>
+                    </button>
+                  )}
+                </div>
+
+                {pendingAudioUrl && (
+                  <div className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-2.5 space-y-1.5">
+                    <p className="text-[11px] font-bold text-[#111827]">
+                      Aperçu audio prêt ({formatCallDuration(pendingDurationSec)}) :
+                    </p>
+                    <audio controls src={pendingAudioUrl} className="w-full h-9" />
+                  </div>
+                )}
+
+                <input
+                  type="text"
+                  autoComplete="off"
+                  data-lpignore="true"
+                  data-form-type="other"
+                  value={voiceCaption}
+                  onChange={(e) => setVoiceCaption(e.target.value)}
+                  placeholder="Objet ou court message accompagnant la note (optionnel)..."
+                  aria-label="Objet de la note vocale"
+                  className="w-full px-3 py-2 min-h-[38px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
+                />
+
+                <button
+                  type="button"
+                  onClick={handleSendVoiceNote}
+                  data-testid="send-voice-note-btn"
+                  className="w-full px-4 py-2.5 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white border border-[#14532d] text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>Envoyer la note vocale</span>
+                </button>
+
+                {voiceStatusMsg && (
+                  <p
+                    role="status"
+                    data-testid="voice-status-msg"
+                    className="text-[11px] font-medium text-[#111827] leading-relaxed"
+                  >
+                    {voiceStatusMsg}
+                  </p>
+                )}
+
+                {voiceNotes.length > 0 && (
+                  <div className="pt-2 border-t border-[#DCE6E0] space-y-2">
+                    <p className="text-[11px] font-bold text-[#4B5563] uppercase tracking-wider">
+                      Notes vocales sauvegardées ({voiceNotes.length})
+                    </p>
+                    <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                      {voiceNotes.map((vn) => (
+                        <div
+                          key={vn.id}
+                          className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-2.5 space-y-1.5 text-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-bold text-[#111827] truncate">
+                              À : {vn.recipientName}
+                            </span>
+                            <div className="flex items-center gap-2 shrink-0">
+                              <span className="text-[11px] font-mono-num text-[#4B5563]">
+                                {vn.durationLabel}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteVoiceNote(vn.id)}
+                                aria-label={`Supprimer la note pour ${vn.recipientName}`}
+                                className="text-[#4B5563] hover:text-[#B91C1C] cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          </div>
+                          {vn.caption && <p className="text-[#111827]">{vn.caption}</p>}
+                          {vn.audioDataUrl && (
+                            <audio controls src={vn.audioDataUrl} className="w-full h-8" />
+                          )}
+                          <p className="text-[10px] text-[#4B5563]">{vn.createdAtLabel}</p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <AfriCallChatPanel
+                myPeerId={myPeerId}
+                myName={callerDisplayName}
+                onlinePeers={onlinePeers}
+                contacts={mergedContacts}
+                wsRef={wsRef}
+              />
+            </div>
           </div>
         </div>
-      </div>
+      )}
+
+      {/* ONGLET 2 : Historique */}
+      {activeTab === 'history' && (
+        <AfriCallHistoryTab
+          callHistory={callHistory}
+          confirmClearHistory={confirmClearHistory}
+          onRequestClearHistory={setConfirmClearHistory}
+          onConfirmClearHistory={handleClearHistory}
+          onCallbackPeer={handleCallbackFromHistory}
+        />
+      )}
+
+      {/* ONGLET 3 : Clavier Téléphone (+242) */}
+      {activeTab === 'keypad' && <AfriCallKeypadTab />}
     </div>
   );
 }

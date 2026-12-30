@@ -9,9 +9,11 @@ import {
   buildCallWebSocketUrl,
   buildMediaConstraints,
   buildRtcConfiguration,
+  evaluateRtcNetworkQuality,
   isRtcPeerConnected,
   mapRtcFailureNotice,
   normalizeAfriCallIdInput,
+  preferOpusMonoSdp,
 } from '../src/utils/callWebrtc.ts';
 import {
   CallSignalingHub,
@@ -341,3 +343,111 @@ test('6. AFRI CALL : Bouton Mode Test Local et réactivité des boutons Audio et
   assert.equal(localTestRecord.durationSeconds, 15);
   assert.match(localTestRecord.securityNote, /Test local/i);
 });
+
+test('7. Éco-Data Brazzaville : SDP Opus mono 16 kbps & évaluation qualité réseau temps réel', () => {
+  const sampleSdp = [
+    'v=0',
+    'm=audio 9 UDP/TLS/RTP/SAVPF 111',
+    'a=rtpmap:111 opus/48000/2',
+    'a=fmtp:111 minptime=10;useinbandfec=1;stereo=1',
+  ].join('\r\n');
+
+  const optimized = preferOpusMonoSdp(sampleSdp, true);
+  assert.match(optimized, /stereo=0/);
+  assert.match(optimized, /sprop-stereo=0/);
+  assert.match(optimized, /maxaveragebitrate=16000/);
+  assert.equal(preferOpusMonoSdp(sampleSdp, false), sampleSdp);
+
+  const qBest = evaluateRtcNetworkQuality({ rttMs: 90, packetLossPct: 0.4, ecoMode: true });
+  assert.equal(qBest.tier, 'excellent');
+  assert.equal(qBest.bars, 4);
+  assert.match(qBest.codecLabel, /Opus mono/);
+
+  const qWeak = evaluateRtcNetworkQuality({ rttMs: 520, packetLossPct: 9.2, ecoMode: true });
+  assert.equal(qWeak.tier, 'poor');
+  assert.equal(qWeak.bars, 1);
+
+  const qReconn = evaluateRtcNetworkQuality({ rttMs: 100, ecoMode: true, isReconnecting: true });
+  assert.equal(qReconn.tier, 'poor');
+  assert.match(qReconn.label, /reconnexion/i);
+});
+
+test('8. Signalisation : ID permanent demandé, régénération et blocage CONTACTS_ONLY côté serveur', () => {
+  const hub = new CallSignalingHub({ heartbeatIntervalMs: 0, graceMs: 5000 });
+  const owner = createMemoryTransport();
+  const stranger = createMemoryTransport();
+  const friend = createMemoryTransport();
+
+  hub.handleRawMessage(
+    owner.transport,
+    JSON.stringify({
+      type: 'register',
+      displayName: 'Ndolom',
+      requestedPeerId: 'AFRI-BZV242',
+      profileSecret: 'secret-token-long-1234',
+      contactsOnly: true,
+      allowedContactIds: ['AFRI-FRD001'],
+    })
+  );
+  const regOwner = owner.sent.find((m) => m.type === 'registered');
+  assert.equal(regOwner.peerId, 'AFRI-BZV242');
+
+  hub.handleRawMessage(
+    stranger.transport,
+    JSON.stringify({
+      type: 'register',
+      displayName: 'Inconnu',
+      requestedPeerId: 'AFRI-STR999',
+    })
+  );
+  hub.handleRawMessage(
+    friend.transport,
+    JSON.stringify({
+      type: 'register',
+      displayName: 'Contact Autorisé',
+      requestedPeerId: 'AFRI-FRD001',
+    })
+  );
+
+  // Appel d'un inconnu -> refusé CONTACTS_ONLY
+  hub.handleRawMessage(
+    stranger.transport,
+    JSON.stringify({
+      type: 'call:offer',
+      targetPeerId: 'AFRI-BZV242',
+      mediaType: 'audio',
+      sdp: { type: 'offer', sdp: 'v=0\r\noffer-stranger' },
+    })
+  );
+  const errStranger = stranger.sent.find((m) => m.type === 'call:error');
+  assert.ok(errStranger);
+  assert.equal(errStranger.code, 'CONTACTS_ONLY');
+
+  // Appel d'un contact autorisé -> accepté et sonnerie émise
+  hub.handleRawMessage(
+    friend.transport,
+    JSON.stringify({
+      type: 'call:offer',
+      targetPeerId: 'AFRI-BZV242',
+      mediaType: 'audio',
+      sdp: { type: 'offer', sdp: 'v=0\r\noffer-friend' },
+    })
+  );
+  assert.ok(owner.sent.some((m) => m.type === 'call:incoming' && m.fromPeerId === 'AFRI-FRD001'));
+
+  // Raccrocher puis régénérer l'ID vers un nouvel ID synchronisé
+  const callObj = friend.sent.find((m) => m.type === 'call:ringing');
+  hub.handleRawMessage(
+    friend.transport,
+    JSON.stringify({ type: 'call:hangup', callId: callObj.callId })
+  );
+  hub.handleRawMessage(
+    owner.transport,
+    JSON.stringify({ type: 'profile:regenerate', requestedPeerId: 'AFRI-NEW777' })
+  );
+  const regenMsg = owner.sent.find((m) => m.type === 'profile:regenerated');
+  assert.ok(regenMsg);
+  assert.equal(regenMsg.peerId, 'AFRI-NEW777');
+  hub.dispose();
+});
+

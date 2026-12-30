@@ -51,12 +51,30 @@ export interface SignalingTransport {
   isOpen: () => boolean;
 }
 
+const AFRI_ID_REGEX = /^AFRI-[A-Z0-9]{6}$/;
+
+function sanitizeAllowedPeerIds(raw: unknown): Set<string> {
+  const result = new Set<string>();
+  if (!Array.isArray(raw)) return result;
+  for (const entry of raw.slice(0, 100)) {
+    if (typeof entry !== 'string') continue;
+    const cleaned = entry.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
+    if (AFRI_ID_REGEX.test(cleaned)) {
+      result.add(cleaned);
+    }
+  }
+  return result;
+}
+
 interface InternalPeerSession {
   peerId: string;
   sessionToken: string;
+  profileSecret?: string;
   displayName: string;
   city: string;
   ecoMode: boolean;
+  contactsOnly: boolean;
+  allowedContactIds: Set<string>;
   connectedAt: string;
   transport: SignalingTransport | null;
   lastPongAt: number;
@@ -328,6 +346,22 @@ export class CallSignalingHub {
     return result;
   }
 
+  public updatePeerDisplayName(peerId: string, displayName: string): void {
+    const peer = this.peers.get(peerId);
+    if (peer && displayName) {
+      peer.displayName = sanitizeSignalingText(displayName, peer.displayName, 48);
+      this.broadcastPeersList();
+    }
+  }
+
+  public updatePeerDisplayName(peerId: string, displayName: string): void {
+    const peer = this.peers.get(peerId);
+    if (peer && displayName) {
+      peer.displayName = sanitizeSignalingText(displayName, peer.displayName, 48);
+      this.broadcastPeersList();
+    }
+  }
+
   public handlePong(transport: SignalingTransport): void {
     const peerId = this.transportToPeerId.get(transport);
     if (!peerId) return;
@@ -446,7 +480,14 @@ export class CallSignalingHub {
         sender.displayName = sanitizeSignalingText(parsed.displayName, sender.displayName, 48);
         sender.city = sanitizeSignalingText(parsed.city, sender.city, 48);
         if (typeof parsed.ecoMode === 'boolean') sender.ecoMode = parsed.ecoMode;
+        if (typeof parsed.contactsOnly === 'boolean') sender.contactsOnly = parsed.contactsOnly;
+        if (parsed.allowedContactIds !== undefined) {
+          sender.allowedContactIds = sanitizeAllowedPeerIds(parsed.allowedContactIds);
+        }
         this.broadcastPeersList();
+        break;
+      case 'profile:regenerate':
+        this.handleRegeneratePeerId(sender, parsed.requestedPeerId);
         break;
       case 'peers:refresh':
         this.sendPeersListTo(sender);
@@ -469,6 +510,9 @@ export class CallSignalingHub {
       case 'call:hangup':
         this.handleCallHangup(sender, parsed);
         break;
+      case 'chat:message':
+        this.handleChatWebSocketMessage(sender, parsed);
+        break;
       default:
         transport.sendJson({
           type: 'error',
@@ -476,6 +520,81 @@ export class CallSignalingHub {
           message: 'Type de message de signalisation inconnu.',
         });
     }
+  }
+
+  private handleChatWebSocketMessage(
+    sender: InternalPeerSession,
+    payload: Record<string, unknown>
+  ): void {
+    const recipientId =
+      typeof payload.recipientId === 'string' ? payload.recipientId.trim() : 'general';
+    const text = typeof payload.text === 'string' ? payload.text.trim().slice(0, 2000) : '';
+    if (!text) return;
+
+    const chatPacket = {
+      type: 'chat:message',
+      senderId: sender.peerId,
+      senderName: sender.displayName,
+      recipientId,
+      text,
+      createdAt: new Date().toISOString(),
+    };
+
+    if (recipientId === 'general') {
+      for (const peer of this.peers.values()) {
+        if (peer.transport?.isOpen()) {
+          peer.transport.sendJson(chatPacket);
+        }
+      }
+    } else {
+      const target = this.peers.get(recipientId);
+      if (target?.transport?.isOpen()) {
+        target.transport.sendJson(chatPacket);
+      }
+      sender.transport?.sendJson(chatPacket);
+    }
+  }
+
+  private handleRegeneratePeerId(sender: InternalPeerSession, requestedRaw?: unknown): void {
+    if (sender.activeCallId) {
+      sender.transport?.sendJson({
+        type: 'call:error',
+        code: 'BUSY',
+        message: 'Terminez l’appel en cours avant de régénérer votre identifiant AFRI CALL.',
+      });
+      return;
+    }
+    const oldPeerId = sender.peerId;
+    const requestedClean =
+      typeof requestedRaw === 'string'
+        ? requestedRaw.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '')
+        : '';
+    const canUseRequested =
+      Boolean(requestedClean) &&
+      AFRI_ID_REGEX.test(requestedClean) &&
+      requestedClean !== oldPeerId &&
+      !this.peers.has(requestedClean);
+
+    const existingKeys = new Set(this.peers.keys());
+    existingKeys.add(oldPeerId);
+    const nextPeerId = canUseRequested ? requestedClean : generateAfriCallId(existingKeys);
+
+    this.peers.delete(oldPeerId);
+    sender.peerId = nextPeerId;
+    this.peers.set(nextPeerId, sender);
+    if (sender.transport) {
+      this.transportToPeerId.set(sender.transport, nextPeerId);
+    }
+
+    sender.transport?.sendJson({
+      type: 'profile:regenerated',
+      peerId: nextPeerId,
+      previousPeerId: oldPeerId,
+      sessionToken: sender.sessionToken,
+      peers: this.getPublicPeers(),
+    });
+
+    this.broadcastPeersList();
   }
 
   private handleRegister(transport: SignalingTransport, payload: Record<string, unknown>): void {
@@ -486,6 +605,12 @@ export class CallSignalingHub {
         existing.displayName = sanitizeSignalingText(payload.displayName, existing.displayName, 48);
         existing.city = sanitizeSignalingText(payload.city, existing.city, 48);
         existing.ecoMode = Boolean(payload.ecoMode);
+        if (typeof payload.contactsOnly === 'boolean') {
+          existing.contactsOnly = payload.contactsOnly;
+        }
+        if (payload.allowedContactIds !== undefined) {
+          existing.allowedContactIds = sanitizeAllowedPeerIds(payload.allowedContactIds);
+        }
         this.sendPeersListTo(existing);
         this.broadcastPeersList();
         return;
@@ -495,15 +620,28 @@ export class CallSignalingHub {
     const displayName = sanitizeSignalingText(payload.displayName, 'Utilisateur AFRINEXIA', 48);
     const city = sanitizeSignalingText(payload.city, 'Brazzaville', 48);
     const ecoMode = Boolean(payload.ecoMode);
-    const requestedPeerId =
-      typeof payload.requestedPeerId === 'string' ? payload.requestedPeerId.trim().toUpperCase() : '';
+    const contactsOnly = Boolean(payload.contactsOnly);
+    const allowedContactIds = sanitizeAllowedPeerIds(payload.allowedContactIds);
+    const requestedPeerIdRaw =
+      typeof payload.requestedPeerId === 'string'
+        ? payload.requestedPeerId.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '')
+        : '';
+    const requestedPeerId = AFRI_ID_REGEX.test(requestedPeerIdRaw) ? requestedPeerIdRaw : '';
     const sessionToken =
       typeof payload.sessionToken === 'string' ? payload.sessionToken.trim() : '';
+    const profileSecret =
+      typeof payload.profileSecret === 'string' && payload.profileSecret.trim().length >= 12
+        ? payload.profileSecret.trim()
+        : undefined;
 
-    // Reconnexion sécurisée sur session existante en période de grâce
-    if (requestedPeerId && sessionToken) {
+    // Reconnexion sécurisée sur session existante (par sessionToken ou profileSecret)
+    if (requestedPeerId) {
       const candidate = this.peers.get(requestedPeerId);
-      if (candidate && tokensMatch(candidate.sessionToken, sessionToken)) {
+      const tokenAuthorized = Boolean(sessionToken && candidate && tokensMatch(candidate.sessionToken, sessionToken));
+      const secretAuthorized = Boolean(
+        profileSecret && candidate?.profileSecret && tokensMatch(candidate.profileSecret, profileSecret)
+      );
+      if (candidate && (tokenAuthorized || secretAuthorized)) {
         if (candidate.graceTimer) {
           clearTimeout(candidate.graceTimer);
           candidate.graceTimer = null;
@@ -518,6 +656,15 @@ export class CallSignalingHub {
         candidate.displayName = displayName;
         candidate.city = city;
         candidate.ecoMode = ecoMode;
+        if (typeof payload.contactsOnly === 'boolean') {
+          candidate.contactsOnly = contactsOnly;
+        }
+        if (payload.allowedContactIds !== undefined) {
+          candidate.allowedContactIds = allowedContactIds;
+        }
+        if (profileSecret) {
+          candidate.profileSecret = profileSecret;
+        }
         this.transportToPeerId.set(transport, candidate.peerId);
 
         transport.sendJson({
@@ -558,16 +705,24 @@ export class CallSignalingHub {
       return;
     }
 
-    const peerId = generateAfriCallId(new Set(this.peers.keys()));
+    // Attribuer l'ID permanent demandé s'il n'est pas déjà occupé par une session active
+    const canUseRequestedPermanentId =
+      Boolean(requestedPeerId) && !this.peers.has(requestedPeerId);
+    const peerId = canUseRequestedPermanentId
+      ? requestedPeerId
+      : generateAfriCallId(new Set(this.peers.keys()));
     const newToken = crypto.randomBytes(24).toString('hex');
     const now = Date.now();
 
     const session: InternalPeerSession = {
       peerId,
       sessionToken: newToken,
+      profileSecret,
       displayName,
       city,
       ecoMode,
+      contactsOnly,
+      allowedContactIds,
       connectedAt: new Date(now).toISOString(),
       transport,
       lastPongAt: now,
@@ -640,6 +795,16 @@ export class CallSignalingHub {
         code: 'PEER_OFFLINE',
         targetPeerId,
         message: `Le correspondant ${targetPeerId} n'est pas connecté en ligne sur AFRI CALL.`,
+      });
+      return;
+    }
+
+    if (target.contactsOnly && !target.allowedContactIds.has(sender.peerId)) {
+      sender.transport?.sendJson({
+        type: 'call:error',
+        code: 'CONTACTS_ONLY',
+        targetPeerId,
+        message: `${target.displayName} n’autorise que les appels provenant de ses contacts enregistrés.`,
       });
       return;
     }
