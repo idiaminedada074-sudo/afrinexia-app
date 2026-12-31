@@ -451,3 +451,59 @@ test('8. Signalisation : ID permanent demandé, régénération et blocage CONTA
   hub.dispose();
 });
 
+test('9. Notification temps réel voice:note livrée uniquement à l’expéditeur et au destinataire', () => {
+  const hub = new CallSignalingHub({ heartbeatIntervalMs: 0, graceMs: 5000 });
+  const sender = createMemoryTransport();
+  const receiver = createMemoryTransport();
+  const bystander = createMemoryTransport();
+
+  hub.handleRawMessage(
+    sender.transport,
+    JSON.stringify({ type: 'register', requestedPeerId: 'AFRI-SND111', displayName: 'Ndolom' })
+  );
+  hub.handleRawMessage(
+    receiver.transport,
+    JSON.stringify({ type: 'register', requestedPeerId: 'AFRI-RCV222', displayName: 'Clarisse' })
+  );
+  hub.handleRawMessage(
+    bystander.transport,
+    JSON.stringify({ type: 'register', requestedPeerId: 'AFRI-OTH333', displayName: 'Tiers' })
+  );
+
+  const count = hub.notifyVoiceNote({
+    id: 'vn-test-1',
+    senderId: 'AFRI-SND111',
+    senderName: 'Ndolom',
+    receiverId: 'AFRI-RCV222',
+    duration: 18,
+    caption: 'Message vocal test',
+    createdAt: '2026-12-30T17:00:00.000Z',
+  });
+  assert.equal(count, 2);
+  assert.ok(receiver.sent.some((m) => m.type === 'voice:note' && m.id === 'vn-test-1' && m.duration === 18));
+  assert.ok(sender.sent.some((m) => m.type === 'voice:note' && m.id === 'vn-test-1'));
+  assert.equal(bystander.sent.some((m) => m.type === 'voice:note'), false);
+  hub.dispose();
+});
+
+test('10. Diffusion temps réel chat:delete et chat:clear', () => {
+  const hub = new CallSignalingHub({ heartbeatIntervalMs: 0, graceMs: 5000 });
+  const a = createMemoryTransport();
+  const b = createMemoryTransport();
+  const c = createMemoryTransport();
+
+  hub.handleRawMessage(a.transport, JSON.stringify({ type: 'register', requestedPeerId: 'AFRI-AAA111', displayName: 'A' }));
+  hub.handleRawMessage(b.transport, JSON.stringify({ type: 'register', requestedPeerId: 'AFRI-BBB222', displayName: 'B' }));
+  hub.handleRawMessage(c.transport, JSON.stringify({ type: 'register', requestedPeerId: 'AFRI-CCC333', displayName: 'C' }));
+
+  const delCount = hub.notifyMessageDeleted({ messageId: 42, senderId: 'AFRI-AAA111', recipientId: 'AFRI-BBB222' });
+  assert.equal(delCount, 2);
+  assert.ok(b.sent.some((m) => m.type === 'chat:delete' && m.messageId === 42));
+  assert.equal(c.sent.some((m) => m.type === 'chat:delete'), false);
+
+  const clearCount = hub.notifyConversationCleared({ recipientId: 'general', clearedBy: 'AFRI-ADM000' });
+  assert.equal(clearCount, 3);
+  assert.ok(c.sent.some((m) => m.type === 'chat:clear' && m.recipientId === 'general'));
+  hub.dispose();
+});
+

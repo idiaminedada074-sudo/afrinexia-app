@@ -3,10 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { MessageSquare, Send, Search, Users, ShieldCheck, Check } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { MessageSquare, Send, Search, Users, ShieldCheck, Check, Trash2 } from 'lucide-react';
 import type { OnlineCallPeer } from '../../utils/callWebrtc';
 import type { CallContact } from '../../data/seedData';
+import { isGenericVisitorName } from '../../utils/callHelpers';
+import { getAdminSessionToken } from '../../utils/adminSession';
 
 interface ChatMessageItem {
   id: string | number;
@@ -23,6 +25,7 @@ interface AfriCallChatPanelProps {
   onlinePeers: OnlineCallPeer[];
   contacts: CallContact[];
   wsRef: React.MutableRefObject<WebSocket | null>;
+  isAdminAuthenticated?: boolean;
 }
 
 export function AfriCallChatPanel({
@@ -31,6 +34,7 @@ export function AfriCallChatPanel({
   onlinePeers,
   contacts,
   wsRef,
+  isAdminAuthenticated = false,
 }: AfriCallChatPanelProps) {
   const [recipientId, setRecipientId] = useState<string>('general');
   const [recipientSearch, setRecipientSearch] = useState<string>('');
@@ -38,52 +42,88 @@ export function AfriCallChatPanel({
   const [draftMessage, setDraftMessage] = useState<string>('');
   const [notice, setNotice] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [confirmClearChat, setConfirmClearChat] = useState<boolean>(false);
+  const [deletingMsgId, setDeletingMsgId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const activeWsRef = useRef<WebSocket | null>(null);
+  const wsHandlerRef = useRef<((event: MessageEvent) => void) | null>(null);
 
-  // Liste combinée des destinataires possibles (Canal général + Contacts + Pairs en ligne)
-  const availableRecipients = [
-    { id: 'general', name: 'Canal général (Tous les utilisateurs)', type: 'channel', online: true },
-    ...contacts.map((c) => {
-      const cleanName =
-        c.name && c.name.trim().toLowerCase() !== 'visiteur afrinexia'
-          ? c.name
-          : c.afriCallId || c.id;
-      return {
-        id: c.afriCallId || c.id,
-        name: `${cleanName} (${c.afriCallId || c.id})`,
-        type: 'contact',
-        online: onlinePeers.some((p) => p.peerId === c.afriCallId),
-      };
-    }),
-    ...onlinePeers
-      .filter((p) => p.peerId !== myPeerId && !contacts.some((c) => c.afriCallId === p.peerId))
-      .map((p) => {
-        const cleanName =
-          p.displayName && p.displayName.trim().toLowerCase() !== 'visiteur afrinexia'
-            ? p.displayName
-            : p.peerId;
-        return {
+  // Liste combinée des destinataires possibles (Canal général + Contacts + Pairs en ligne), sans comptes incomplets "Visiteur AFRINEXIA"
+  const availableRecipients = useMemo(() => {
+    return [
+      {
+        id: 'general',
+        name: 'Canal général (Tous les utilisateurs)',
+        searchText: 'canal general tous utilisateurs',
+        type: 'channel',
+        online: true,
+      },
+      ...contacts
+        .filter((c) => !isGenericVisitorName(c.name))
+        .map((c) => {
+          const rid = c.afriCallId || c.id;
+          return {
+            id: rid,
+            name: `${c.name} (${rid})`,
+            searchText: `${c.name} ${rid}`.toLowerCase(),
+            type: 'contact',
+            online: onlinePeers.some((p) => p.peerId === c.afriCallId),
+          };
+        }),
+      ...onlinePeers
+        .filter(
+          (p) =>
+            p.peerId !== myPeerId &&
+            !isGenericVisitorName(p.displayName) &&
+            !contacts.some((c) => c.afriCallId === p.peerId)
+        )
+        .map((p) => ({
           id: p.peerId,
-          name: `${cleanName} [${p.peerId}] (${p.city})`,
+          name: `${p.displayName} [${p.peerId}] (${p.city})`,
+          searchText: `${p.displayName} ${p.peerId} ${p.city || ''}`.toLowerCase(),
           type: 'peer',
           online: true,
-        };
-      }),
-  ];
+        })),
+    ];
+  }, [contacts, onlinePeers, myPeerId]);
 
-  const filteredRecipients = availableRecipients.filter((r) =>
-    r.name.toLowerCase().includes(recipientSearch.toLowerCase()) ||
-    r.id.toLowerCase().includes(recipientSearch.toLowerCase())
-  );
+  const filteredRecipients = useMemo(() => {
+    const q = recipientSearch.trim().toLowerCase();
+    if (!q) return availableRecipients;
+    return availableRecipients.filter(
+      (r) => r.searchText.includes(q) || r.id.toLowerCase().includes(q)
+    );
+  }, [availableRecipients, recipientSearch]);
+
+  const effectiveRecipientId =
+    filteredRecipients.some((r) => r.id === recipientId)
+      ? recipientId
+      : filteredRecipients[0]?.id || '';
+
+  useEffect(() => {
+    if (effectiveRecipientId && effectiveRecipientId !== recipientId) {
+      setRecipientId(effectiveRecipientId);
+      setConfirmClearChat(false);
+    }
+  }, [effectiveRecipientId, recipientId]);
 
   const currentRecipientLabel =
-    availableRecipients.find((r) => r.id === recipientId)?.name || recipientId;
+    availableRecipients.find((r) => r.id === (effectiveRecipientId || recipientId))?.name ||
+    recipientId;
+
+  const canClearCurrentChat =
+    Boolean(effectiveRecipientId) &&
+    (effectiveRecipientId !== 'general' || isAdminAuthenticated);
 
   // Charger l'historique des messages depuis PostgreSQL / API
   const fetchMessages = useCallback(async () => {
+    const activeTarget = effectiveRecipientId || recipientId;
+    if (!activeTarget) return;
     setIsLoading(true);
     try {
-      const res = await fetch(`/api/call/messages?recipientId=${encodeURIComponent(recipientId)}`);
+      const qs = new URLSearchParams({ recipientId: activeTarget });
+      if (myPeerId) qs.set('userId', myPeerId);
+      const res = await fetch(`/api/call/messages?${qs.toString()}`);
       if (res.ok) {
         const data = (await res.json()) as {
           ok?: boolean;
@@ -125,81 +165,152 @@ export function AfriCallChatPanel({
     } finally {
       setIsLoading(false);
     }
-  }, [recipientId]);
+  }, [effectiveRecipientId, recipientId, myPeerId]);
 
   useEffect(() => {
     void fetchMessages();
   }, [fetchMessages]);
 
-  // Écouter les messages WebSocket entrants en temps réel
-  useEffect(() => {
-    const ws = wsRef.current;
-    if (!ws) return;
+  // Écouter les messages WebSocket entrants et suppressions/effacements en temps réel
+  // Garde le listener synchronisé même si le WebSocket se connecte ou se reconnecte après le montage
+  wsHandlerRef.current = (event: MessageEvent) => {
+    try {
+      const parsed = JSON.parse(String(event.data)) as Record<string, unknown>;
+      const activeTarget = effectiveRecipientId || recipientId;
 
-    const handleMessageEvent = (event: MessageEvent) => {
-      try {
-        const parsed = JSON.parse(String(event.data)) as Record<string, unknown>;
-        if (parsed.type === 'chat:message') {
-          const senderId = String(parsed.senderId || '');
-          const senderName = String(parsed.senderName || 'Utilisateur');
-          const recId = String(parsed.recipientId || 'general');
-          const text = String(parsed.text || '');
-          const createdAt = String(parsed.createdAt || new Date().toISOString());
+      if (parsed.type === 'chat:message') {
+        const senderId = String(parsed.senderId || '');
+        const senderName = String(parsed.senderName || 'Utilisateur');
+        const recId = String(parsed.recipientId || 'general');
+        const text = String(parsed.text || '');
+        const createdAt = String(parsed.createdAt || new Date().toISOString());
+        const incomingId =
+          typeof parsed.id === 'number' || (typeof parsed.id === 'string' && parsed.id.trim())
+            ? (parsed.id as string | number)
+            : `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
-          // Filtrer selon la conversation active (général ou direct)
-          if (
-            recipientId === 'general'
-              ? recId === 'general'
-              : recId === recipientId || senderId === recipientId || senderId === myPeerId
-          ) {
-            let timeLabel = 'À l’instant';
-            try {
-              timeLabel = new Intl.DateTimeFormat('fr-FR', {
-                timeZone: 'Africa/Brazzaville',
-                hour: '2-digit',
-                minute: '2-digit',
-              }).format(new Date(createdAt));
-            } catch {
-              // fallback
-            }
-
-            const newMsg: ChatMessageItem = {
-              id: `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-              senderId,
-              senderName,
-              recipientId: recId,
-              text,
-              timeLabel,
-            };
-
-            setMessages((prev) => {
-              if (prev.some((m) => m.text === text && m.senderId === senderId && Math.abs(Date.now() - new Date(createdAt).getTime()) < 5000)) {
-                return prev;
-              }
-              return [...prev, newMsg];
-            });
+        if (
+          activeTarget === 'general'
+            ? recId === 'general'
+            : (recId === activeTarget && senderId === myPeerId) ||
+              (senderId === activeTarget && recId === myPeerId)
+        ) {
+          let timeLabel = 'À l’instant';
+          try {
+            timeLabel = new Intl.DateTimeFormat('fr-FR', {
+              timeZone: 'Africa/Brazzaville',
+              hour: '2-digit',
+              minute: '2-digit',
+            }).format(new Date(createdAt));
+          } catch {
+            // fallback
           }
+
+          const newMsg: ChatMessageItem = {
+            id: incomingId,
+            senderId,
+            senderName,
+            recipientId: recId,
+            text,
+            timeLabel,
+          };
+
+          setMessages((prev) => {
+            if (
+              prev.some(
+                (m) =>
+                  String(m.id) === String(incomingId) ||
+                  (m.text === text && m.senderId === senderId && Math.abs(Date.now() - new Date(createdAt).getTime()) < 5000)
+              )
+            ) {
+              return prev;
+            }
+            return [...prev, newMsg];
+          });
         }
-      } catch {
-        // ignore
+        return;
+      }
+
+      if (parsed.type === 'chat:delete') {
+        const deletedId = String(parsed.messageId ?? '');
+        if (deletedId) {
+          setMessages((prev) => prev.filter((m) => String(m.id) !== deletedId));
+        }
+        return;
+      }
+
+      if (parsed.type === 'chat:clear') {
+        const clearedRecipient = String(parsed.recipientId || '');
+        const clearedBy = String(parsed.clearedBy || '');
+        const matchesActive =
+          clearedRecipient === 'general'
+            ? activeTarget === 'general'
+            : (clearedRecipient === activeTarget && clearedBy === myPeerId) ||
+              (clearedBy === activeTarget && clearedRecipient === myPeerId);
+        if (matchesActive) {
+          setMessages([]);
+          setNotice(
+            clearedRecipient === 'general'
+              ? 'Le Canal général a été vidé par l’administration.'
+              : 'La discussion a été effacée.'
+          );
+        }
+      }
+    } catch {
+      // ignore
+    }
+  };
+
+  useEffect(() => {
+    const listener = (event: MessageEvent) => {
+      wsHandlerRef.current?.(event);
+    };
+
+    const syncAttachment = () => {
+      const current = wsRef.current;
+      if (current === activeWsRef.current) return;
+      if (activeWsRef.current) {
+        activeWsRef.current.removeEventListener('message', listener);
+      }
+      activeWsRef.current = current;
+      if (current) {
+        current.addEventListener('message', listener);
       }
     };
 
-    ws.addEventListener('message', handleMessageEvent);
+    syncAttachment();
+    const timer = window.setInterval(syncAttachment, 1000);
     return () => {
-      ws.removeEventListener('message', handleMessageEvent);
+      window.clearInterval(timer);
+      if (activeWsRef.current) {
+        activeWsRef.current.removeEventListener('message', listener);
+        activeWsRef.current = null;
+      }
     };
-  }, [recipientId, myPeerId, wsRef]);
+  }, [wsRef]);
 
   // Scroll automatique vers le bas lors de nouveaux messages
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages.length]);
 
+  const buildAuthHeaders = (): Record<string, string> => {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (myPeerId) headers['x-afri-user-id'] = myPeerId;
+    const token = getAdminSessionToken();
+    if (token) headers['x-admin-token'] = token;
+    return headers;
+  };
+
   const handleSendMessage = async () => {
     const trimmed = draftMessage.trim();
     if (!trimmed) {
       setNotice('Veuillez saisir un message avant d’envoyer.');
+      return;
+    }
+
+    if (!effectiveRecipientId) {
+      setNotice('Aucun destinataire sélectionné : ajustez votre recherche.');
       return;
     }
 
@@ -211,38 +322,147 @@ export function AfriCallChatPanel({
     const payload = {
       senderId: myPeerId || 'AFRI-USER',
       senderName: resolvedSenderName,
-      recipientId,
+      recipientId: effectiveRecipientId,
       text: trimmed,
     };
 
-    // Envoyer via WebSocket temps réel si connecté
+    let persistedId: number | string = `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    let persistedCreatedAt = new Date().toISOString();
+
+    // Persister via API PostgreSQL pour obtenir l'ID exact
+    try {
+      const res = await fetch('/api/call/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as {
+          ok?: boolean;
+          message?: { id?: number | string; createdAt?: string };
+        };
+        if (data.ok && data.message?.id !== undefined) {
+          persistedId = data.message.id;
+        }
+        if (data.message?.createdAt) {
+          persistedCreatedAt = data.message.createdAt;
+        }
+      }
+    } catch {
+      // Stockage local / mémoire actif
+    }
+
+    let timeLabel = 'À l’instant';
+    try {
+      timeLabel = new Intl.DateTimeFormat('fr-FR', {
+        timeZone: 'Africa/Brazzaville',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(persistedCreatedAt));
+    } catch {
+      // fallback
+    }
+
+    setMessages((prev) => {
+      if (prev.some((m) => String(m.id) === String(persistedId))) return prev;
+      return [
+        ...prev,
+        {
+          id: persistedId,
+          senderId: payload.senderId,
+          senderName: payload.senderName,
+          recipientId: payload.recipientId,
+          text: payload.text,
+          timeLabel,
+        },
+      ];
+    });
+
+    // Diffuser via WebSocket temps réel avec l'ID persistant
     const ws = wsRef.current;
     if (ws && ws.readyState === WebSocket.OPEN) {
       try {
         ws.send(
           JSON.stringify({
             type: 'chat:message',
+            id: persistedId,
             ...payload,
           })
         );
       } catch {
-        // Ignorer si échec WS, la requête HTTP prendra le relais
+        // Ignorer si échec WS
       }
-    }
-
-    // Persister via API PostgreSQL
-    try {
-      await fetch('/api/call/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-    } catch {
-      // Stockage local / mémoire actif
     }
 
     setDraftMessage('');
     setNotice(null);
+  };
+
+  const handleDeleteMessage = async (msgId: string | number) => {
+    const idStr = String(msgId);
+    if (deletingMsgId === idStr) return;
+
+    // Retrait optimiste immédiat (sans boîte de dialogue navigateur bloquée sur mobile)
+    const previousMessages = messages;
+    setMessages((prev) => prev.filter((m) => String(m.id) !== idStr));
+
+    // Si ID purement temporaire côté client, suppression locale terminée
+    if (!/^\d+$/.test(idStr)) {
+      setNotice('Message supprimé.');
+      return;
+    }
+
+    setDeletingMsgId(idStr);
+    try {
+      const qs = new URLSearchParams();
+      if (myPeerId) qs.set('userId', myPeerId);
+      const res = await fetch(`/api/messages/${encodeURIComponent(idStr)}?${qs.toString()}`, {
+        method: 'DELETE',
+        headers: buildAuthHeaders(),
+      });
+      if (res.ok) {
+        setNotice('Message supprimé.');
+      } else {
+        setMessages(previousMessages);
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        setNotice(err.error || 'Impossible de supprimer ce message.');
+      }
+    } catch {
+      setMessages(previousMessages);
+      setNotice('Erreur réseau lors de la suppression du message.');
+    } finally {
+      setDeletingMsgId(null);
+    }
+  };
+
+  const handleClearConversation = async () => {
+    const target = effectiveRecipientId || recipientId;
+    if (!target) return;
+    setConfirmClearChat(false);
+    const previousMessages = messages;
+    setMessages([]);
+    try {
+      const qs = new URLSearchParams({ recipientId: target });
+      if (myPeerId) qs.set('userId', myPeerId);
+      const res = await fetch(`/api/messages?${qs.toString()}`, {
+        method: 'DELETE',
+        headers: buildAuthHeaders(),
+      });
+      if (res.ok) {
+        setNotice(
+          target === 'general'
+            ? 'Canal général vidé.'
+            : 'Historique de la discussion effacé.'
+        );
+      } else {
+        setMessages(previousMessages);
+        const err = (await res.json().catch(() => ({}))) as { error?: string };
+        setNotice(err.error || 'Action refusée pour effacer cette discussion.');
+      }
+    } catch {
+      setMessages(previousMessages);
+      setNotice('Erreur réseau lors de l’effacement de la discussion.');
+    }
   };
 
   return (
@@ -261,16 +481,85 @@ export function AfriCallChatPanel({
             Messagerie instantanée AFRI CALL
           </h3>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#EBF7F0] border border-[#0B5D3B]/30 text-[#14532d] text-xs font-bold">
             <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
             <span>Sécurisé · Base PostgreSQL</span>
           </span>
+          {canClearCurrentChat && !confirmClearChat && (
+            <button
+              type="button"
+              data-testid="clear-chat-btn"
+              onClick={() => setConfirmClearChat(true)}
+              className="px-3 py-1.5 min-h-[36px] rounded-lg bg-white hover:bg-[#FEF2F2] text-[#4B5563] hover:text-[#B91C1C] border border-[#DCE6E0] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer touch-manipulation transition-colors"
+            >
+              <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+              <span>
+                {effectiveRecipientId === 'general' ? 'Vider le canal' : 'Effacer la discussion'}
+              </span>
+            </button>
+          )}
+          {canClearCurrentChat && confirmClearChat && (
+            <div className="inline-flex items-center gap-1.5">
+              <button
+                type="button"
+                data-testid="confirm-clear-chat-btn"
+                onClick={() => void handleClearConversation()}
+                className="px-3 py-1.5 min-h-[36px] rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs font-bold cursor-pointer touch-manipulation"
+              >
+                Confirmer
+              </button>
+              <button
+                type="button"
+                data-testid="cancel-clear-chat-btn"
+                onClick={() => setConfirmClearChat(false)}
+                className="px-3 py-1.5 min-h-[36px] rounded-lg bg-white text-[#4B5563] border border-[#DCE6E0] text-xs font-semibold cursor-pointer touch-manipulation"
+              >
+                Annuler
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Sélection et recherche du destinataire */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#F8FAFC] p-3 rounded-xl border border-[#DCE6E0]">
+      {/* Recherche rapide puis sélection du destinataire */}
+      <div className="space-y-2.5 bg-[#F8FAFC] p-3 rounded-xl border border-[#DCE6E0]">
+        <div>
+          <div className="flex items-center justify-between gap-2 mb-1">
+            <label htmlFor="recipient-search" className="block text-xs font-bold text-[#14532d]">
+              Recherche rapide (nom ou ID AFRI-XXXXXX)
+            </label>
+            <span className="text-[11px] font-semibold text-[#14532d]">
+              {filteredRecipients.length} / {availableRecipients.length}
+            </span>
+          </div>
+          <div className="relative">
+            <Search
+              className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              id="recipient-search"
+              data-testid="recipient-search"
+              type="text"
+              autoComplete="off"
+              value={recipientSearch}
+              onChange={(e) => setRecipientSearch(e.target.value)}
+              placeholder="Filtrer par nom ou AFRI-XXXXXX..."
+              className="w-full pl-8 pr-16 py-2 min-h-[38px] text-xs bg-white border border-[#0B5D3B]/30 rounded-lg text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-amber-400"
+            />
+            {recipientSearch && (
+              <button
+                type="button"
+                onClick={() => setRecipientSearch('')}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#14532d] hover:underline px-1 cursor-pointer"
+              >
+                Effacer
+              </button>
+            )}
+          </div>
+        </div>
+
         <div>
           <label htmlFor="recipient-select" className="block text-xs font-bold text-[#14532d] mb-1">
             Destinataire ou Canal
@@ -278,33 +567,24 @@ export function AfriCallChatPanel({
           <select
             id="recipient-select"
             data-testid="recipient-select"
-            value={recipientId}
-            onChange={(e) => setRecipientId(e.target.value)}
-            className="w-full px-3 py-2 text-xs font-semibold bg-white border border-[#0B5D3B]/30 rounded-lg text-[#111827] focus:outline-none focus:ring-2 focus:ring-amber-400"
+            disabled={filteredRecipients.length === 0}
+            value={effectiveRecipientId}
+            onChange={(e) => {
+              setRecipientId(e.target.value);
+              setConfirmClearChat(false);
+            }}
+            className="w-full px-3 py-2 min-h-[40px] text-xs font-semibold bg-white border border-[#0B5D3B]/30 rounded-lg text-[#111827] focus:outline-none focus:ring-2 focus:ring-amber-400 disabled:opacity-60"
           >
-            {availableRecipients.map((r) => (
-              <option key={r.id} value={r.id}>
-                {r.name} {r.online ? '🟢' : '⚪'}
-              </option>
-            ))}
+            {filteredRecipients.length === 0 ? (
+              <option value="">Aucun résultat pour « {recipientSearch} »</option>
+            ) : (
+              filteredRecipients.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.name} {r.online ? '🟢' : '⚪'}
+                </option>
+              ))
+            )}
           </select>
-        </div>
-
-        <div>
-          <label htmlFor="recipient-search" className="block text-xs font-bold text-[#14532d] mb-1">
-            Filtrer les contacts / ID
-          </label>
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-2.5" aria-hidden="true" />
-            <input
-              id="recipient-search"
-              type="text"
-              value={recipientSearch}
-              onChange={(e) => setRecipientSearch(e.target.value)}
-              placeholder="Nom ou AFRI-XXXXXX..."
-              className="w-full pl-8 pr-3 py-2 text-xs bg-white border border-[#0B5D3B]/30 rounded-lg text-[#111827] focus:outline-none focus:ring-2 focus:ring-amber-400"
-            />
-          </div>
         </div>
       </div>
 
@@ -371,6 +651,26 @@ export function AfriCallChatPanel({
                   >
                     <span>{m.timeLabel}</span>
                     {isMe && <Check className="w-3 h-3 text-amber-300" aria-hidden="true" />}
+                    {(isMe || (isAdminAuthenticated && effectiveRecipientId === 'general')) && (
+                      <button
+                        type="button"
+                        data-testid={`delete-msg-btn-${m.id}`}
+                        disabled={deletingMsgId === String(m.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          void handleDeleteMessage(m.id);
+                        }}
+                        aria-label="Supprimer ce message"
+                        title="Supprimer ce message"
+                        className={`ml-1 p-1.5 min-w-[30px] min-h-[30px] inline-flex items-center justify-center rounded-lg cursor-pointer touch-manipulation transition-colors disabled:opacity-50 ${
+                          isMe
+                            ? 'text-emerald-100 hover:text-amber-200 hover:bg-white/10 active:bg-white/20'
+                            : 'text-[#4B5563] hover:text-[#B91C1C] hover:bg-red-50 active:bg-red-100'
+                        }`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 </div>
               </div>

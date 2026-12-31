@@ -121,3 +121,246 @@ test('2. Routes Express /api/call/profile et /api/call/profile/regenerate bout-e
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('3. Notes vocales : sauvegarde, récupération envoyées/reçues, validation audio/durée et suppression', async () => {
+  const store = new CallProfileStore({ filePath: null, databaseUrl: '' });
+  await store.init();
+
+  const saved = await store.saveVoiceNote({
+    senderId: 'AFRI-SND001',
+    senderName: 'Clarisse Makaya',
+    receiverId: 'AFRI-RCV002',
+    audioData: 'data:audio/webm;base64,T2dnUwACAAAAAAAAAAB=',
+    duration: 95,
+    caption: 'Rendez-vous demain matin à Poto-Poto',
+  });
+  assert.equal(saved.senderId, 'AFRI-SND001');
+  assert.equal(saved.receiverId, 'AFRI-RCV002');
+  assert.equal(saved.duration, 60); // Clampé à 60 s max
+  assert.equal(saved.audioData, 'data:audio/webm;base64,T2dnUwACAAAAAAAAAAB=');
+
+  // Visible chez l'expéditeur ET le destinataire
+  const forSender = await store.getVoiceNotes('AFRI-SND001');
+  const forReceiver = await store.getVoiceNotes('AFRI-RCV002');
+  const forOther = await store.getVoiceNotes('AFRI-OTH003');
+  assert.equal(forSender.length, 1);
+  assert.equal(forReceiver.length, 1);
+  assert.equal(forOther.length, 0);
+
+  // Rejet d'un autre utilisateur lors de la suppression
+  const deniedDelete = await store.deleteVoiceNote(saved.id, 'AFRI-OTH003');
+  assert.equal(deniedDelete, false);
+  const okDelete = await store.deleteVoiceNote(saved.id, 'AFRI-RCV002');
+  assert.equal(okDelete, true);
+  assert.equal((await store.getVoiceNotes('AFRI-SND001')).length, 0);
+
+  await store.close();
+});
+
+test('4. Messages : suppression individuelle contrôlée et vidage Canal général réservé à l’admin', async () => {
+  const store = new CallProfileStore({ filePath: null, databaseUrl: '' });
+  await store.init();
+
+  const m1 = await store.saveMessage({
+    senderId: 'AFRI-USR001',
+    senderName: 'Jean',
+    recipientId: 'general',
+    text: 'Bonjour le canal général',
+  });
+  const m2 = await store.saveMessage({
+    senderId: 'AFRI-USR002',
+    senderName: 'Marie',
+    recipientId: 'AFRI-USR001',
+    text: 'Salut en privé',
+  });
+
+  // Un tiers ne peut pas supprimer le message de Jean
+  const deniedDel = await store.deleteMessage({
+    messageId: m1.id,
+    senderId: 'AFRI-USR002',
+    isAdmin: false,
+  });
+  assert.equal(deniedDel.ok, false);
+  assert.equal(deniedDel.status, 403);
+
+  // Jean peut supprimer son propre message
+  const okDel = await store.deleteMessage({
+    messageId: m1.id,
+    senderId: 'AFRI-USR001',
+    isAdmin: false,
+  });
+  assert.equal(okDel.ok, true);
+  assert.equal(okDel.deleted, true);
+
+  // Canal général protégé contre le vidage par un non-admin
+  await store.saveMessage({
+    senderId: 'AFRI-USR001',
+    senderName: 'Jean',
+    recipientId: 'general',
+    text: 'Autre message public',
+  });
+  const deniedClear = await store.clearMessages({
+    recipientId: 'general',
+    userId: 'AFRI-USR001',
+    isAdmin: false,
+  });
+  assert.equal(deniedClear.ok, false);
+  assert.equal(deniedClear.status, 403);
+
+  // L'administrateur peut vider le Canal général
+  const adminClear = await store.clearMessages({
+    recipientId: 'general',
+    userId: 'AFRI-ADM000',
+    isAdmin: true,
+  });
+  assert.equal(adminClear.ok, true);
+  assert.equal(adminClear.deletedCount, 1);
+
+  // Un utilisateur peut effacer sa discussion privée sans toucher aux autres
+  assert.equal((await store.getMessages('AFRI-USR002', 'AFRI-USR001')).length, 1);
+  const privClear = await store.clearMessages({
+    recipientId: 'AFRI-USR002',
+    userId: 'AFRI-USR001',
+    isAdmin: false,
+  });
+  assert.equal(privClear.ok, true);
+  assert.equal(privClear.deletedCount, 1);
+  assert.equal((await store.getMessages('AFRI-USR002', 'AFRI-USR001')).length, 0);
+
+  assert.ok(m2.id > 0);
+  await store.close();
+});
+
+test('5. Recherche utilisateur par téléphone : normalisation +242/local, filtrage profils incomplets et absence', async () => {
+  const store = new CallProfileStore({ filePath: null, databaseUrl: '' });
+  await store.init();
+
+  await store.upsertUser({
+    afriCallId: 'AFRI-BZV777',
+    firstName: 'Serge',
+    lastName: 'Moungali',
+    displayName: 'Serge Moungali',
+    phone: '+242 06 123 45 67',
+    category: 'Entreprise',
+  });
+
+  // Profil générique incomplet -> ne doit pas être retourné
+  await store.upsertUser({
+    afriCallId: 'AFRI-INC999',
+    firstName: '',
+    lastName: '',
+    displayName: 'Visiteur AFRINEXIA',
+    phone: '+242 05 999 88 77',
+  });
+
+  const exact = await store.findUserByPhone('+242 06 123 45 67');
+  assert.ok(exact);
+  assert.equal(exact.afriCallId, 'AFRI-BZV777');
+  assert.equal(exact.displayName, 'Serge Moungali');
+
+  // Recherche avec numéro local 9 chiffres
+  const local = await store.findUserByPhone('061234567');
+  assert.ok(local);
+  assert.equal(local.afriCallId, 'AFRI-BZV777');
+
+  // Recherche avec préfixe international 00242
+  const intl = await store.findUserByPhone('00242061234567');
+  assert.ok(intl);
+  assert.equal(intl.afriCallId, 'AFRI-BZV777');
+
+  // Profil générique exclu
+  const incomplete = await store.findUserByPhone('+242 05 999 88 77');
+  assert.equal(incomplete, null);
+
+  // Numéro non inscrit / trop court
+  assert.equal(await store.findUserByPhone('+242 06 000 00 00'), null);
+  assert.equal(await store.findUserByPhone('+242'), null);
+
+  await store.close();
+});
+
+test('6. Routes Express DELETE /api/messages/:id et DELETE /api/messages bout-en-bout', async () => {
+  const store = new CallProfileStore({ filePath: null, databaseUrl: '' });
+  await store.init();
+
+  const events = [];
+  const app = express();
+  app.use(express.json());
+
+  app.delete('/api/messages/:id', async (req, res) => {
+    const senderId =
+      (typeof req.query.userId === 'string' ? req.query.userId : '') ||
+      (typeof req.headers['x-afri-user-id'] === 'string' ? req.headers['x-afri-user-id'] : '');
+    const result = await store.deleteMessage({
+      messageId: req.params.id,
+      senderId,
+      isAdmin: false,
+    });
+    if (!result.ok) return res.status(result.status || 400).json({ ok: false, error: result.error });
+    if (result.deleted) events.push({ type: 'chat:delete', messageId: Number(req.params.id) });
+    return res.json({ ok: true, deleted: result.deleted, messageId: Number(req.params.id) });
+  });
+
+  app.delete('/api/messages', async (req, res) => {
+    const recipientId = typeof req.query.recipientId === 'string' ? req.query.recipientId : 'general';
+    const userId =
+      (typeof req.query.userId === 'string' ? req.query.userId : '') ||
+      (typeof req.headers['x-afri-user-id'] === 'string' ? req.headers['x-afri-user-id'] : '');
+    const result = await store.clearMessages({ recipientId, userId, isAdmin: false });
+    if (!result.ok) return res.status(result.status || 400).json({ ok: false, error: result.error });
+    events.push({ type: 'chat:clear', recipientId });
+    return res.json({ ok: true, deletedCount: result.deletedCount });
+  });
+
+  const server = http.createServer(app);
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address();
+  const baseUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    const m1 = await store.saveMessage({
+      senderId: 'AFRI-MOB001',
+      senderName: 'Claire',
+      recipientId: 'AFRI-MOB002',
+      text: 'Test mobile 1',
+    });
+    await store.saveMessage({
+      senderId: 'AFRI-MOB002',
+      senderName: 'Paul',
+      recipientId: 'AFRI-MOB001',
+      text: 'Test mobile 2',
+    });
+
+    // Refus si un autre utilisateur tente de supprimer le message de Claire
+    const forbidden = await fetch(`${baseUrl}/api/messages/${m1.id}?userId=AFRI-MOB002`, {
+      method: 'DELETE',
+    });
+    assert.equal(forbidden.status, 403);
+
+    // Suppression autorisée (insensible à la casse de l'identifiant)
+    const okDel = await fetch(`${baseUrl}/api/messages/${m1.id}?userId=afri-mob001`, {
+      method: 'DELETE',
+    });
+    assert.equal(okDel.status, 200);
+    const delJson = await okDel.json();
+    assert.equal(delJson.ok, true);
+    assert.equal(delJson.deleted, true);
+
+    // Effacement de la conversation privée
+    const clearRes = await fetch(`${baseUrl}/api/messages?recipientId=AFRI-MOB002&userId=AFRI-MOB001`, {
+      method: 'DELETE',
+    });
+    assert.equal(clearRes.status, 200);
+    const clearJson = await clearRes.json();
+    assert.equal(clearJson.deletedCount, 1);
+
+    assert.equal((await store.getMessages('AFRI-MOB002', 'AFRI-MOB001')).length, 0);
+    assert.equal(events.length, 2);
+    assert.equal(events[0].type, 'chat:delete');
+    assert.equal(events[1].type, 'chat:clear');
+  } finally {
+    await store.close();
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+

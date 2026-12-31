@@ -99,7 +99,14 @@ export function ModuleContainer({
           />
         );
       case 'africa-call':
-        return <AfricaCallPanel onReport={onAddReport} ecoMode={ecoMode} userName={userName} />;
+        return (
+          <AfricaCallPanel
+            onReport={onAddReport}
+            ecoMode={ecoMode}
+            userName={userName}
+            isAdminAuthenticated={Boolean(isAdminAuthenticated || isAdminVerified)}
+          />
+        );
       case 'africa-business':
         return (
           <AfricaBusinessPanel

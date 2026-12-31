@@ -72,6 +72,12 @@ export interface VoiceNoteItem {
   audioDataUrl?: string;
   caption?: string;
   mimeType?: string;
+  senderId?: string;
+  senderName?: string;
+  receiverId?: string;
+  direction?: 'sent' | 'received';
+  synced?: boolean;
+  createdAt?: string;
 }
 
 export interface CallStorageLike {
@@ -214,6 +220,30 @@ export function formatDialPadNumber(dialCode: string, localDigits: string): stri
   }
   const spaced = digits.replace(/(\d{2})(?=\d)/g, '$1 ').trim();
   return `${dialCode} ${spaced}`.trim();
+}
+
+export function normalizePhoneDigits(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  return raw.replace(/\D/g, '').replace(/^00/, '');
+}
+
+export function phonesMatch(storedPhone: unknown, queryPhone: unknown): boolean {
+  const stored = normalizePhoneDigits(storedPhone);
+  const query = normalizePhoneDigits(queryPhone);
+  if (stored.length < 6 || query.length < 6) return false;
+  if (stored === query) return true;
+  // Gère la saisie locale (ex. 06 123 45 67) face au format international (+242 06 123 45 67)
+  if (stored.length >= 9 && query.length >= 9) {
+    const storedTail = stored.slice(-9);
+    const queryTail = query.slice(-9);
+    if (storedTail === queryTail && (stored.length === 9 || query.length === 9)) {
+      return true;
+    }
+  }
+  // Tolère un éventuel indicatif manquant uniquement si l'un des deux formats est court
+  if (stored.length <= 10 && query.endsWith(stored) && stored.length >= 8) return true;
+  if (query.length <= 10 && stored.endsWith(query) && query.length >= 8) return true;
+  return false;
 }
 
 export function formatBrazzavilleTimeLabel(date: Date = new Date()): string {
@@ -595,11 +625,14 @@ export function saveVoiceNotes(
   notes: VoiceNoteItem[]
 ): void {
   if (!storage) return;
+  const serialized = notes.slice(0, 20).map((n) =>
+    n.synced && n.audioDataUrl ? { ...n, audioDataUrl: undefined } : n
+  );
   try {
-    storage.setItem(CALL_VOICE_NOTES_STORAGE_KEY, JSON.stringify(notes.slice(0, 15)));
+    storage.setItem(CALL_VOICE_NOTES_STORAGE_KEY, JSON.stringify(serialized));
   } catch {
     try {
-      const compact = notes.slice(0, 10).map((n, idx) =>
+      const compact = serialized.slice(0, 10).map((n, idx) =>
         idx < 2 ? n : { ...n, audioDataUrl: undefined }
       );
       storage.setItem(CALL_VOICE_NOTES_STORAGE_KEY, JSON.stringify(compact));
@@ -607,4 +640,24 @@ export function saveVoiceNotes(
       // ignore
     }
   }
+}
+
+export function isGenericVisitorName(name?: string | null): boolean {
+  const clean = (name || '').trim().toLowerCase();
+  return !clean || clean === 'visiteur afrinexia';
+}
+
+export function filterCallRecipientsByQuery<
+  T extends { name?: string; displayName?: string; afriCallId?: string; id?: string }
+>(items: T[], query: string): T[] {
+  const normalized = query.trim().toLowerCase();
+  return items.filter((item) => {
+    const label = (item.name || item.displayName || '').trim();
+    if (isGenericVisitorName(label)) {
+      return false;
+    }
+    if (!normalized) return true;
+    const idStr = (item.afriCallId || item.id || '').toLowerCase();
+    return label.toLowerCase().includes(normalized) || idStr.includes(normalized);
+  });
 }

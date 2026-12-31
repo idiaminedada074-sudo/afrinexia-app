@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { Pool } from 'pg';
+import { normalizePhoneDigits, phonesMatch } from './callHelpers.ts';
 
 export const AFRI_CALL_ID_PATTERN = /^AFRI-[A-Z0-9]{6}$/;
 
@@ -21,6 +22,17 @@ export interface PublicCallProfilePayload {
   allowedContactIds: string[];
   updatedAt: string;
   storageBackend: 'postgresql' | 'local-store';
+}
+
+export interface StoredVoiceNote {
+  id: string;
+  senderId: string;
+  senderName: string;
+  receiverId: string;
+  audioData: string | null;
+  duration: number;
+  caption: string;
+  createdAt: string;
 }
 
 function hashProfileSecret(secret: string): string {
@@ -68,6 +80,29 @@ export function sanitizeAllowedIds(raw: unknown): string[] {
 
 export class CallProfileStore {
   private profiles = new Map<string, StoredCallProfile>();
+  private memoryMessages: Array<{
+    id: number;
+    senderId: string;
+    senderName: string;
+    recipientId: string;
+    text: string;
+    createdAt: string;
+  }> = [];
+  private nextMemoryMessageId = 1;
+  private memoryVoiceNotes: StoredVoiceNote[] = [];
+  private memoryUsers = new Map<
+    string,
+    {
+      afriCallId: string;
+      firstName: string;
+      lastName: string;
+      displayName: string;
+      phone: string;
+      email: string;
+      category: string;
+      updatedAt: string;
+    }
+  >();
   private filePath: string | null = null;
   private pool: Pool | null = null;
   private pgReady = false;
@@ -143,6 +178,22 @@ export class CallProfileStore {
           category VARCHAR(64) DEFAULT 'Particulier',
           updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
         );
+
+        CREATE TABLE IF NOT EXISTS voice_notes (
+          id VARCHAR(64) PRIMARY KEY,
+          sender_id VARCHAR(32) NOT NULL,
+          sender_name VARCHAR(64) NOT NULL,
+          receiver_id VARCHAR(32) NOT NULL,
+          audio_data TEXT,
+          duration INT NOT NULL DEFAULT 5,
+          caption TEXT DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        );
+
+        CREATE INDEX IF NOT EXISTS idx_voice_notes_sender_created
+          ON voice_notes (sender_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_voice_notes_receiver_created
+          ON voice_notes (receiver_id, created_at DESC);
       `);
       this.pgReady = true;
     } catch {
@@ -189,7 +240,17 @@ export class CallProfileStore {
         // fallback
       }
     }
-    return false;
+    this.memoryUsers.set(user.afriCallId, {
+      afriCallId: user.afriCallId,
+      firstName: user.firstName || '',
+      lastName: user.lastName || '',
+      displayName: user.displayName || 'Utilisateur',
+      phone: user.phone || '',
+      email: user.email || '',
+      category: user.category || 'Particulier',
+      updatedAt,
+    });
+    return true;
   }
 
   public async getUsers(): Promise<
@@ -208,7 +269,13 @@ export class CallProfileStore {
       try {
         const res = await this.pool.query(
           `SELECT afri_call_id, first_name, last_name, display_name, phone, email, category, updated_at
-           FROM users ORDER BY updated_at DESC LIMIT 200`
+           FROM users
+           WHERE NOT (
+             (LOWER(TRIM(COALESCE(display_name, ''))) IN ('', 'visiteur afrinexia'))
+             AND TRIM(COALESCE(first_name, '')) = ''
+             AND TRIM(COALESCE(last_name, '')) = ''
+           )
+           ORDER BY updated_at DESC LIMIT 500`
         );
         return res.rows.map((row) => ({
           afriCallId: row.afri_call_id,
@@ -224,7 +291,87 @@ export class CallProfileStore {
         // fallback
       }
     }
-    return [];
+    return Array.from(this.memoryUsers.values())
+      .filter((u) => {
+        const lower = (u.displayName || '').trim().toLowerCase();
+        const isGeneric =
+          (lower === '' || lower === 'visiteur afrinexia') &&
+          !u.firstName.trim() &&
+          !u.lastName.trim();
+        return !isGeneric;
+      })
+      .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+      .slice(0, 500);
+  }
+
+  public async findUserByPhone(rawPhone: string): Promise<{
+    afriCallId: string;
+    displayName: string;
+    phone: string;
+    category: string;
+    updatedAt: string;
+  } | null> {
+    const digits = normalizePhoneDigits(rawPhone);
+    if (digits.length < 6) return null;
+    const tail = digits.slice(-9);
+
+    if (this.pool && this.pgReady) {
+      try {
+        const res = await this.pool.query(
+          `SELECT afri_call_id, first_name, last_name, display_name, phone, category, updated_at
+           FROM users
+           WHERE TRIM(COALESCE(phone, '')) <> ''
+             AND NOT (
+               (LOWER(TRIM(COALESCE(display_name, ''))) IN ('', 'visiteur afrinexia'))
+               AND TRIM(COALESCE(first_name, '')) = ''
+               AND TRIM(COALESCE(last_name, '')) = ''
+             )
+             AND (
+               regexp_replace(COALESCE(phone, ''), '\\D', '', 'g') = $1
+               OR RIGHT(regexp_replace(COALESCE(phone, ''), '\\D', '', 'g'), 9) = $2
+             )
+           ORDER BY updated_at DESC
+           LIMIT 20`,
+          [digits, tail]
+        );
+        for (const row of res.rows) {
+          if (phonesMatch(row.phone, rawPhone)) {
+            return {
+              afriCallId: String(row.afri_call_id),
+              displayName: String(row.display_name),
+              phone: String(row.phone || ''),
+              category: String(row.category || 'Particulier'),
+              updatedAt: new Date(row.updated_at).toISOString(),
+            };
+          }
+        }
+        return null;
+      } catch {
+        // fallback to memory below
+      }
+    }
+
+    const candidates = Array.from(this.memoryUsers.values()).sort((a, b) =>
+      b.updatedAt.localeCompare(a.updatedAt)
+    );
+    for (const u of candidates) {
+      const lower = (u.displayName || '').trim().toLowerCase();
+      const isGeneric =
+        (lower === '' || lower === 'visiteur afrinexia') &&
+        !u.firstName.trim() &&
+        !u.lastName.trim();
+      if (isGeneric) continue;
+      if (phonesMatch(u.phone, rawPhone)) {
+        return {
+          afriCallId: u.afriCallId,
+          displayName: u.displayName,
+          phone: u.phone,
+          category: u.category || 'Particulier',
+          updatedAt: u.updatedAt,
+        };
+      }
+    }
+    return null;
   }
 
   public async saveMessage(msg: {
@@ -232,7 +379,7 @@ export class CallProfileStore {
     senderName: string;
     recipientId: string;
     text: string;
-  }): Promise<{ id?: number; createdAt: string }> {
+  }): Promise<{ id: number; createdAt: string }> {
     const createdAt = new Date().toISOString();
     if (this.pool && this.pgReady) {
       try {
@@ -251,10 +398,25 @@ export class CallProfileStore {
         // fallback
       }
     }
-    return { createdAt };
+    const id = this.nextMemoryMessageId++;
+    this.memoryMessages.push({
+      id,
+      senderId: msg.senderId,
+      senderName: msg.senderName,
+      recipientId: msg.recipientId,
+      text: msg.text,
+      createdAt,
+    });
+    if (this.memoryMessages.length > 500) {
+      this.memoryMessages = this.memoryMessages.slice(-500);
+    }
+    return { id, createdAt };
   }
 
-  public async getMessages(recipientId?: string): Promise<
+  public async getMessages(
+    recipientId?: string,
+    userId?: string
+  ): Promise<
     Array<{
       id: number | string;
       senderId: string;
@@ -264,18 +426,32 @@ export class CallProfileStore {
       createdAt: string;
     }>
   > {
+    const target = (recipientId || 'general').trim();
+    const viewer = (userId || '').trim();
     if (this.pool && this.pgReady) {
       try {
-        const query = recipientId && recipientId !== 'general'
-          ? `SELECT id, sender_id, sender_name, recipient_id, text, created_at
-             FROM messages
-             WHERE recipient_id = $1 OR recipient_id = 'general' OR sender_id = $1
-             ORDER BY created_at ASC LIMIT 200`
-          : `SELECT id, sender_id, sender_name, recipient_id, text, created_at
-             FROM messages
-             WHERE recipient_id = 'general'
-             ORDER BY created_at ASC LIMIT 200`;
-        const params = recipientId && recipientId !== 'general' ? [recipientId] : [];
+        let query: string;
+        let params: string[];
+        if (target === 'general') {
+          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at
+                   FROM messages
+                   WHERE recipient_id = 'general'
+                   ORDER BY created_at ASC LIMIT 200`;
+          params = [];
+        } else if (viewer) {
+          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at
+                   FROM messages
+                   WHERE (sender_id = $1 AND recipient_id = $2)
+                      OR (sender_id = $2 AND recipient_id = $1)
+                   ORDER BY created_at ASC LIMIT 200`;
+          params = [viewer, target];
+        } else {
+          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at
+                   FROM messages
+                   WHERE recipient_id = $1 OR sender_id = $1
+                   ORDER BY created_at ASC LIMIT 200`;
+          params = [target];
+        }
         const res = await this.pool.query(query, params);
         return res.rows.map((row) => ({
           id: row.id,
@@ -289,7 +465,157 @@ export class CallProfileStore {
         // fallback
       }
     }
-    return [];
+    if (target === 'general') {
+      return this.memoryMessages.filter((m) => m.recipientId === 'general').slice(-200);
+    }
+    if (viewer) {
+      return this.memoryMessages
+        .filter(
+          (m) =>
+            (m.senderId === viewer && m.recipientId === target) ||
+            (m.senderId === target && m.recipientId === viewer)
+        )
+        .slice(-200);
+    }
+    return this.memoryMessages
+      .filter((m) => m.recipientId === target || m.senderId === target)
+      .slice(-200);
+  }
+
+  public async deleteMessage(params: {
+    messageId: string | number;
+    senderId: string;
+    isAdmin: boolean;
+  }): Promise<{
+    ok: boolean;
+    deleted: boolean;
+    recipientId?: string;
+    senderId?: string;
+    status?: number;
+    error?: string;
+  }> {
+    const numericId = Number(params.messageId);
+    if (!Number.isInteger(numericId) || numericId <= 0) {
+      return { ok: false, deleted: false, status: 400, error: 'Identifiant de message invalide.' };
+    }
+    const requester = params.senderId.trim().toUpperCase();
+
+    if (this.pool && this.pgReady) {
+      try {
+        const lookup = await this.pool.query(
+          `SELECT id, sender_id, recipient_id FROM messages WHERE id = $1`,
+          [numericId]
+        );
+        if (lookup.rows.length === 0) {
+          return { ok: true, deleted: false };
+        }
+        const row = lookup.rows[0];
+        if (!params.isAdmin && String(row.sender_id).trim().toUpperCase() !== requester) {
+          return {
+            ok: false,
+            deleted: false,
+            status: 403,
+            error: 'Vous ne pouvez supprimer que vos propres messages.',
+          };
+        }
+        await this.pool.query(`DELETE FROM messages WHERE id = $1`, [numericId]);
+        return {
+          ok: true,
+          deleted: true,
+          senderId: String(row.sender_id),
+          recipientId: String(row.recipient_id),
+        };
+      } catch {
+        // fallback to memory below
+      }
+    }
+
+    const found = this.memoryMessages.find((m) => m.id === numericId);
+    if (!found) return { ok: true, deleted: false };
+    if (!params.isAdmin && found.senderId.trim().toUpperCase() !== requester) {
+      return {
+        ok: false,
+        deleted: false,
+        status: 403,
+        error: 'Vous ne pouvez supprimer que vos propres messages.',
+      };
+    }
+    this.memoryMessages = this.memoryMessages.filter((m) => m.id !== numericId);
+    return {
+      ok: true,
+      deleted: true,
+      senderId: found.senderId,
+      recipientId: found.recipientId,
+    };
+  }
+
+  public async clearMessages(params: {
+    recipientId: string;
+    userId: string;
+    isAdmin: boolean;
+  }): Promise<{
+    ok: boolean;
+    deletedCount: number;
+    status?: number;
+    error?: string;
+  }> {
+    const target = (params.recipientId || 'general').trim();
+    const userId = params.userId.trim();
+
+    if (target === 'general' && !params.isAdmin) {
+      return {
+        ok: false,
+        deletedCount: 0,
+        status: 403,
+        error: 'Seul l’administrateur/fondateur peut vider le Canal général.',
+      };
+    }
+
+    if (target !== 'general' && !userId && !params.isAdmin) {
+      return {
+        ok: false,
+        deletedCount: 0,
+        status: 400,
+        error: 'Identifiant utilisateur requis pour effacer cette discussion.',
+      };
+    }
+
+    if (this.pool && this.pgReady) {
+      try {
+        const res =
+          target === 'general'
+            ? await this.pool.query(`DELETE FROM messages WHERE recipient_id = 'general'`)
+            : userId
+            ? await this.pool.query(
+                `DELETE FROM messages
+                 WHERE (sender_id = $1 AND recipient_id = $2)
+                    OR (sender_id = $2 AND recipient_id = $1)`,
+                [userId, target]
+              )
+            : await this.pool.query(
+                `DELETE FROM messages WHERE recipient_id = $1 OR sender_id = $1`,
+                [target]
+              );
+        return { ok: true, deletedCount: res.rowCount || 0 };
+      } catch {
+        // fallback to memory below
+      }
+    }
+
+    const before = this.memoryMessages.length;
+    this.memoryMessages = this.memoryMessages.filter((m) => {
+      if (target === 'general') {
+        return m.recipientId !== 'general';
+      }
+      if (userId) {
+        return !(
+          (m.senderId === userId && m.recipientId === target) ||
+          (m.senderId === target && m.recipientId === userId)
+        );
+      }
+      return m.recipientId !== target && m.senderId !== target;
+    });
+    return { ok: true, deletedCount: before - this.memoryMessages.length };
   }
 
   public async saveCallRecord(rec: {
@@ -320,6 +646,150 @@ export class CallProfileStore {
         // fallback
       }
     }
+  }
+
+  public async saveVoiceNote(input: {
+    id?: string;
+    senderId: string;
+    senderName: string;
+    receiverId: string;
+    audioData?: string | null;
+    duration?: number;
+    caption?: string;
+  }): Promise<StoredVoiceNote> {
+    const id =
+      typeof input.id === 'string' && /^[A-Za-z0-9_-]{4,64}$/.test(input.id.trim())
+        ? input.id.trim()
+        : `vn-${Date.now()}-${crypto.randomBytes(3).toString('hex')}`;
+    const senderId = input.senderId.trim().slice(0, 32) || 'AFRI-GUEST';
+    const senderName = sanitizeDisplayName(input.senderName, 'Utilisateur');
+    const receiverId = input.receiverId.trim().slice(0, 32);
+    const rawAudio = typeof input.audioData === 'string' ? input.audioData.trim() : '';
+    const audioData =
+      rawAudio && /^data:audio\/[a-zA-Z0-9.+_-]+(?:;[a-zA-Z0-9=+._-]+)*;base64,/.test(rawAudio)
+        ? rawAudio
+        : null;
+    const duration = Math.min(60, Math.max(1, Math.round(Number(input.duration) || 5)));
+    const caption =
+      typeof input.caption === 'string'
+        ? input.caption.replace(/[\u0000-\u001F\u007F]/g, ' ').trim().slice(0, 300)
+        : '';
+    const createdAt = new Date().toISOString();
+
+    if (this.pool && this.pgReady) {
+      try {
+        const res = await this.pool.query(
+          `INSERT INTO voice_notes (id, sender_id, sender_name, receiver_id, audio_data, duration, caption, created_at)
+           VALUES ($1, $2, $3, $4, $5, $6, $7, $8::timestamptz)
+           ON CONFLICT (id) DO UPDATE SET
+             audio_data = EXCLUDED.audio_data,
+             duration = EXCLUDED.duration,
+             caption = EXCLUDED.caption
+           RETURNING id, sender_id, sender_name, receiver_id, audio_data, duration, caption, created_at`,
+          [id, senderId, senderName, receiverId, audioData, duration, caption, createdAt]
+        );
+        if (res.rows.length > 0) {
+          const row = res.rows[0];
+          return {
+            id: String(row.id),
+            senderId: String(row.sender_id),
+            senderName: String(row.sender_name),
+            receiverId: String(row.receiver_id),
+            audioData: typeof row.audio_data === 'string' ? row.audio_data : null,
+            duration: Number(row.duration) || duration,
+            caption: String(row.caption || ''),
+            createdAt: new Date(row.created_at).toISOString(),
+          };
+        }
+      } catch {
+        // Fallback to in-memory storage below
+      }
+    }
+
+    const note: StoredVoiceNote = {
+      id,
+      senderId,
+      senderName,
+      receiverId,
+      audioData,
+      duration,
+      caption,
+      createdAt,
+    };
+    this.memoryVoiceNotes = [note, ...this.memoryVoiceNotes.filter((n) => n.id !== id)].slice(0, 100);
+    return note;
+  }
+
+  public async getVoiceNotes(userId: string, altId?: string): Promise<StoredVoiceNote[]> {
+    const cleanUser = userId.trim().slice(0, 32);
+    const cleanAlt = (altId || '').trim().slice(0, 32);
+    if (!cleanUser && !cleanAlt) return [];
+    const ids = Array.from(new Set([cleanUser, cleanAlt].filter(Boolean)));
+
+    if (this.pool && this.pgReady) {
+      try {
+        const res =
+          ids.length > 1
+            ? await this.pool.query(
+                `SELECT id, sender_id, sender_name, receiver_id, audio_data, duration, caption, created_at
+                 FROM voice_notes
+                 WHERE sender_id = $1 OR receiver_id = $1 OR sender_id = $2 OR receiver_id = $2
+                 ORDER BY created_at DESC LIMIT 50`,
+                [ids[0], ids[1]]
+              )
+            : await this.pool.query(
+                `SELECT id, sender_id, sender_name, receiver_id, audio_data, duration, caption, created_at
+                 FROM voice_notes
+                 WHERE sender_id = $1 OR receiver_id = $1
+                 ORDER BY created_at DESC LIMIT 50`,
+                [ids[0]]
+              );
+        return res.rows.map((row) => ({
+          id: String(row.id),
+          senderId: String(row.sender_id),
+          senderName: String(row.sender_name),
+          receiverId: String(row.receiver_id),
+          audioData: typeof row.audio_data === 'string' ? row.audio_data : null,
+          duration: Number(row.duration) || 5,
+          caption: String(row.caption || ''),
+          createdAt: new Date(row.created_at).toISOString(),
+        }));
+      } catch {
+        // Fallback to in-memory storage below
+      }
+    }
+
+    return this.memoryVoiceNotes
+      .filter((n) => ids.includes(n.senderId) || ids.includes(n.receiverId))
+      .slice(0, 50);
+  }
+
+  public async deleteVoiceNote(noteId: string, userId?: string): Promise<boolean> {
+    const cleanId = noteId.trim().slice(0, 64);
+    const cleanUser = (userId || '').trim().slice(0, 32);
+    if (!cleanId) return false;
+
+    if (this.pool && this.pgReady) {
+      try {
+        const res = cleanUser
+          ? await this.pool.query(
+              `DELETE FROM voice_notes WHERE id = $1 AND (sender_id = $2 OR receiver_id = $2)`,
+              [cleanId, cleanUser]
+            )
+          : await this.pool.query(`DELETE FROM voice_notes WHERE id = $1`, [cleanId]);
+        return (res.rowCount || 0) > 0;
+      } catch {
+        // Fallback to in-memory storage below
+      }
+    }
+
+    const before = this.memoryVoiceNotes.length;
+    this.memoryVoiceNotes = this.memoryVoiceNotes.filter((n) => {
+      if (n.id !== cleanId) return true;
+      if (cleanUser && n.senderId !== cleanUser && n.receiverId !== cleanUser) return true;
+      return false;
+    });
+    return this.memoryVoiceNotes.length < before;
   }
 
   public isPostgresActive(): boolean {

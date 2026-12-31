@@ -7,7 +7,6 @@ import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import { attachCallSignalingToHttpServer } from './src/utils/callSignaling';
 import { CallProfileStore } from './src/utils/callProfileStore';
 import { resolveEffectiveDisplayName } from './src/utils/sessionPrefs';
-import { resolveEffectiveDisplayName } from './src/utils/sessionPrefs';
 import {
   AFRICA_AI_ANTI_HALLUCINATION_RULE,
   AFRICA_AI_LIVE_SEARCH_UNAVAILABLE_MSG,
@@ -1530,7 +1529,8 @@ Règles :
   app.get('/api/call/messages', async (req, res) => {
     try {
       const recipientId = typeof req.query.recipientId === 'string' ? req.query.recipientId : 'general';
-      const messages = await callProfileStore.getMessages(recipientId);
+      const userId = typeof req.query.userId === 'string' ? req.query.userId : undefined;
+      const messages = await callProfileStore.getMessages(recipientId, userId);
       res.json({ ok: true, messages });
     } catch {
       res.status(500).json({ ok: false, error: 'Erreur lors de la récupération des messages.' });
@@ -1563,6 +1563,163 @@ Règles :
     }
   });
 
+  const isRequestAdminVerified = (req: express.Request): boolean => {
+    const authHeader = req.headers.authorization;
+    const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
+    const headerToken = req.headers['x-admin-token'] as string | undefined;
+    const inputToken = (bearerToken || headerToken || '').toString().trim();
+    return Boolean(inputToken && verifyAdminSessionToken(inputToken));
+  };
+
+  const handleDeleteMessageRoute = async (req: express.Request, res: express.Response) => {
+    try {
+      const messageId = req.params.id;
+      const senderId =
+        (typeof req.query.userId === 'string' ? req.query.userId : '') ||
+        (typeof req.headers['x-afri-user-id'] === 'string' ? req.headers['x-afri-user-id'] : '') ||
+        (typeof req.body?.userId === 'string' ? req.body.userId : '');
+      const isAdmin = isRequestAdminVerified(req);
+
+      const result = await callProfileStore.deleteMessage({
+        messageId,
+        senderId,
+        isAdmin,
+      });
+      if (!result.ok) {
+        res.status(result.status || 400).json({ ok: false, error: result.error });
+        return;
+      }
+
+      if (result.deleted && result.recipientId && result.senderId) {
+        callSignalingHub.notifyMessageDeleted({
+          messageId: Number(messageId),
+          recipientId: result.recipientId,
+          senderId: result.senderId,
+        });
+      }
+
+      res.json({ ok: true, deleted: result.deleted, messageId: Number(messageId) });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur lors de la suppression du message.' });
+    }
+  };
+
+  const handleClearMessagesRoute = async (req: express.Request, res: express.Response) => {
+    try {
+      const recipientId =
+        (typeof req.query.recipientId === 'string' ? req.query.recipientId : '') ||
+        (typeof req.body?.recipientId === 'string' ? req.body.recipientId : '') ||
+        'general';
+      const userId =
+        (typeof req.query.userId === 'string' ? req.query.userId : '') ||
+        (typeof req.headers['x-afri-user-id'] === 'string' ? req.headers['x-afri-user-id'] : '') ||
+        (typeof req.body?.userId === 'string' ? req.body.userId : '');
+      const isAdmin = isRequestAdminVerified(req);
+
+      const result = await callProfileStore.clearMessages({
+        recipientId,
+        userId,
+        isAdmin,
+      });
+      if (!result.ok) {
+        res.status(result.status || 400).json({ ok: false, error: result.error });
+        return;
+      }
+
+      callSignalingHub.notifyConversationCleared({
+        recipientId,
+        clearedBy: userId || (isAdmin ? 'admin' : ''),
+      });
+
+      res.json({ ok: true, deletedCount: result.deletedCount });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur lors de l’effacement de la discussion.' });
+    }
+  };
+
+  app.delete('/api/messages/:id', handleDeleteMessageRoute);
+  app.delete('/api/call/messages/:id', handleDeleteMessageRoute);
+  app.delete('/api/messages', handleClearMessagesRoute);
+  app.delete('/api/call/messages', handleClearMessagesRoute);
+
+  app.get('/api/voice-notes', async (req, res) => {
+    try {
+      const userId = typeof req.query.userId === 'string' ? req.query.userId.trim() : '';
+      const altId = typeof req.query.altId === 'string' ? req.query.altId.trim() : '';
+      if (!userId && !altId) {
+        res.json({ ok: true, voiceNotes: [] });
+        return;
+      }
+      const voiceNotes = await callProfileStore.getVoiceNotes(userId, altId);
+      res.json({ ok: true, voiceNotes });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur lors de la récupération des notes vocales.' });
+    }
+  });
+
+  app.post('/api/voice-notes', async (req, res) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const senderId = typeof body.senderId === 'string' ? body.senderId.trim() : '';
+      const senderName = typeof body.senderName === 'string' ? body.senderName.trim() : 'Utilisateur';
+      const receiverId = typeof body.receiverId === 'string' ? body.receiverId.trim() : '';
+      const caption = typeof body.caption === 'string' ? body.caption.trim() : '';
+      const audioData = typeof body.audioData === 'string' ? body.audioData.trim() : '';
+      const duration = Number(body.duration || 5);
+
+      if (!senderId || !receiverId) {
+        res.status(400).json({ ok: false, error: 'Expéditeur et destinataire requis.' });
+        return;
+      }
+      if (!audioData && !caption) {
+        res.status(400).json({ ok: false, error: 'Enregistrement audio ou message requis.' });
+        return;
+      }
+      if (audioData && audioData.length > 4_000_000) {
+        res.status(413).json({
+          ok: false,
+          error: 'Note vocale trop volumineuse (max 60 s en mode compressé Éco-Data).',
+        });
+        return;
+      }
+
+      const saved = await callProfileStore.saveVoiceNote({
+        id: typeof body.id === 'string' ? body.id : undefined,
+        senderId,
+        senderName,
+        receiverId,
+        audioData: audioData || null,
+        duration,
+        caption,
+      });
+
+      const notifiedPeers = callSignalingHub.notifyVoiceNote({
+        id: saved.id,
+        senderId: saved.senderId,
+        senderName: saved.senderName,
+        receiverId: saved.receiverId,
+        duration: saved.duration,
+        caption: saved.caption,
+        createdAt: saved.createdAt,
+      });
+
+      res.json({ ok: true, voiceNote: saved, notifiedPeers });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur lors de l’envoi de la note vocale.' });
+    }
+  });
+
+  app.delete('/api/voice-notes/:id', async (req, res) => {
+    try {
+      const noteId = typeof req.params.id === 'string' ? req.params.id : '';
+      const userId = typeof req.query.userId === 'string' ? req.query.userId : undefined;
+      const deleted = await callProfileStore.deleteVoiceNote(noteId, userId);
+      res.json({ ok: true, deleted });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur lors de la suppression de la note vocale.' });
+    }
+  });
+
   app.post('/api/call/history', async (req, res) => {
     try {
       const body = (req.body ?? {}) as Record<string, unknown>;
@@ -1587,6 +1744,31 @@ Règles :
       res.json({ ok: true, users });
     } catch {
       res.status(500).json({ ok: false, error: 'Erreur lors de la récupération des utilisateurs.' });
+    }
+  });
+
+  app.get('/api/users/by-phone', async (req, res) => {
+    try {
+      const rawPhone = typeof req.query.phone === 'string' ? req.query.phone.trim() : '';
+      const digitsOnly = rawPhone.replace(/\D/g, '').replace(/^00/, '');
+      if (digitsOnly.length < 6) {
+        res.status(400).json({
+          ok: false,
+          error: 'Veuillez saisir un numéro de téléphone valide (au moins 6 chiffres).',
+        });
+        return;
+      }
+      const user = await callProfileStore.findUserByPhone(rawPhone);
+      if (!user) {
+        res.json({ ok: true, found: false, user: null });
+        return;
+      }
+      res.json({ ok: true, found: true, user });
+    } catch {
+      res.status(500).json({
+        ok: false,
+        error: 'Erreur lors de la recherche du membre par numéro de téléphone.',
+      });
     }
   });
 

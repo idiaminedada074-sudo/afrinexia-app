@@ -354,12 +354,113 @@ export class CallSignalingHub {
     }
   }
 
-  public updatePeerDisplayName(peerId: string, displayName: string): void {
-    const peer = this.peers.get(peerId);
-    if (peer && displayName) {
-      peer.displayName = sanitizeSignalingText(displayName, peer.displayName, 48);
-      this.broadcastPeersList();
+  public notifyVoiceNote(note: {
+    id: string;
+    senderId: string;
+    senderName: string;
+    receiverId: string;
+    duration: number;
+    caption?: string;
+    createdAt: string;
+  }): number {
+    const packet = {
+      type: 'voice:note',
+      id: note.id,
+      senderId: note.senderId,
+      senderName: sanitizeSignalingText(note.senderName, 'Utilisateur', 48),
+      receiverId: note.receiverId,
+      duration: note.duration,
+      caption: typeof note.caption === 'string' ? note.caption.slice(0, 140) : '',
+      createdAt: note.createdAt,
+    };
+
+    let notified = 0;
+    const seen = new Set<string>();
+    const targetIds =
+      note.receiverId === 'general'
+        ? Array.from(this.peers.keys())
+        : [note.receiverId, note.senderId];
+
+    for (const pid of targetIds) {
+      if (!pid || seen.has(pid)) continue;
+      seen.add(pid);
+      const peer = this.peers.get(pid);
+      if (peer?.transport?.isOpen()) {
+        peer.transport.sendJson(packet);
+        notified += 1;
+      }
     }
+    return notified;
+  }
+
+  public notifyMessageDeleted(payload: {
+    messageId: string | number;
+    recipientId: string;
+    senderId: string;
+  }): number {
+    const packet = {
+      type: 'chat:delete',
+      messageId: payload.messageId,
+      recipientId: payload.recipientId,
+      senderId: payload.senderId,
+    };
+
+    let notified = 0;
+    if (payload.recipientId === 'general') {
+      for (const peer of this.peers.values()) {
+        if (peer.transport?.isOpen()) {
+          peer.transport.sendJson(packet);
+          notified += 1;
+        }
+      }
+      return notified;
+    }
+
+    const seen = new Set<string>();
+    for (const pid of [payload.recipientId, payload.senderId]) {
+      if (!pid || seen.has(pid)) continue;
+      seen.add(pid);
+      const peer = this.peers.get(pid);
+      if (peer?.transport?.isOpen()) {
+        peer.transport.sendJson(packet);
+        notified += 1;
+      }
+    }
+    return notified;
+  }
+
+  public notifyConversationCleared(payload: {
+    recipientId: string;
+    clearedBy: string;
+  }): number {
+    const packet = {
+      type: 'chat:clear',
+      recipientId: payload.recipientId,
+      clearedBy: payload.clearedBy,
+    };
+
+    let notified = 0;
+    if (payload.recipientId === 'general') {
+      for (const peer of this.peers.values()) {
+        if (peer.transport?.isOpen()) {
+          peer.transport.sendJson(packet);
+          notified += 1;
+        }
+      }
+      return notified;
+    }
+
+    const seen = new Set<string>();
+    for (const pid of [payload.recipientId, payload.clearedBy]) {
+      if (!pid || seen.has(pid)) continue;
+      seen.add(pid);
+      const peer = this.peers.get(pid);
+      if (peer?.transport?.isOpen()) {
+        peer.transport.sendJson(packet);
+        notified += 1;
+      }
+    }
+    return notified;
   }
 
   public handlePong(transport: SignalingTransport): void {
@@ -531,8 +632,13 @@ export class CallSignalingHub {
     const text = typeof payload.text === 'string' ? payload.text.trim().slice(0, 2000) : '';
     if (!text) return;
 
+    const msgId =
+      typeof payload.id === 'number' || (typeof payload.id === 'string' && payload.id.trim())
+        ? payload.id
+        : undefined;
     const chatPacket = {
       type: 'chat:message',
+      ...(msgId !== undefined ? { id: msgId } : {}),
       senderId: sender.peerId,
       senderName: sender.displayName,
       recipientId,

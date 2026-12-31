@@ -6,10 +6,12 @@ import {
   createUserCallContact,
   extractAllowedContactIds,
   filterCallContacts,
+  filterCallRecipientsByQuery,
   formatCallDuration,
   formatDialPadNumber,
   formatTimerClock,
   getCallModeSummary,
+  isGenericVisitorName,
   isValidAfriCallId,
   loadBlockedContactIds,
   loadCallHistory,
@@ -146,5 +148,36 @@ test('6. Clavier Téléphone (+242) : indicatif par défaut République du Congo
   assert.match(COUNTRY_DIAL_CODES[0].country, /Congo/i);
   assert.equal(formatDialPadNumber('+242', '067001122'), '+242 06 700 11 22');
   assert.equal(formatDialPadNumber('+242', ''), '+242');
+});
+
+test('7. Filtrage des destinataires : exclusion des "Visiteur AFRINEXIA" et recherche rapide par nom ou ID', () => {
+  assert.equal(isGenericVisitorName('Visiteur AFRINEXIA'), true);
+  assert.equal(isGenericVisitorName('  visiteur afrinexia  '), true);
+  assert.equal(isGenericVisitorName(''), true);
+  assert.equal(isGenericVisitorName('Clarisse Makaya'), false);
+
+  const manyUsers = [
+    { id: 'u-1', name: 'Visiteur AFRINEXIA', afriCallId: 'AFRI-000001' },
+    { id: 'u-2', name: 'Clarisse Makaya', afriCallId: 'AFRI-100200' },
+    ...Array.from({ length: 250 }, (_, i) => ({
+      id: `u-gen-${i}`,
+      name: `Membre Pilote ${i}`,
+      afriCallId: `AFRI-X${String(i).padStart(5, '0')}`,
+    })),
+  ];
+
+  const publicList = filterCallRecipientsByQuery(manyUsers, '');
+  assert.equal(publicList.length, 251);
+  assert.equal(publicList.some((u) => u.name === 'Visiteur AFRINEXIA'), false);
+
+  const byName = filterCallRecipientsByQuery(manyUsers, 'clarisse');
+  assert.equal(byName.length, 1);
+  assert.equal(byName[0].afriCallId, 'AFRI-100200');
+
+  const byId = filterCallRecipientsByQuery(manyUsers, 'afri-x00123');
+  assert.equal(byId.length, 1);
+  assert.equal(byId[0].name, 'Membre Pilote 123');
+
+  assert.equal(filterCallRecipientsByQuery(manyUsers, 'AFRI-000001').length, 0);
 });
 

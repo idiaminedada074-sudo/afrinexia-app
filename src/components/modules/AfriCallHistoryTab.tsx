@@ -54,7 +54,7 @@ export function AfriCallHistoryTab({
                 className="px-3 py-1.5 min-h-[36px] bg-white hover:bg-red-50 text-red-700 border border-red-200 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
-                <span>Nettoyer l'historique</span>
+                <span>Effacer l'historique</span>
               </button>
             ) : (
               <div

@@ -44,7 +44,9 @@ import {
   createUserCallContact,
   extractAllowedContactIds,
   filterCallContacts,
+  filterCallRecipientsByQuery,
   formatBrazzavilleTimeLabel,
+  isGenericVisitorName,
   formatCallDuration,
   formatTimerClock,
   getCallModeSummary,
@@ -121,6 +123,7 @@ interface AfricaCallPanelProps {
   ecoMode?: boolean;
   userName?: string;
   initialTab?: AfriCallTab;
+  isAdminAuthenticated?: boolean;
 }
 
 const CONTACT_FILTERS: Array<'Tous' | CallContactGroup> = [
@@ -149,6 +152,7 @@ export function AfricaCallPanel({
   ecoMode,
   userName,
   initialTab = 'contacts',
+  isAdminAuthenticated = false,
 }: AfricaCallPanelProps) {
   const storage = getSafeLocalStorage();
 
@@ -227,6 +231,7 @@ export function AfricaCallPanel({
   const [voiceRecipientId, setVoiceRecipientId] = useState<string>(
     () => SEED_CONTACTS[0]?.id || 'cnt-support'
   );
+  const [voiceRecipientSearch, setVoiceRecipientSearch] = useState<string>('');
   const [voiceCaption, setVoiceCaption] = useState('');
   const [isRecordingNote, setIsRecordingNote] = useState(false);
   const [recordingSeconds, setRecordingSeconds] = useState(0);
@@ -262,6 +267,8 @@ export function AfricaCallPanel({
   const lastWsProfileSignatureRef = useRef<string>('');
   const lastHttpProfileSignatureRef = useRef<string>('');
   const initialDbSyncDoneRef = useRef<boolean>(false);
+  const fetchServerVoiceNotesRef = useRef<(() => Promise<void>) | null>(null);
+  const mergedContactsRef = useRef<CallContact[]>([]);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const mediaStreamRef = useRef<MediaStream | null>(null);
@@ -325,25 +332,30 @@ export function AfricaCallPanel({
           }>;
         };
         if (!active || !data.ok || !Array.isArray(data.users)) return;
-        const mapped: CallContact[] = data.users.map((u) => {
-          const resolvedName = resolveEffectiveDisplayName(
-            u.displayName,
-            u.firstName,
-            u.lastName,
-            u.afriCallId
-          );
-          return {
-            id: u.afriCallId,
-            name: resolvedName,
-            afriCallId: u.afriCallId,
-            role: u.category || 'Utilisateur enregistré',
-            city: 'Brazzaville',
-            phone: u.phone || '+242 ...',
-            qualityHint: 'HD · P2P STUN',
-            blocked: false,
-            group: 'Contact utilisateur',
-          };
-        });
+        const mapped: CallContact[] = data.users
+          .map((u): CallContact | null => {
+            const resolvedName = resolveEffectiveDisplayName(
+              u.displayName,
+              u.firstName,
+              u.lastName,
+              ''
+            );
+            if (isGenericVisitorName(resolvedName)) {
+              return null;
+            }
+            return {
+              id: u.afriCallId,
+              name: resolvedName,
+              afriCallId: u.afriCallId,
+              role: u.category || 'Utilisateur enregistré',
+              city: 'Brazzaville',
+              phone: u.phone || '+242 ...',
+              qualityHint: 'HD · P2P STUN',
+              blocked: false,
+              group: 'Contact utilisateur',
+            };
+          })
+          .filter((item): item is CallContact => item !== null);
         setDbRegisteredUsers(mapped);
       } catch {
         // ignore
@@ -388,8 +400,13 @@ export function AfricaCallPanel({
   );
 
   const unblockedContacts = useMemo(
-    () => mergedContacts.filter((c) => !c.blocked),
+    () => mergedContacts.filter((c) => !c.blocked && !isGenericVisitorName(c.name)),
     [mergedContacts]
+  );
+
+  const filteredVoiceRecipients = useMemo(
+    () => filterCallRecipientsByQuery(unblockedContacts, voiceRecipientSearch),
+    [unblockedContacts, voiceRecipientSearch]
   );
 
   const displayedId = permanentProfile.afriCallId || myPeerId;
@@ -398,26 +415,29 @@ export function AfricaCallPanel({
     () =>
       onlinePeers
         .filter((p) => p.peerId !== myPeerId && p.peerId !== displayedId)
-        .map((p) => {
+        .map((p): OnlineCallPeer | null => {
           const matchContact = mergedContacts.find(
             (c) => c.afriCallId === p.peerId || c.id === p.peerId
           );
           const matchDb = dbRegisteredUsers.find(
             (u) => u.afriCallId === p.peerId || u.id === p.peerId
           );
-          const candidateName =
-            (p.displayName && p.displayName.trim().toLowerCase() !== 'visiteur afrinexia')
-              ? p.displayName
-              : matchContact?.name && matchContact.name.trim().toLowerCase() !== 'visiteur afrinexia'
-              ? matchContact.name
-              : matchDb?.name && matchDb.name.trim().toLowerCase() !== 'visiteur afrinexia'
-              ? matchDb.name
-              : p.peerId;
+          const candidateName = !isGenericVisitorName(p.displayName)
+            ? p.displayName
+            : matchContact?.name && !isGenericVisitorName(matchContact.name)
+            ? matchContact.name
+            : matchDb?.name && !isGenericVisitorName(matchDb.name)
+            ? matchDb.name
+            : '';
+          if (isGenericVisitorName(candidateName)) {
+            return null;
+          }
           return {
             ...p,
             displayName: candidateName,
           };
-        }),
+        })
+        .filter((p): p is OnlineCallPeer => p !== null),
     [onlinePeers, myPeerId, displayedId, mergedContacts, dbRegisteredUsers]
   );
 
@@ -512,6 +532,90 @@ export function AfricaCallPanel({
   }, []);
 
   // Hydratation IndexedDB des audios des notes vocales après montage client
+  useEffect(() => {
+    mergedContactsRef.current = mergedContacts;
+  }, [mergedContacts]);
+
+  const fetchServerVoiceNotes = useCallback(async () => {
+    if (typeof window === 'undefined' || typeof fetch === 'undefined') return;
+    const primaryId = permanentProfileRef.current.afriCallId || myPeerId;
+    if (!primaryId) return;
+    try {
+      const qs = new URLSearchParams({ userId: primaryId });
+      if (myPeerId && myPeerId !== primaryId) {
+        qs.set('altId', myPeerId);
+      }
+      const res = await fetch(`/api/voice-notes?${qs.toString()}`);
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        ok?: boolean;
+        voiceNotes?: Array<{
+          id: string;
+          senderId: string;
+          senderName: string;
+          receiverId: string;
+          audioData: string | null;
+          duration: number;
+          caption: string;
+          createdAt: string;
+        }>;
+      };
+      if (!data.ok || !Array.isArray(data.voiceNotes)) return;
+
+      const myIds = new Set([primaryId, myPeerId].filter(Boolean));
+      const knownContacts = mergedContactsRef.current;
+
+      const serverItems: VoiceNoteItem[] = data.voiceNotes.map((row) => {
+        const isSent = myIds.has(row.senderId);
+        const matchRec = knownContacts.find(
+          (c) => c.afriCallId === row.receiverId || c.id === row.receiverId
+        );
+        const matchSender = knownContacts.find(
+          (c) => c.afriCallId === row.senderId || c.id === row.senderId
+        );
+        const createdDate = row.createdAt ? new Date(row.createdAt) : new Date();
+        return {
+          id: row.id,
+          senderId: row.senderId,
+          senderName: matchSender?.name || row.senderName || row.senderId,
+          receiverId: row.receiverId,
+          recipientId: row.receiverId,
+          recipientName: matchRec?.name || row.receiverId,
+          durationSeconds: Math.min(60, Math.max(1, Number(row.duration) || 5)),
+          durationLabel: formatCallDuration(Math.min(60, Math.max(1, Number(row.duration) || 5))),
+          createdAtLabel: formatBrazzavilleTimeLabel(createdDate),
+          createdAt: row.createdAt,
+          audioDataUrl: row.audioData || undefined,
+          caption: row.caption || (row.audioData ? 'Message vocal audio' : undefined),
+          direction: isSent ? 'sent' : 'received',
+          synced: true,
+        };
+      });
+
+      const serverIds = new Set(serverItems.map((n) => n.id));
+      setVoiceNotes((prev) => {
+        const localOnly = prev.filter((n) => !n.synced && !serverIds.has(n.id));
+        const merged = [...serverItems, ...localOnly];
+        merged.sort((a, b) => {
+          const ta = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+          const tb = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+          return tb - ta;
+        });
+        return merged.slice(0, 50);
+      });
+    } catch {
+      // Conservation du cache local hors ligne
+    }
+  }, [myPeerId]);
+
+  useEffect(() => {
+    fetchServerVoiceNotesRef.current = fetchServerVoiceNotes;
+  }, [fetchServerVoiceNotes]);
+
+  useEffect(() => {
+    void fetchServerVoiceNotes();
+  }, [fetchServerVoiceNotes, displayedId]);
+
   useEffect(() => {
     let active = true;
     void loadAllVoiceNoteAudiosFromIndexedDb().then((audioMap) => {
@@ -935,6 +1039,20 @@ export function AfricaCallPanel({
           if (Array.isArray(msg.peers)) {
             setOnlinePeers(msg.peers as OnlineCallPeer[]);
           }
+          return;
+        }
+
+        if (type === 'voice:note') {
+          const senderId = String(msg.senderId || '');
+          const senderName = String(msg.senderName || senderId || 'Correspondant');
+          const durationSec = Math.min(60, Math.max(1, Number(msg.duration) || 5));
+          const myCurrentId = permanentProfileRef.current.afriCallId || '';
+          if (senderId && senderId !== myCurrentId && senderId !== myPeerId) {
+            setVoiceStatusMsg(
+              `Nouvelle note vocale reçue de ${senderName} (${formatCallDuration(durationSec)}) !`
+            );
+          }
+          void fetchServerVoiceNotesRef.current?.();
           return;
         }
 
@@ -2095,7 +2213,28 @@ export function AfricaCallPanel({
       recordingSecondsRef.current = 0;
       setRecordingSeconds(0);
 
-      const recorder = new MediaRecorder(perm.stream);
+      let recorder: MediaRecorder;
+      const targetBitrate = ecoDataRef.current ? 16000 : 24000;
+      const candidateMimes = [
+        'audio/webm;codecs=opus',
+        'audio/ogg;codecs=opus',
+        'audio/webm',
+        'audio/mp4',
+      ];
+      const supportedMime =
+        typeof MediaRecorder.isTypeSupported === 'function'
+          ? candidateMimes.find((m) => MediaRecorder.isTypeSupported(m))
+          : undefined;
+      try {
+        recorder = supportedMime
+          ? new MediaRecorder(perm.stream, {
+              mimeType: supportedMime,
+              audioBitsPerSecond: targetBitrate,
+            })
+          : new MediaRecorder(perm.stream, { audioBitsPerSecond: targetBitrate });
+      } catch {
+        recorder = new MediaRecorder(perm.stream);
+      }
       mediaRecorderRef.current = recorder;
 
       recorder.ondataavailable = (ev) => {
@@ -2105,9 +2244,9 @@ export function AfricaCallPanel({
       };
 
       recorder.onstop = () => {
-        const mimeType = recorder.mimeType || 'audio/webm';
+        const mimeType = recorder.mimeType || supportedMime || 'audio/webm';
         const blob = new Blob(recordingChunksRef.current, { type: mimeType });
-        const recordedDuration = Math.max(1, recordingSecondsRef.current);
+        const recordedDuration = Math.min(60, Math.max(1, recordingSecondsRef.current));
         setPendingDurationSec(recordedDuration);
 
         const reader = new FileReader();
@@ -2115,7 +2254,7 @@ export function AfricaCallPanel({
           if (typeof reader.result === 'string') {
             setPendingAudioUrl(reader.result);
             setVoiceStatusMsg(
-              `Note audio enregistrée (${formatCallDuration(recordedDuration)}). Cliquez sur « Envoyer la note » pour l’enregistrer.`
+              `Note audio compressée prête (${formatCallDuration(recordedDuration)}). Cliquez sur « Envoyer la note vocale ».`
             );
           }
         };
@@ -2132,12 +2271,18 @@ export function AfricaCallPanel({
     }
   };
 
-  const handleSendVoiceNote = () => {
+  const handleSendVoiceNote = async () => {
     const recipient =
-      unblockedContacts.find((c) => c.id === voiceRecipientId) || unblockedContacts[0];
+      filteredVoiceRecipients.find((c) => c.id === voiceRecipientId) ||
+      filteredVoiceRecipients[0] ||
+      (voiceRecipientSearch.trim()
+        ? undefined
+        : unblockedContacts.find((c) => c.id === voiceRecipientId) || unblockedContacts[0]);
     if (!recipient) {
       setVoiceStatusMsg(
-        'Aucun destinataire disponible : tous les contacts sont bloqués. Débloquez ou ajoutez un contact pour envoyer une note vocale.'
+        unblockedContacts.length === 0
+          ? 'Aucun destinataire disponible : tous les contacts sont bloqués. Débloquez ou ajoutez un contact pour envoyer une note vocale.'
+          : 'Aucun destinataire ne correspond à votre recherche.'
       );
       return;
     }
@@ -2147,37 +2292,108 @@ export function AfricaCallPanel({
       return;
     }
 
-    const noteId = `vn-${Date.now()}`;
-    const durationSec = pendingAudioUrl ? Math.max(1, pendingDurationSec) : 5;
-    const note: VoiceNoteItem = {
+    const noteId = `vn-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    const durationSec = pendingAudioUrl ? Math.min(60, Math.max(1, pendingDurationSec)) : 5;
+    const senderId = permanentProfileRef.current.afriCallId || myPeerId || 'AFRI-GUEST';
+    const senderName =
+      callerDisplayName && callerDisplayName.trim() ? callerDisplayName.trim() : senderId;
+    const receiverId = recipient.afriCallId || recipient.id;
+    const caption = voiceCaption.trim() || (pendingAudioUrl ? 'Message vocal audio' : '');
+    const audioToSend = pendingAudioUrl;
+    const createdAtIso = new Date().toISOString();
+
+    const optimisticNote: VoiceNoteItem = {
       id: noteId,
-      recipientId: recipient.id,
+      senderId,
+      senderName,
+      receiverId,
+      recipientId: receiverId,
       recipientName: recipient.name,
       durationSeconds: durationSec,
       durationLabel: formatCallDuration(durationSec),
-      createdAtLabel: formatBrazzavilleTimeLabel(new Date()),
-      audioDataUrl: pendingAudioUrl,
-      caption: voiceCaption.trim() || (pendingAudioUrl ? 'Message vocal audio' : undefined),
+      createdAtLabel: formatBrazzavilleTimeLabel(new Date(createdAtIso)),
+      createdAt: createdAtIso,
+      audioDataUrl: audioToSend,
+      caption: caption || undefined,
+      direction: 'sent',
+      synced: false,
     };
 
-    if (pendingAudioUrl) {
-      void saveVoiceNoteAudioToIndexedDb(noteId, pendingAudioUrl);
+    if (audioToSend) {
+      void saveVoiceNoteAudioToIndexedDb(noteId, audioToSend);
     }
 
-    const nextNotes = [note, ...voiceNotes];
-    setVoiceNotes(nextNotes);
-    saveVoiceNotes(getSafeLocalStorage(), nextNotes);
+    setVoiceNotes((prev) => [optimisticNote, ...prev]);
     setPendingAudioUrl(undefined);
     setPendingDurationSec(0);
     setVoiceCaption('');
-    setVoiceStatusMsg(`Note vocale sauvegardée localement (IndexedDB) pour ${recipient.name}.`);
+    setVoiceStatusMsg(`Envoi de la note vocale vers ${recipient.name}...`);
+
+    try {
+      const res = await fetch('/api/voice-notes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: noteId,
+          senderId,
+          senderName,
+          receiverId,
+          audioData: audioToSend || '',
+          duration: durationSec,
+          caption,
+        }),
+      });
+      if (!res.ok) {
+        const errData = (await res.json().catch(() => ({}))) as { error?: string };
+        setVoiceStatusMsg(
+          errData.error ||
+            `Note conservée localement (synchronisation serveur indisponible pour ${recipient.name}).`
+        );
+        return;
+      }
+      const data = (await res.json()) as {
+        ok?: boolean;
+        voiceNote?: { id: string; createdAt: string; duration: number };
+      };
+      if (data.ok) {
+        const syncedCreatedAt = data.voiceNote?.createdAt || createdAtIso;
+        setVoiceNotes((prev) =>
+          prev.map((n) =>
+            n.id === noteId
+              ? {
+                  ...n,
+                  synced: true,
+                  createdAt: syncedCreatedAt,
+                  createdAtLabel: formatBrazzavilleTimeLabel(new Date(syncedCreatedAt)),
+                }
+              : n
+          )
+        );
+        setVoiceStatusMsg(
+          `Note vocale envoyée et synchronisée pour ${recipient.name}.`
+        );
+      }
+    } catch {
+      setVoiceStatusMsg(
+        `Note vocale enregistrée localement (hors ligne). Reconnexion au serveur requise pour ${recipient.name}.`
+      );
+    }
   };
 
   const handleDeleteVoiceNote = (id: string) => {
     void deleteVoiceNoteAudioFromIndexedDb(id);
-    const next = voiceNotes.filter((n) => n.id !== id);
-    setVoiceNotes(next);
-    saveVoiceNotes(getSafeLocalStorage(), next);
+    setVoiceNotes((prev) => {
+      const next = prev.filter((n) => n.id !== id);
+      saveVoiceNotes(getSafeLocalStorage(), next);
+      return next;
+    });
+    const currentUserId = permanentProfileRef.current.afriCallId || myPeerId;
+    if (typeof fetch !== 'undefined') {
+      const qs = currentUserId ? `?userId=${encodeURIComponent(currentUserId)}` : '';
+      void fetch(`/api/voice-notes/${encodeURIComponent(id)}${qs}`, {
+        method: 'DELETE',
+      }).catch(() => {});
+    }
   };
 
   const activeCallSummary = activeCall ? getCallModeSummary(activeCall.mode) : null;
@@ -3340,36 +3556,83 @@ export function AfricaCallPanel({
                     <Volume2 className="w-4 h-4 text-[#111827]" aria-hidden="true" />
                     <span>Notes vocales rapides</span>
                   </h3>
-                  <span className="text-[11px] font-semibold text-[#B45309]">
-                    Max 60 s · IndexedDB locale
+                  <span className="text-[11px] font-semibold text-[#14532d]">
+                    Max 60 s · Synchronisé · Serveur AFRI CALL
                   </span>
                 </div>
 
-                <div className="space-y-1">
-                  <label htmlFor="vn-recipient" className="block text-xs font-semibold text-[#111827]">
-                    Destinataire
-                  </label>
-                  <select
-                    id="vn-recipient"
-                    disabled={unblockedContacts.length === 0}
-                    value={
-                      unblockedContacts.some((c) => c.id === voiceRecipientId)
-                        ? voiceRecipientId
-                        : unblockedContacts[0]?.id || ''
-                    }
-                    onChange={(e) => setVoiceRecipientId(e.target.value)}
-                    className="w-full px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs font-semibold text-[#111827] disabled:opacity-60"
-                  >
-                    {unblockedContacts.length === 0 ? (
-                      <option value="">Aucun destinataire disponible</option>
-                    ) : (
-                      unblockedContacts.map((c) => (
-                        <option key={c.id} value={c.id}>
-                          {c.name} ({c.isUserAdded ? 'Mon contact' : c.group || 'Pilote'})
-                        </option>
-                      ))
-                    )}
-                  </select>
+                <div className="space-y-2">
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <label htmlFor="vn-recipient-search" className="block text-xs font-semibold text-[#111827]">
+                        Rechercher un destinataire (nom ou ID)
+                      </label>
+                      {unblockedContacts.length > 0 && (
+                        <span className="text-[11px] font-semibold text-[#14532d]">
+                          {filteredVoiceRecipients.length} / {unblockedContacts.length}
+                        </span>
+                      )}
+                    </div>
+                    <div className="relative">
+                      <Search
+                        className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        aria-hidden="true"
+                      />
+                      <input
+                        id="vn-recipient-search"
+                        data-testid="vn-recipient-search"
+                        type="text"
+                        autoComplete="off"
+                        value={voiceRecipientSearch}
+                        disabled={unblockedContacts.length === 0}
+                        onChange={(e) => setVoiceRecipientSearch(e.target.value)}
+                        placeholder="Filtrer par nom ou AFRI-XXXXXX..."
+                        className="w-full pl-8 pr-16 py-2 min-h-[38px] bg-white border border-emerald-700/60 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs text-[#111827] placeholder:text-[#6B7280] disabled:opacity-60"
+                      />
+                      {voiceRecipientSearch && (
+                        <button
+                          type="button"
+                          onClick={() => setVoiceRecipientSearch('')}
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#14532d] hover:underline px-1 cursor-pointer"
+                        >
+                          Effacer
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-1">
+                    <label htmlFor="vn-recipient" className="block text-xs font-semibold text-[#111827]">
+                      Destinataire
+                    </label>
+                    <select
+                      id="vn-recipient"
+                      data-testid="vn-recipient-select"
+                      disabled={filteredVoiceRecipients.length === 0}
+                      value={
+                        filteredVoiceRecipients.some((c) => c.id === voiceRecipientId)
+                          ? voiceRecipientId
+                          : filteredVoiceRecipients[0]?.id || ''
+                      }
+                      onChange={(e) => setVoiceRecipientId(e.target.value)}
+                      className="w-full px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs font-semibold text-[#111827] disabled:opacity-60"
+                    >
+                      {unblockedContacts.length === 0 ? (
+                        <option value="">Aucun destinataire disponible</option>
+                      ) : filteredVoiceRecipients.length === 0 ? (
+                        <option value="">Aucun résultat pour « {voiceRecipientSearch} »</option>
+                      ) : (
+                        filteredVoiceRecipients.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                            {c.afriCallId ? ` · ${c.afriCallId}` : ''} (
+                            {c.isUserAdded ? 'Mon contact' : c.group || 'Pilote'})
+                          </option>
+                        ))
+                      )}
+                    </select>
+                  </div>
+
                   {unblockedContacts.length === 0 && (
                     <p
                       role="status"
@@ -3426,7 +3689,7 @@ export function AfricaCallPanel({
 
                 <button
                   type="button"
-                  onClick={handleSendVoiceNote}
+                  onClick={() => void handleSendVoiceNote()}
                   data-testid="send-voice-note-btn"
                   className="w-full px-4 py-2.5 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white border border-[#14532d] text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer"
                 >
@@ -3450,47 +3713,70 @@ export function AfricaCallPanel({
                       Notes vocales sauvegardées ({voiceNotes.length})
                     </p>
                     <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
-                      {voiceNotes.map((vn) => (
-                        <div
-                          key={vn.id}
-                          className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-2.5 space-y-1.5 text-xs"
-                        >
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="font-bold text-[#111827] truncate">
-                              À : {vn.recipientName}
-                            </span>
-                            <div className="flex items-center gap-2 shrink-0">
-                              <span className="text-[11px] font-mono-num text-[#4B5563]">
-                                {vn.durationLabel}
-                              </span>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteVoiceNote(vn.id)}
-                                aria-label={`Supprimer la note pour ${vn.recipientName}`}
-                                className="text-[#4B5563] hover:text-[#B91C1C] cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
+                      {voiceNotes.map((vn) => {
+                        const isReceived = vn.direction === 'received';
+                        const peerLabel = isReceived
+                          ? `De : ${vn.senderName || vn.senderId || 'Correspondant'}`
+                          : `À : ${vn.recipientName}`;
+                        return (
+                          <div
+                            key={vn.id}
+                            data-testid={`voice-note-card-${vn.id}`}
+                            className={`border rounded-xl p-2.5 space-y-1.5 text-xs ${
+                              isReceived
+                                ? 'bg-[#EBF7F0] border-[#0B5D3B]/40'
+                                : 'bg-[#F8FAFC] border-[#DCE6E0]'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span
+                                  className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
+                                    isReceived
+                                      ? 'bg-[#14532d] text-white'
+                                      : 'bg-white text-[#14532d] border border-[#0B5D3B]/30'
+                                  }`}
+                                >
+                                  {isReceived ? 'Reçue' : 'Envoyée'}
+                                </span>
+                                <span className="font-bold text-[#111827] truncate">
+                                  {peerLabel}
+                                </span>
+                              </div>
+                              <div className="flex items-center gap-2 shrink-0">
+                                <span className="text-[11px] font-mono-num text-[#4B5563]">
+                                  {vn.durationLabel}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteVoiceNote(vn.id)}
+                                  aria-label={`Supprimer la note ${peerLabel}`}
+                                  className="text-[#4B5563] hover:text-[#B91C1C] cursor-pointer"
+                                >
+                                  <Trash2 className="w-3.5 h-3.5" />
+                                </button>
+                              </div>
                             </div>
+                            {vn.caption && <p className="text-[#111827]">{vn.caption}</p>}
+                            {vn.audioDataUrl && (
+                              <audio controls src={vn.audioDataUrl} className="w-full h-8" />
+                            )}
+                            <p className="text-[10px] text-[#4B5563]">{vn.createdAtLabel}</p>
                           </div>
-                          {vn.caption && <p className="text-[#111827]">{vn.caption}</p>}
-                          {vn.audioDataUrl && (
-                            <audio controls src={vn.audioDataUrl} className="w-full h-8" />
-                          )}
-                          <p className="text-[10px] text-[#4B5563]">{vn.createdAtLabel}</p>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   </div>
                 )}
               </div>
 
               <AfriCallChatPanel
-                myPeerId={myPeerId}
+                myPeerId={myPeerId || displayedId}
                 myName={callerDisplayName}
                 onlinePeers={onlinePeers}
                 contacts={mergedContacts}
                 wsRef={wsRef}
+                isAdminAuthenticated={isAdminAuthenticated}
               />
             </div>
           </div>
@@ -3509,7 +3795,15 @@ export function AfricaCallPanel({
       )}
 
       {/* ONGLET 3 : Clavier Téléphone (+242) */}
-      {activeTab === 'keypad' && <AfriCallKeypadTab />}
+      {activeTab === 'keypad' && (
+        <AfriCallKeypadTab
+          contacts={mergedContacts}
+          myPeerId={myPeerId || displayedId}
+          onStartCallByPhone={(afriCallId, displayName, mode) =>
+            handleCallbackFromHistory(afriCallId, displayName, mode)
+          }
+        />
+      )}
     </div>
   );
 }

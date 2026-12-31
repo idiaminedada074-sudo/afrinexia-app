@@ -1843,6 +1843,23 @@ test('23. Rendu AFRI CALL 3 onglets : Contacts & Appel Direct, Historique et Cla
   assert.match(htmlTab1, /data-testid="dial-video-btn"/);
   assert.match(htmlTab1, /data-testid="open-add-contact-btn"/);
   assert.match(htmlTab1, /Notes vocales rapides/);
+  assert.match(htmlTab1, /Synchronisé · Serveur AFRI CALL/);
+  assert.doesNotMatch(htmlTab1, /IndexedDB locale/);
+  assert.match(htmlTab1, /data-testid="recipient-search"/);
+  assert.match(htmlTab1, /data-testid="vn-recipient-search"/);
+  assert.ok(htmlTab1.indexOf('data-testid="recipient-search"') < htmlTab1.indexOf('data-testid="recipient-select"'));
+  assert.ok(htmlTab1.indexOf('data-testid="vn-recipient-search"') < htmlTab1.indexOf('data-testid="vn-recipient-select"'));
+  assert.doesNotMatch(htmlTab1, /data-testid="clear-chat-btn"/); // Canal général masqué pour non-admin
+  const htmlTab1Admin = withMockLocalStorage({}, () =>
+    renderToStaticMarkup(
+      React.createElement(AfricaCallPanel, {
+        onReport: () => {},
+        initialTab: 'contacts',
+        isAdminAuthenticated: true,
+      })
+    )
+  );
+  assert.match(htmlTab1Admin, /data-testid="clear-chat-btn"/);
   assert.doesNotMatch(htmlTab1, /Messagerie opérationnelle/i);
   assert.doesNotMatch(htmlTab1, /Chiffrement de bout en bout/i);
 
@@ -1862,7 +1879,7 @@ test('23. Rendu AFRI CALL 3 onglets : Contacts & Appel Direct, Historique et Cla
   assert.match(htmlTab2, /Manqué/);
   assert.match(htmlTab2, /Rappeler/);
 
-  // Onglet 3 : Clavier Téléphone (+242) + bandeau Étape 3 AFRI PAY FCFA
+  // Onglet 3 : Clavier Téléphone (+242) pleine largeur + boutons Audio/Vidéo AFRI CALL actifs
   const htmlTab3 = withMockLocalStorage({}, () =>
     renderToStaticMarkup(
       React.createElement(AfricaCallPanel, {
@@ -1873,13 +1890,16 @@ test('23. Rendu AFRI CALL 3 onglets : Contacts & Appel Direct, Historique et Cla
   );
   assert.match(htmlTab3, /data-testid="afri-call-keypad-panel"/);
   assert.match(htmlTab3, /data-testid="keypad-country-select"/);
+  assert.match(htmlTab3, /data-testid="keypad-number-card"/);
+  assert.match(htmlTab3, /data-testid="keypad-number-display"/);
   assert.match(htmlTab3, /\+242/);
-  assert.match(
-    htmlTab3,
-    /Appels vers mobiles MTN\/Airtel et fixes internationaux — Activation prévue à l&#x27;Étape 3 avec AFRI PAY \(facturation en FCFA\)/
-  );
-  assert.match(htmlTab3, /data-testid="gsm-call-disabled-btn"[^>]*disabled/);
-  assert.match(htmlTab3, /Bientôt disponible/);
+  assert.doesNotMatch(htmlTab3, /data-testid="keypad-number-display"[^>]*truncate/);
+  assert.match(htmlTab3, /data-testid="keypad-audio-call-btn"/);
+  assert.match(htmlTab3, /Appel Audio AFRI CALL/);
+  assert.match(htmlTab3, /data-testid="keypad-video-call-btn"/);
+  assert.match(htmlTab3, /Appel Vidéo AFRI CALL/);
+  assert.doesNotMatch(htmlTab3, /gsm-call-disabled-btn/);
+  assert.doesNotMatch(htmlTab3, /Bientôt disponible/);
 });
 
 test('24. Correctifs ciblés AFRI CALL : zéro <form>, zéro window.confirm, statut WebSocket visible et message sans destinataire vocal', () => {
@@ -1888,6 +1908,12 @@ test('24. Correctifs ciblés AFRI CALL : zéro <form>, zéro window.confirm, sta
     'utf8'
   );
   assert.doesNotMatch(source, /window\.confirm/);
+  const chatSource = fs.readFileSync(
+    new URL('../src/components/modules/AfriCallChatPanel.tsx', import.meta.url),
+    'utf8'
+  );
+  assert.doesNotMatch(chatSource, /window\.confirm/);
+  assert.match(chatSource, /\/api\/messages\//);
 
   const htmlDefault = withMockLocalStorage({}, () =>
     renderToStaticMarkup(
