@@ -4,7 +4,18 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { MessageSquare, Send, Search, Users, ShieldCheck, Check, Trash2 } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Globe,
+  MessageSquare,
+  Search,
+  Send,
+  ShieldCheck,
+  Check,
+  Trash2,
+  Users,
+} from 'lucide-react';
 import type { OnlineCallPeer } from '../../utils/callWebrtc';
 import type { CallContact } from '../../data/seedData';
 import { isGenericVisitorName } from '../../utils/callHelpers';
@@ -44,56 +55,135 @@ export function AfriCallChatPanel({
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [confirmClearChat, setConfirmClearChat] = useState<boolean>(false);
   const [deletingMsgId, setDeletingMsgId] = useState<string | null>(null);
+  const [recipientMenuOpen, setRecipientMenuOpen] = useState<boolean>(false);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const pickerContainerRef = useRef<HTMLDivElement | null>(null);
   const activeWsRef = useRef<WebSocket | null>(null);
   const wsHandlerRef = useRef<((event: MessageEvent) => void) | null>(null);
 
-  // Liste combinée des destinataires possibles (Canal général + Contacts + Pairs en ligne), sans comptes incomplets "Visiteur AFRINEXIA"
-  const availableRecipients = useMemo(() => {
-    return [
-      {
-        id: 'general',
-        name: 'Canal général (Tous les utilisateurs)',
-        searchText: 'canal general tous utilisateurs',
-        type: 'channel',
-        online: true,
-      },
-      ...contacts
-        .filter((c) => !isGenericVisitorName(c.name))
-        .map((c) => {
-          const rid = c.afriCallId || c.id;
-          return {
-            id: rid,
-            name: `${c.name} (${rid})`,
-            searchText: `${c.name} ${rid}`.toLowerCase(),
-            type: 'contact',
-            online: onlinePeers.some((p) => p.peerId === c.afriCallId),
-          };
-        }),
-      ...onlinePeers
-        .filter(
-          (p) =>
-            p.peerId !== myPeerId &&
-            !isGenericVisitorName(p.displayName) &&
-            !contacts.some((c) => c.afriCallId === p.peerId)
-        )
-        .map((p) => ({
-          id: p.peerId,
-          name: `${p.displayName} [${p.peerId}] (${p.city})`,
-          searchText: `${p.displayName} ${p.peerId} ${p.city || ''}`.toLowerCase(),
-          type: 'peer',
-          online: true,
-        })),
-    ];
-  }, [contacts, onlinePeers, myPeerId]);
+  const normalizedMyPeerId = (myPeerId || '').trim().toUpperCase();
 
-  const filteredRecipients = useMemo(() => {
-    const q = recipientSearch.trim().toLowerCase();
-    if (!q) return availableRecipients;
-    return availableRecipients.filter(
-      (r) => r.searchText.includes(q) || r.id.toLowerCase().includes(q)
+  // Compteur dynamique des utilisateurs actuellement en ligne
+  const onlineUserCount = useMemo(() => {
+    const uniqueOnline = new Set(
+      onlinePeers
+        .map((p) => (p.peerId || '').trim().toUpperCase())
+        .filter(Boolean)
     );
-  }, [availableRecipients, recipientSearch]);
+    return uniqueOnline.size;
+  }, [onlinePeers]);
+
+  // Canal général épinglé en haut
+  const generalChannel = useMemo(
+    () => ({
+      id: 'general',
+      displayTitle: 'Canal général',
+      subLabel: 'Salon public',
+      searchText: 'canal general salon public tous utilisateurs',
+      type: 'channel' as const,
+      online: true,
+    }),
+    []
+  );
+
+  // Contacts directs : exclut le compte connecté, les profils génériques incomplets et les doublons ; en ligne en priorité
+  const directContacts = useMemo(() => {
+    const onlineSet = new Set(
+      onlinePeers.map((p) => (p.peerId || '').trim().toUpperCase()).filter(Boolean)
+    );
+    const seen = new Set<string>();
+    const list: Array<{
+      id: string;
+      displayTitle: string;
+      subLabel: string;
+      searchText: string;
+      type: 'contact' | 'peer';
+      online: boolean;
+    }> = [];
+
+    for (const c of contacts) {
+      if (isGenericVisitorName(c.name)) continue;
+      const rid = (c.afriCallId || c.id || '').trim();
+      const normId = rid.toUpperCase();
+      const normRawId = (c.id || '').trim().toUpperCase();
+      const normAfriId = (c.afriCallId || '').trim().toUpperCase();
+      if (
+        !rid ||
+        (normalizedMyPeerId &&
+          (normId === normalizedMyPeerId ||
+            normRawId === normalizedMyPeerId ||
+            normAfriId === normalizedMyPeerId)) ||
+        seen.has(normId)
+      ) {
+        continue;
+      }
+      seen.add(normId);
+      const isOnline = onlineSet.has(normId);
+      list.push({
+        id: rid,
+        displayTitle: c.name.trim(),
+        subLabel: rid,
+        searchText: `${c.name} ${rid} ${c.city || ''}`.toLowerCase(),
+        type: 'contact',
+        online: isOnline,
+      });
+    }
+
+    for (const p of onlinePeers) {
+      const pid = (p.peerId || '').trim();
+      const normId = pid.toUpperCase();
+      if (
+        !pid ||
+        normId === normalizedMyPeerId ||
+        isGenericVisitorName(p.displayName) ||
+        seen.has(normId)
+      ) {
+        continue;
+      }
+      seen.add(normId);
+      list.push({
+        id: pid,
+        displayTitle: p.displayName.trim(),
+        subLabel: p.city ? `${pid} · ${p.city}` : pid,
+        searchText: `${p.displayName} ${pid} ${p.city || ''}`.toLowerCase(),
+        type: 'peer',
+        online: true,
+      });
+    }
+
+    // Contacts en ligne en priorité, puis ordre alphabétique
+    list.sort((a, b) => {
+      if (a.online !== b.online) return a.online ? -1 : 1;
+      return a.displayTitle.localeCompare(b.displayTitle, 'fr', { sensitivity: 'base' });
+    });
+
+    return list;
+  }, [contacts, onlinePeers, normalizedMyPeerId]);
+
+  const availableRecipients = useMemo(
+    () => [generalChannel, ...directContacts],
+    [generalChannel, directContacts]
+  );
+
+  const normalizedQuery = recipientSearch.trim().toLowerCase();
+  const showGeneralChannel =
+    !normalizedQuery ||
+    generalChannel.searchText.includes(normalizedQuery) ||
+    generalChannel.id.includes(normalizedQuery);
+
+  const filteredDirectContacts = useMemo(() => {
+    if (!normalizedQuery) return directContacts;
+    return directContacts.filter(
+      (r) =>
+        r.searchText.includes(normalizedQuery) ||
+        r.id.toLowerCase().includes(normalizedQuery)
+    );
+  }, [directContacts, normalizedQuery]);
+
+  const filteredRecipients = useMemo(
+    () => (showGeneralChannel ? [generalChannel, ...filteredDirectContacts] : filteredDirectContacts),
+    [showGeneralChannel, generalChannel, filteredDirectContacts]
+  );
 
   const effectiveRecipientId =
     filteredRecipients.some((r) => r.id === recipientId)
@@ -107,9 +197,38 @@ export function AfriCallChatPanel({
     }
   }, [effectiveRecipientId, recipientId]);
 
+  // Fermer le menu déroulant lors d'un clic extérieur ou de la touche Échap
+  useEffect(() => {
+    if (!recipientMenuOpen) return;
+    const handleOutside = (event: MouseEvent) => {
+      if (
+        pickerContainerRef.current &&
+        !pickerContainerRef.current.contains(event.target as Node)
+      ) {
+        setRecipientMenuOpen(false);
+      }
+    };
+    const handleKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setRecipientMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleOutside);
+    document.addEventListener('keydown', handleKey);
+    return () => {
+      document.removeEventListener('mousedown', handleOutside);
+      document.removeEventListener('keydown', handleKey);
+    };
+  }, [recipientMenuOpen]);
+
+  const selectedRecipient =
+    availableRecipients.find((r) => r.id === (effectiveRecipientId || recipientId)) ||
+    generalChannel;
+
   const currentRecipientLabel =
-    availableRecipients.find((r) => r.id === (effectiveRecipientId || recipientId))?.name ||
-    recipientId;
+    selectedRecipient.id === 'general'
+      ? 'Canal général'
+      : `${selectedRecipient.displayTitle} (${selectedRecipient.id})`;
 
   const canClearCurrentChat =
     Boolean(effectiveRecipientId) &&
@@ -522,14 +641,17 @@ export function AfriCallChatPanel({
         </div>
       </div>
 
-      {/* Recherche rapide puis sélection du destinataire */}
-      <div className="space-y-2.5 bg-[#F8FAFC] p-3 rounded-xl border border-[#DCE6E0]">
+      {/* Recherche rapide puis sélecteur enrichi du destinataire */}
+      <div
+        ref={pickerContainerRef}
+        className="space-y-2.5 bg-[#F8FAFC] p-3 rounded-xl border border-[#DCE6E0]"
+      >
         <div>
           <div className="flex items-center justify-between gap-2 mb-1">
             <label htmlFor="recipient-search" className="block text-xs font-bold text-[#14532d]">
               Recherche rapide (nom ou ID AFRI-XXXXXX)
             </label>
-            <span className="text-[11px] font-semibold text-[#14532d]">
+            <span className="text-[11px] font-semibold text-[#14532d] shrink-0 whitespace-nowrap">
               {filteredRecipients.length} / {availableRecipients.length}
             </span>
           </div>
@@ -544,7 +666,11 @@ export function AfriCallChatPanel({
               type="text"
               autoComplete="off"
               value={recipientSearch}
-              onChange={(e) => setRecipientSearch(e.target.value)}
+              onFocus={() => setRecipientMenuOpen(true)}
+              onChange={(e) => {
+                setRecipientSearch(e.target.value);
+                setRecipientMenuOpen(true);
+              }}
               placeholder="Filtrer par nom ou AFRI-XXXXXX..."
               className="w-full pl-8 pr-16 py-2 min-h-[38px] text-xs bg-white border border-[#0B5D3B]/30 rounded-lg text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-amber-400"
             />
@@ -560,31 +686,212 @@ export function AfriCallChatPanel({
           </div>
         </div>
 
-        <div>
-          <label htmlFor="recipient-select" className="block text-xs font-bold text-[#14532d] mb-1">
+        <div className="space-y-1.5">
+          <label htmlFor="recipient-select" className="block text-xs font-bold text-[#14532d]">
             Destinataire ou Canal
           </label>
-          <select
+          <button
             id="recipient-select"
             data-testid="recipient-select"
-            disabled={filteredRecipients.length === 0}
-            value={effectiveRecipientId}
-            onChange={(e) => {
-              setRecipientId(e.target.value);
-              setConfirmClearChat(false);
-            }}
-            className="w-full px-3 py-2 min-h-[40px] text-xs font-semibold bg-white border border-[#0B5D3B]/30 rounded-lg text-[#111827] focus:outline-none focus:ring-2 focus:ring-amber-400 disabled:opacity-60"
+            type="button"
+            aria-expanded={recipientMenuOpen}
+            aria-haspopup="listbox"
+            onClick={() => setRecipientMenuOpen((prev) => !prev)}
+            className="w-full px-3 py-2 min-h-[46px] bg-white border border-[#0B5D3B]/30 hover:border-[#0B5D3B] rounded-xl flex items-center justify-between gap-2 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400 touch-manipulation transition-colors"
           >
-            {filteredRecipients.length === 0 ? (
-              <option value="">Aucun résultat pour « {recipientSearch} »</option>
-            ) : (
-              filteredRecipients.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name} {r.online ? '🟢' : '⚪'}
-                </option>
-              ))
-            )}
-          </select>
+            <div className="flex items-center gap-2 min-w-0 flex-1">
+              {selectedRecipient.id === 'general' ? (
+                <>
+                  <span className="w-7 h-7 rounded-lg bg-[#EBF7F0] border border-[#0B5D3B]/20 inline-flex items-center justify-center shrink-0">
+                    <Globe className="w-4 h-4 text-[#14532d]" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-xs font-bold text-[#111827] whitespace-nowrap">
+                        Canal général
+                      </span>
+                      <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-bold whitespace-nowrap">
+                        Salon public
+                      </span>
+                    </div>
+                    <p className="text-[11px] font-medium text-[#4B5563] leading-tight mt-0.5 inline-flex items-center gap-1 whitespace-nowrap">
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                          onlineUserCount > 0 ? 'bg-emerald-500' : 'bg-gray-300'
+                        }`}
+                        aria-hidden="true"
+                      />
+                      <span>• {onlineUserCount} en ligne</span>
+                    </p>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <span
+                    className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                      selectedRecipient.online ? 'bg-emerald-500' : 'bg-gray-300'
+                    }`}
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-xs font-bold text-[#111827] truncate">
+                      {selectedRecipient.displayTitle}
+                    </p>
+                    <p className="text-[10px] font-mono-num text-[#6B7280] truncate">
+                      {selectedRecipient.subLabel}
+                    </p>
+                  </div>
+                </>
+              )}
+            </div>
+            <span className="shrink-0 text-[#14532d]" aria-hidden="true">
+              {recipientMenuOpen ? (
+                <ChevronUp className="w-4 h-4" />
+              ) : (
+                <ChevronDown className="w-4 h-4" />
+              )}
+            </span>
+          </button>
+
+          {recipientMenuOpen && (
+            <div
+              role="listbox"
+              aria-label="Choisir un destinataire ou un salon"
+              data-testid="recipient-menu"
+              className="w-full max-h-72 overflow-y-auto bg-white border border-[#DCE6E0] rounded-xl shadow-sm divide-y divide-[#E5EDE8]"
+            >
+              {filteredRecipients.length === 0 ? (
+                <p className="px-3 py-4 text-center text-xs text-[#6B7280]">
+                  Aucun résultat pour « {recipientSearch} »
+                </p>
+              ) : (
+                <>
+                  {showGeneralChannel && (
+                    <div data-testid="recipient-section-public" className="p-2 space-y-1">
+                      <p className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
+                        Salons publics
+                      </p>
+                      <button
+                        type="button"
+                        role="option"
+                        data-testid="recipient-option-general"
+                        aria-selected={effectiveRecipientId === 'general'}
+                        onClick={() => {
+                          setRecipientId('general');
+                          setConfirmClearChat(false);
+                          setRecipientMenuOpen(false);
+                        }}
+                        className={`w-full px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-left cursor-pointer touch-manipulation transition-colors ${
+                          effectiveRecipientId === 'general'
+                            ? 'bg-[#EBF7F0] border border-[#0B5D3B]/30'
+                            : 'hover:bg-[#F8FAFC] border border-transparent'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          <span className="w-8 h-8 rounded-lg bg-[#EBF7F0] border border-[#0B5D3B]/20 inline-flex items-center justify-center shrink-0">
+                            <Globe className="w-4 h-4 text-[#14532d]" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs font-bold text-[#111827] whitespace-nowrap">
+                                Canal général
+                              </span>
+                              <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-bold whitespace-nowrap">
+                                Salon public
+                              </span>
+                            </div>
+                            <p className="text-[11px] font-medium text-[#4B5563] leading-tight mt-0.5 inline-flex items-center gap-1 whitespace-nowrap">
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                                  onlineUserCount > 0 ? 'bg-emerald-500' : 'bg-gray-300'
+                                }`}
+                                aria-hidden="true"
+                              />
+                              <span>• {onlineUserCount} en ligne</span>
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <span
+                            className={`w-4 h-4 rounded-full border-2 inline-flex items-center justify-center shrink-0 ${
+                              effectiveRecipientId === 'general'
+                                ? 'border-[#14532d]'
+                                : 'border-gray-300'
+                            }`}
+                            aria-hidden="true"
+                          >
+                            {effectiveRecipientId === 'general' && (
+                              <span className="w-2 h-2 rounded-full bg-[#14532d]" />
+                            )}
+                          </span>
+                        </div>
+                      </button>
+                    </div>
+                  )}
+
+                  {filteredDirectContacts.length > 0 && (
+                    <div data-testid="recipient-section-direct" className="p-2 space-y-1">
+                      <p className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
+                        Contacts directs
+                      </p>
+                      {filteredDirectContacts.map((r) => {
+                        const isSelected = effectiveRecipientId === r.id;
+                        return (
+                          <button
+                            key={r.id}
+                            type="button"
+                            role="option"
+                            data-testid={`recipient-option-${r.id}`}
+                            aria-selected={isSelected}
+                            onClick={() => {
+                              setRecipientId(r.id);
+                              setConfirmClearChat(false);
+                              setRecipientMenuOpen(false);
+                            }}
+                            className={`w-full px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-left cursor-pointer touch-manipulation transition-colors ${
+                              isSelected
+                                ? 'bg-[#EBF7F0] border border-[#0B5D3B]/30'
+                                : 'hover:bg-[#F8FAFC] border border-transparent'
+                            }`}
+                          >
+                            <div className="min-w-0 flex-1">
+                              <p className="text-xs font-semibold text-[#111827] truncate">
+                                {r.displayTitle}
+                              </p>
+                              <p className="text-[10px] font-mono-num text-[#6B7280] truncate">
+                                {r.subLabel}
+                              </p>
+                            </div>
+
+                            <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+                              <span
+                                className={`w-2.5 h-2.5 rounded-full shrink-0 ${
+                                  r.online ? 'bg-emerald-500' : 'bg-gray-300'
+                                }`}
+                                title={r.online ? 'En ligne' : 'Hors ligne'}
+                                aria-label={r.online ? 'En ligne' : 'Hors ligne'}
+                              />
+                              <span
+                                className={`w-4 h-4 rounded-full border-2 inline-flex items-center justify-center shrink-0 ${
+                                  isSelected ? 'border-[#14532d]' : 'border-gray-300'
+                                }`}
+                                aria-hidden="true"
+                              >
+                                {isSelected && (
+                                  <span className="w-2 h-2 rounded-full bg-[#14532d]" />
+                                )}
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
         </div>
       </div>
 

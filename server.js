@@ -13,11 +13,124 @@ var MAX_SIGNALING_FRAME_BYTES = 64 * 1024;
 var MAX_CONNECTED_PEERS = 200;
 var SIGNALING_RATE_WINDOW_MS = 1e4;
 var SIGNALING_RATE_MAX_MSGS = 120;
-var PEER_RECONNECT_GRACE_MS = 15e3;
+var PEER_RECONNECT_GRACE_MS = 3e4;
 var FREE_STUN_ICE_SERVERS = [
   { urls: "stun:stun.l.google.com:19302" },
   { urls: "stun:stun1.l.google.com:19302" }
 ];
+function parseIceUrls(raw) {
+  if (!raw || typeof raw !== "string") return [];
+  const seen = /* @__PURE__ */ new Set();
+  const valid = [];
+  for (const part of raw.split(/[\s,;]+/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    if (!/^(stuns?|turns?):/i.test(trimmed)) continue;
+    if (!seen.has(trimmed)) {
+      seen.add(trimmed);
+      valid.push(trimmed);
+    }
+  }
+  return valid;
+}
+function buildIceServersFromEnv(env = process.env, nowSeconds = Math.floor(Date.now() / 1e3)) {
+  const baseStun = FREE_STUN_ICE_SERVERS.map((s) => ({
+    urls: s.urls
+  }));
+  const turnUrls = parseIceUrls(env.TURN_URLS).filter(
+    (u) => /^turns?:/i.test(u)
+  );
+  const extraStunUrls = parseIceUrls(env.TURN_URLS).filter(
+    (u) => /^stuns?:/i.test(u)
+  );
+  const combinedStun = [...baseStun];
+  for (const stunUrl of extraStunUrls) {
+    if (!combinedStun.some((entry) => entry.urls === stunUrl)) {
+      combinedStun.push({ urls: stunUrl });
+    }
+  }
+  if (turnUrls.length === 0) {
+    return {
+      iceServers: combinedStun,
+      turnConfigured: false,
+      mode: "stun-only",
+      ttlSeconds: null
+    };
+  }
+  const sharedSecret = typeof env.TURN_SHARED_SECRET === "string" ? env.TURN_SHARED_SECRET.trim() : "";
+  if (sharedSecret.length >= 8) {
+    const rawTtl = Number.parseInt(String(env.TURN_CREDENTIAL_TTL_SECONDS || "3600"), 10);
+    const ttlSeconds = Number.isFinite(rawTtl) ? Math.max(300, Math.min(86400, rawTtl)) : 3600;
+    const expiry = Math.floor(nowSeconds) + ttlSeconds;
+    const nonce = crypto.randomBytes(6).toString("hex");
+    const username = `${expiry}:${nonce}`;
+    const credential = crypto.createHmac("sha1", sharedSecret).update(username).digest("base64");
+    return {
+      iceServers: [
+        ...combinedStun,
+        {
+          urls: turnUrls,
+          username,
+          credential
+        }
+      ],
+      turnConfigured: true,
+      mode: "turn-ephemeral",
+      ttlSeconds
+    };
+  }
+  const staticUsername = typeof env.TURN_USERNAME === "string" ? env.TURN_USERNAME.trim() : "";
+  const staticCredential = typeof env.TURN_CREDENTIAL === "string" ? env.TURN_CREDENTIAL.trim() : "";
+  if (staticUsername && staticCredential) {
+    return {
+      iceServers: [
+        ...combinedStun,
+        {
+          urls: turnUrls,
+          username: staticUsername,
+          credential: staticCredential
+        }
+      ],
+      turnConfigured: true,
+      mode: "turn-static",
+      ttlSeconds: null
+    };
+  }
+  return {
+    iceServers: combinedStun,
+    turnConfigured: false,
+    mode: "stun-only",
+    ttlSeconds: null
+  };
+}
+function summarizeIceStatus(env = process.env) {
+  const turnUrls = parseIceUrls(env.TURN_URLS).filter((u) => /^turns?:/i.test(u));
+  const sharedSecret = typeof env.TURN_SHARED_SECRET === "string" ? env.TURN_SHARED_SECRET.trim() : "";
+  const staticUsername = typeof env.TURN_USERNAME === "string" ? env.TURN_USERNAME.trim() : "";
+  const staticCredential = typeof env.TURN_CREDENTIAL === "string" ? env.TURN_CREDENTIAL.trim() : "";
+  if (turnUrls.length > 0 && sharedSecret.length >= 8) {
+    return {
+      turnConfigured: true,
+      stunOnly: false,
+      mode: "turn-ephemeral",
+      serverCount: FREE_STUN_ICE_SERVERS.length + turnUrls.length
+    };
+  }
+  if (turnUrls.length > 0 && staticUsername && staticCredential) {
+    return {
+      turnConfigured: true,
+      stunOnly: false,
+      mode: "turn-static",
+      serverCount: FREE_STUN_ICE_SERVERS.length + turnUrls.length
+    };
+  }
+  return {
+    turnConfigured: false,
+    stunOnly: true,
+    mode: "stun-only",
+    serverCount: FREE_STUN_ICE_SERVERS.length
+  };
+}
 var AFRI_ID_REGEX = /^AFRI-[A-Z0-9]{6}$/;
 function sanitizeAllowedPeerIds(raw) {
   const result = /* @__PURE__ */ new Set();
@@ -593,6 +706,8 @@ var CallSignalingHub = class {
           sessionToken: candidate.sessionToken,
           reclaimed: true,
           stunServers: FREE_STUN_ICE_SERVERS,
+          turnConfigured: summarizeIceStatus().turnConfigured,
+          reconnectGraceSeconds: Math.round(this.graceMs / 1e3),
           peers: this.getPublicPeers()
         });
         if (candidate.activeCallId) {
@@ -649,6 +764,8 @@ var CallSignalingHub = class {
       sessionToken: newToken,
       reclaimed: false,
       stunServers: FREE_STUN_ICE_SERVERS,
+      turnConfigured: summarizeIceStatus().turnConfigured,
+      reconnectGraceSeconds: Math.round(this.graceMs / 1e3),
       peers: this.getPublicPeers()
     });
     this.broadcastPeersList();
@@ -8718,14 +8835,31 @@ ${AFRICA_AI_ANTI_HALLUCINATION_RULE}`,
   const callSignalingHub = attachCallSignalingToHttpServer(httpServer, { path: "/ws/call" });
   const callProfileStore = new CallProfileStore({ filePath: null });
   await callProfileStore.init();
+  app.get("/api/call/ice-servers", (_req, res) => {
+    res.setHeader("Cache-Control", "no-store");
+    const config = buildIceServersFromEnv(process.env);
+    res.json({
+      ok: true,
+      iceServers: config.iceServers,
+      turnConfigured: config.turnConfigured,
+      stunOnly: !config.turnConfigured,
+      mode: config.mode,
+      ttlSeconds: config.ttlSeconds,
+      reconnectGraceSeconds: Math.round(PEER_RECONNECT_GRACE_MS / 1e3)
+    });
+  });
   app.get("/api/call/status", (_req, res) => {
+    const iceSummary = summarizeIceStatus(process.env);
     res.json({
       ok: true,
       module: "03 AFRI CALL",
       status: "EN TEST",
       wsPath: "/ws/call",
-      stunOnly: true,
-      turnConfigured: false,
+      stunOnly: iceSummary.stunOnly,
+      turnConfigured: iceSummary.turnConfigured,
+      iceMode: iceSummary.mode,
+      iceServerCount: iceSummary.serverCount,
+      reconnectGraceSeconds: Math.round(PEER_RECONNECT_GRACE_MS / 1e3),
       budgetFcfa: 0,
       postgresActive: callProfileStore.isPostgresActive(),
       ...callSignalingHub.getStats()

@@ -526,6 +526,18 @@ export const SEED_CULTURE: CultureItem[] = [
     content: 'Dès le XIVe siècle, les royaumes du Kongo, de Loango sur la côte atlantique et du royaume Tio autour du Pool Malebo ont structuré le commerce du cuivre, du raphia et la diplomatie d’Afrique centrale.',
     rightsNote: 'Notice historique vérifiée · Archives AFRI CULTURE',
   },
+  {
+    id: 'cul-8',
+    title: 'Origine et signification des prénoms : Nadifa & Anadif',
+    category: 'Patrimoine & Histoire',
+    origin: 'Sahara & Sahel · Tchad, Niger, Mali (influence arabe)',
+    localExpression: 'نَظِيفَة (naẓīfa) · النَّظِيف / Annadif (an-naẓīf)',
+    content:
+      '• Nadifa (Féminin) : d’origine arabe, issu de la racine trilatérale « ن-ظ-ف » (n-ẓ-f, souvent transcrite N-D-F ou nadhifa en français selon les prononciations régionales), ce prénom signifie « propre », « pure », « nette » ou « soignée ». Il valorise la clarté d’esprit, l’hygiène morale et la vertu. ' +
+      '• Anadif / Annadif (Masculin / Mixte) : fréquemment rencontré dans les espaces sahariens et sahéliens (notamment au Tchad, au Niger ou au Mali), souvent avec l’article défini arabe (an-naẓīf, « le pur »), il partage la même racine liée à la propreté, à la limpidité et à la droiture. Note de vérification : son usage comme toponyme (nom de lieu ou de puits) reste à confirmer par une source géographique officielle. ' +
+      '• Ancrage culturel et usage contemporain : dans les sociétés sahariennes, sahéliennes et d’inspiration arabo-musulmane, Nadifa et Anadif traduisent un attachement aux valeurs de pureté, d’ordre, d’intégrité morale, de simplicité et d’honneur familial.',
+    rightsNote: 'Rubrique : Culture, patrimoine et langues africaines · AFRI CULTURE',
+  },
 ];
 
 export const SEED_NEWS: NewsArticle[] = [

@@ -8,12 +8,172 @@ export const MAX_SIGNALING_FRAME_BYTES = 64 * 1024; // 64 Ko max par trame SDP/I
 export const MAX_CONNECTED_PEERS = 200;
 export const SIGNALING_RATE_WINDOW_MS = 10_000;
 export const SIGNALING_RATE_MAX_MSGS = 120; // Suffisant pour rafale ICE WebRTC
-export const PEER_RECONNECT_GRACE_MS = 15_000;
+export const PEER_RECONNECT_GRACE_MS = 30_000;
 
 export const FREE_STUN_ICE_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun1.l.google.com:19302' },
 ] as const;
+
+export interface ServerIceServerEntry {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
+}
+
+export type IceRelayMode = 'stun-only' | 'turn-static' | 'turn-ephemeral';
+
+export interface IceConfigResult {
+  iceServers: ServerIceServerEntry[];
+  turnConfigured: boolean;
+  mode: IceRelayMode;
+  ttlSeconds: number | null;
+}
+
+function parseIceUrls(raw?: string): string[] {
+  if (!raw || typeof raw !== 'string') return [];
+  const seen = new Set<string>();
+  const valid: string[] = [];
+  for (const part of raw.split(/[\s,;]+/)) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    if (!/^(stuns?|turns?):/i.test(trimmed)) continue;
+    if (!seen.has(trimmed)) {
+      seen.add(trimmed);
+      valid.push(trimmed);
+    }
+  }
+  return valid;
+}
+
+/**
+ * Construit la configuration ICE côté serveur à partir des variables d'environnement.
+ * - Par défaut (budget 0 FCFA) : STUN gratuit uniquement.
+ * - TURN éphémère (TURN REST API HMAC-SHA1, ex: coturn use-auth-secret) si TURN_SHARED_SECRET est défini.
+ * - TURN statique si TURN_USERNAME et TURN_CREDENTIAL sont définis.
+ * Aucun secret n'est jamais journalisé ni exposé dans /api/call/status.
+ */
+export function buildIceServersFromEnv(
+  env: Record<string, string | undefined> = process.env,
+  nowSeconds: number = Math.floor(Date.now() / 1000)
+): IceConfigResult {
+  const baseStun: ServerIceServerEntry[] = FREE_STUN_ICE_SERVERS.map((s) => ({
+    urls: s.urls,
+  }));
+
+  const turnUrls = parseIceUrls(env.TURN_URLS).filter((u) =>
+    /^turns?:/i.test(u)
+  );
+  const extraStunUrls = parseIceUrls(env.TURN_URLS).filter((u) =>
+    /^stuns?:/i.test(u)
+  );
+  const combinedStun: ServerIceServerEntry[] = [...baseStun];
+  for (const stunUrl of extraStunUrls) {
+    if (!combinedStun.some((entry) => entry.urls === stunUrl)) {
+      combinedStun.push({ urls: stunUrl });
+    }
+  }
+
+  if (turnUrls.length === 0) {
+    return {
+      iceServers: combinedStun,
+      turnConfigured: false,
+      mode: 'stun-only',
+      ttlSeconds: null,
+    };
+  }
+
+  const sharedSecret = typeof env.TURN_SHARED_SECRET === 'string'
+    ? env.TURN_SHARED_SECRET.trim()
+    : '';
+  if (sharedSecret.length >= 8) {
+    const rawTtl = Number.parseInt(String(env.TURN_CREDENTIAL_TTL_SECONDS || '3600'), 10);
+    const ttlSeconds = Number.isFinite(rawTtl)
+      ? Math.max(300, Math.min(86_400, rawTtl))
+      : 3600;
+    const expiry = Math.floor(nowSeconds) + ttlSeconds;
+    const nonce = crypto.randomBytes(6).toString('hex');
+    const username = `${expiry}:${nonce}`;
+    const credential = crypto
+      .createHmac('sha1', sharedSecret)
+      .update(username)
+      .digest('base64');
+
+    return {
+      iceServers: [
+        ...combinedStun,
+        {
+          urls: turnUrls,
+          username,
+          credential,
+        },
+      ],
+      turnConfigured: true,
+      mode: 'turn-ephemeral',
+      ttlSeconds,
+    };
+  }
+
+  const staticUsername = typeof env.TURN_USERNAME === 'string' ? env.TURN_USERNAME.trim() : '';
+  const staticCredential = typeof env.TURN_CREDENTIAL === 'string' ? env.TURN_CREDENTIAL.trim() : '';
+  if (staticUsername && staticCredential) {
+    return {
+      iceServers: [
+        ...combinedStun,
+        {
+          urls: turnUrls,
+          username: staticUsername,
+          credential: staticCredential,
+        },
+      ],
+      turnConfigured: true,
+      mode: 'turn-static',
+      ttlSeconds: null,
+    };
+  }
+
+  // URLs TURN fournies mais sans identifiants valides -> repli honnête sur STUN seul
+  return {
+    iceServers: combinedStun,
+    turnConfigured: false,
+    mode: 'stun-only',
+    ttlSeconds: null,
+  };
+}
+
+export function summarizeIceStatus(
+  env: Record<string, string | undefined> = process.env
+): { turnConfigured: boolean; stunOnly: boolean; mode: IceRelayMode; serverCount: number } {
+  const turnUrls = parseIceUrls(env.TURN_URLS).filter((u) => /^turns?:/i.test(u));
+  const sharedSecret = typeof env.TURN_SHARED_SECRET === 'string'
+    ? env.TURN_SHARED_SECRET.trim()
+    : '';
+  const staticUsername = typeof env.TURN_USERNAME === 'string' ? env.TURN_USERNAME.trim() : '';
+  const staticCredential = typeof env.TURN_CREDENTIAL === 'string' ? env.TURN_CREDENTIAL.trim() : '';
+
+  if (turnUrls.length > 0 && sharedSecret.length >= 8) {
+    return {
+      turnConfigured: true,
+      stunOnly: false,
+      mode: 'turn-ephemeral',
+      serverCount: FREE_STUN_ICE_SERVERS.length + turnUrls.length,
+    };
+  }
+  if (turnUrls.length > 0 && staticUsername && staticCredential) {
+    return {
+      turnConfigured: true,
+      stunOnly: false,
+      mode: 'turn-static',
+      serverCount: FREE_STUN_ICE_SERVERS.length + turnUrls.length,
+    };
+  }
+  return {
+    turnConfigured: false,
+    stunOnly: true,
+    mode: 'stun-only',
+    serverCount: FREE_STUN_ICE_SERVERS.length,
+  };
+}
 
 export interface DecodedWsFrame {
   fin: boolean;
@@ -779,6 +939,8 @@ export class CallSignalingHub {
           sessionToken: candidate.sessionToken,
           reclaimed: true,
           stunServers: FREE_STUN_ICE_SERVERS,
+          turnConfigured: summarizeIceStatus().turnConfigured,
+          reconnectGraceSeconds: Math.round(this.graceMs / 1000),
           peers: this.getPublicPeers(),
         });
 
@@ -848,6 +1010,8 @@ export class CallSignalingHub {
       sessionToken: newToken,
       reclaimed: false,
       stunServers: FREE_STUN_ICE_SERVERS,
+      turnConfigured: summarizeIceStatus().turnConfigured,
+      reconnectGraceSeconds: Math.round(this.graceMs / 1000),
       peers: this.getPublicPeers(),
     });
 

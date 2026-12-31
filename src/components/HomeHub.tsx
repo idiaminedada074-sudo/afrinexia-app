@@ -531,6 +531,35 @@ export function HomeHub({
         )}
       </section>
 
+      <section
+        aria-labelledby="about-afrinexia-heading"
+        data-testid="about-afrinexia-card"
+        className="bg-white border border-[#DCE6E0] rounded-2xl p-4 sm:p-5 shadow-sm space-y-2.5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5EDE8] pb-2.5">
+          <h2
+            id="about-afrinexia-heading"
+            className="font-display text-sm sm:text-base font-extrabold text-[#14532d]"
+          >
+            À propos d’AFRINEXIA
+          </h2>
+          <span className="px-2.5 py-0.5 rounded-full bg-[#EBF7F0] border border-[#0B5D3B]/30 text-[#14532d] text-[11px] font-bold">
+            Technologie et services numériques
+          </span>
+        </div>
+        <div className="space-y-2 text-xs text-[#374151] leading-relaxed">
+          <p>
+            <strong>AFRINEXIA</strong> a pour objectif de faciliter l’accès à l’intelligence, aux connaissances et aux services numériques en Afrique et dans le monde, conformément à sa signature officielle : <em>L’intelligence qui relie l’Afrique et le monde — Ensemble vers la réussite</em>. Elle structure cet accompagnement à travers ses douze modules thématiques.
+          </p>
+          <p>
+            Son fondateur et propriétaire est <strong>Ndolom Amine (Amine DaDa)</strong>.
+          </p>
+          <p>
+            Basée à <strong>Brazzaville, en République du Congo</strong>, la plateforme ambitionne de dynamiser le développement technologique et socio-économique du continent en connectant les talents, les entreprises et les citoyens. À travers un écosystème complet allant de l’intelligence artificielle à l’éducation et au commerce, AFRINEXIA ambitionne de devenir un pont numérique de référence pour l’avenir de l’Afrique et ses partenaires mondiaux.
+          </p>
+        </div>
+      </section>
+
       <UpcomingFeatureModal
         open={Boolean(upcomingModal)}
         step={upcomingModal?.step ?? 3}

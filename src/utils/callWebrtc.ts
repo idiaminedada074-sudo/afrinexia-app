@@ -1,11 +1,19 @@
 /**
  * Helpers purs et configuration WebRTC P2P pour le module 03. AFRI CALL.
- * Contrainte stricte : budget 0 FCFA — STUN gratuit uniquement (aucun serveur TURN payant).
+ * Par défaut (budget 0 FCFA) : STUN gratuit uniquement.
+ * Si un serveur TURN est configuré côté serveur (TURN_URLS + identifiants),
+ * il est injecté dynamiquement via /api/call/ice-servers pour traverser les NAT mobiles (3G/4G/CGNAT).
  * Optimisation Brazzaville : priorité Opus mono basse bande passante & mesure qualité temps réel.
  */
 
 export interface StunServerEntry {
   urls: string;
+}
+
+export interface IceServerEntry {
+  urls: string | string[];
+  username?: string;
+  credential?: string;
 }
 
 export const AFRI_CALL_STUN_SERVERS: readonly StunServerEntry[] = [
@@ -63,17 +71,95 @@ export interface RtcNetworkQualitySnapshot {
   packetLossPct: number | null;
 }
 
+export function hasTurnServerConfigured(
+  iceServers?: readonly IceServerEntry[]
+): boolean {
+  if (!iceServers || iceServers.length === 0) return false;
+  return iceServers.some((server) => {
+    const urls = Array.isArray(server.urls) ? server.urls : [server.urls];
+    return urls.some((u) => {
+      const normalized = String(u || '').trim().toLowerCase();
+      return normalized.startsWith('turn:') || normalized.startsWith('turns:');
+    });
+  });
+}
+
 export function buildRtcConfiguration(
-  customStunServers?: readonly StunServerEntry[]
+  customIceServers?: readonly IceServerEntry[]
 ): RTCConfiguration {
-  const servers =
-    customStunServers && customStunServers.length > 0
-      ? customStunServers
-      : AFRI_CALL_STUN_SERVERS;
+  const validCustom = (customIceServers || [])
+    .map((s): RTCIceServer | null => {
+      const rawUrls = Array.isArray(s.urls) ? s.urls : [s.urls];
+      const urls = rawUrls
+        .map((u) => String(u || '').trim())
+        .filter((u) => /^(stuns?|turns?):/i.test(u));
+      if (urls.length === 0) return null;
+      const entry: RTCIceServer = {
+        urls: urls.length === 1 ? urls[0] : urls,
+      };
+      if (typeof s.username === 'string' && s.username.trim()) {
+        entry.username = s.username.trim();
+      }
+      if (typeof s.credential === 'string' && s.credential.trim()) {
+        entry.credential = s.credential.trim();
+      }
+      return entry;
+    })
+    .filter((entry): entry is RTCIceServer => entry !== null);
+
+  const iceServers: RTCIceServer[] =
+    validCustom.length > 0
+      ? validCustom
+      : AFRI_CALL_STUN_SERVERS.map((s) => ({ urls: s.urls }));
+
   return {
-    iceServers: servers.map((s) => ({ urls: s.urls })),
+    iceServers,
     iceCandidatePoolSize: 4,
   };
+}
+
+export function shouldInitiateIceRestart(input: {
+  hasActivePc: boolean;
+  callPhase?: WebRtcCallPhase;
+  wasConnected?: boolean;
+  signalingState?: string;
+  connectionState?: string;
+  iceConnectionState?: string;
+  nowMs: number;
+  lastRestartAtMs: number;
+  minCooldownMs?: number;
+  force?: boolean;
+}): boolean {
+  if (!input.hasActivePc) return false;
+  const phaseEligible =
+    Boolean(input.wasConnected) ||
+    input.callPhase === 'connected' ||
+    input.callPhase === 'reconnecting';
+  if (!phaseEligible) return false;
+  if (input.signalingState && input.signalingState !== 'stable') return false;
+
+  const cooldown = input.force ? 1000 : input.minCooldownMs ?? 3000;
+  if (input.nowMs - input.lastRestartAtMs < cooldown) return false;
+
+  if (input.force) return true;
+  if (
+    input.connectionState === 'disconnected' ||
+    input.connectionState === 'failed' ||
+    input.iceConnectionState === 'disconnected' ||
+    input.iceConnectionState === 'failed'
+  ) {
+    return true;
+  }
+  return input.callPhase === 'reconnecting';
+}
+
+export function resolvePeerReconnectedPhase(
+  connectionState?: string,
+  iceConnectionState?: string
+): 'connected' | 'reconnecting' {
+  return isRtcPeerConnected(connectionState, iceConnectionState)
+    ? 'connected'
+    : 'reconnecting';
 }
 
 export function buildCallWebSocketUrl(locationLike?: {
@@ -265,7 +351,10 @@ export function isRtcPeerConnected(
   return false;
 }
 
-export function mapRtcFailureNotice(codeOrReason?: string): string {
+export function mapRtcFailureNotice(
+  codeOrReason?: string,
+  options?: { turnConfigured?: boolean; graceSeconds?: number }
+): string {
   const code = (codeOrReason || '').toUpperCase();
   if (code.includes('CONTACTS_ONLY')) {
     return 'Ce correspondant n’autorise que les appels provenant de ses contacts enregistrés.';
@@ -286,7 +375,11 @@ export function mapRtcFailureNotice(codeOrReason?: string): string {
     return 'Microphone ou caméra non autorisé ou absent sur cet appareil.';
   }
   if (code.includes('NETWORK_LOST')) {
-    return 'Connexion réseau interrompue pendant plus de 15 s.';
+    const secs = options?.graceSeconds ?? 30;
+    return `Connexion réseau interrompue pendant plus de ${secs} s.`;
+  }
+  if (options?.turnConfigured) {
+    return 'Échec de connexion P2P malgré le relais TURN configuré. Vérifiez la qualité du réseau mobile ou la validité des identifiants TURN.';
   }
   return 'Échec de connexion P2P (STUN seul sans serveur TURN). Certains réseaux mobiles 3G/4G bloquent les appels directs : réessayez ou envoyez une note vocale.';
 }

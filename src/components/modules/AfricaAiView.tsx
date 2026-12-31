@@ -739,17 +739,17 @@ export function AfricaAiView({
             data-testid="single-block-report-toggle"
             aria-pressed={singleBlockReport}
             onClick={() => setSingleBlockReport((prev) => !prev)}
-            className={`w-full min-h-[42px] px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer box-border ${
+            className={`w-full min-h-[42px] px-2.5 sm:px-3 py-2 rounded-xl border text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer box-border ${
               singleBlockReport
                 ? 'bg-[#14532d] text-white border-[#14532d] ring-2 ring-emerald-500/30'
                 : 'bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#111827] border-[#DCE6E0]'
             }`}
           >
-            <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="truncate">
+            <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
+            <span className="whitespace-nowrap">
               {singleBlockReport
-                ? 'Rapport 1 bloc actif'
-                : 'Rapport en 1 bloc (Android)'}
+                ? 'Rapport complet activé'
+                : 'Rapport complet (1 bloc)'}
             </span>
           </button>
         </div>
@@ -772,17 +772,17 @@ export function AfricaAiView({
                 }
               }
             }}
-            className={`w-full min-h-[42px] px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer box-border ${
+            className={`w-full min-h-[42px] px-2.5 sm:px-3 py-2 rounded-xl border text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer box-border ${
               isPrivateSession
                 ? 'bg-[#1b4332] text-amber-300 border-amber-400/60 ring-2 ring-amber-400/30'
                 : 'bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#111827] border-[#DCE6E0]'
             }`}
           >
-            <ShieldCheck className="w-4 h-4 shrink-0 text-amber-400" aria-hidden="true" />
-            <span className="truncate">
+            <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-amber-400" aria-hidden="true" />
+            <span className="whitespace-nowrap">
               {isPrivateSession
-                ? '🔒 Session privée active : Zéro sauvegarde'
-                : 'Activer la Session privée'}
+                ? 'Session privée active'
+                : 'Session privée'}
             </span>
           </button>
         </div>

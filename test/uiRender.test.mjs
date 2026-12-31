@@ -1847,6 +1847,10 @@ test('23. Rendu AFRI CALL 3 onglets : Contacts & Appel Direct, Historique et Cla
   assert.doesNotMatch(htmlTab1, /IndexedDB locale/);
   assert.match(htmlTab1, /data-testid="recipient-search"/);
   assert.match(htmlTab1, /data-testid="vn-recipient-search"/);
+  assert.match(htmlTab1, /Canal général/);
+  assert.match(htmlTab1, /Salon public/);
+  assert.match(htmlTab1, /• \d+ en ligne/);
+  assert.doesNotMatch(htmlTab1, /Canal général \(Tous les utilisateurs\)/);
   assert.ok(htmlTab1.indexOf('data-testid="recipient-search"') < htmlTab1.indexOf('data-testid="recipient-select"'));
   assert.ok(htmlTab1.indexOf('data-testid="vn-recipient-search"') < htmlTab1.indexOf('data-testid="vn-recipient-select"'));
   assert.doesNotMatch(htmlTab1, /data-testid="clear-chat-btn"/); // Canal général masqué pour non-admin

@@ -10,18 +10,24 @@ import {
   buildMediaConstraints,
   buildRtcConfiguration,
   evaluateRtcNetworkQuality,
+  hasTurnServerConfigured,
   isRtcPeerConnected,
   mapRtcFailureNotice,
   normalizeAfriCallIdInput,
   preferOpusMonoSdp,
+  resolvePeerReconnectedPhase,
+  shouldInitiateIceRestart,
 } from '../src/utils/callWebrtc.ts';
 import {
   CallSignalingHub,
+  PEER_RECONNECT_GRACE_MS,
   attachCallSignalingToHttpServer,
+  buildIceServersFromEnv,
   computeWebSocketAcceptKey,
   createFrameDecoderState,
   decodeWebSocketFrames,
   encodeWebSocketFrame,
+  summarizeIceStatus,
 } from '../src/utils/callSignaling.ts';
 import { createCallHistoryRecord } from '../src/utils/callHelpers.ts';
 import { AfricaCallPanel } from '../src/components/modules/AfricaCallView.tsx';
@@ -507,3 +513,146 @@ test('10. Diffusion temps réel chat:delete et chat:clear', () => {
   hub.dispose();
 });
 
+test('11. Reprise Wi-Fi <-> 3G/4G : ICE restart bidirectionnel, vérification réelle de reconnexion et grâce 30 s', () => {
+  assert.equal(PEER_RECONNECT_GRACE_MS, 30_000);
+  assert.match(mapRtcFailureNotice('NETWORK_LOST'), /30 s/);
+  assert.match(
+    mapRtcFailureNotice('ICE_FAILED', { turnConfigured: true }),
+    /relais TURN configuré/i
+  );
+
+  // Déclenchement autorisé après déconnexion (appelant OU appelé), bloqué pendant cooldown ou négociation en cours
+  assert.equal(
+    shouldInitiateIceRestart({
+      hasActivePc: true,
+      callPhase: 'reconnecting',
+      wasConnected: true,
+      signalingState: 'stable',
+      connectionState: 'disconnected',
+      iceConnectionState: 'disconnected',
+      nowMs: 10_000,
+      lastRestartAtMs: 0,
+    }),
+    true
+  );
+  assert.equal(
+    shouldInitiateIceRestart({
+      hasActivePc: true,
+      callPhase: 'reconnecting',
+      wasConnected: true,
+      signalingState: 'stable',
+      connectionState: 'disconnected',
+      iceConnectionState: 'disconnected',
+      nowMs: 11_500,
+      lastRestartAtMs: 10_000,
+    }),
+    false
+  );
+  assert.equal(
+    shouldInitiateIceRestart({
+      hasActivePc: true,
+      callPhase: 'reconnecting',
+      wasConnected: true,
+      signalingState: 'have-local-offer',
+      connectionState: 'disconnected',
+      iceConnectionState: 'disconnected',
+      nowMs: 20_000,
+      lastRestartAtMs: 0,
+      force: true,
+    }),
+    false
+  );
+  assert.equal(
+    shouldInitiateIceRestart({
+      hasActivePc: true,
+      callPhase: 'connected',
+      wasConnected: true,
+      signalingState: 'stable',
+      connectionState: 'connected',
+      iceConnectionState: 'connected',
+      nowMs: 20_000,
+      lastRestartAtMs: 10_000,
+      force: true,
+    }),
+    true
+  );
+
+  // Ne jamais afficher 'connected' sur call:peer-reconnected tant que ICE n'est pas réellement connecté
+  assert.equal(resolvePeerReconnectedPhase('disconnected', 'checking'), 'reconnecting');
+  assert.equal(resolvePeerReconnectedPhase('connected', 'connected'), 'connected');
+  assert.equal(resolvePeerReconnectedPhase('connecting', 'completed'), 'connected');
+});
+
+test('12. Configuration TURN optionnelle serveur (STUN seul, TURN statique, TURN éphémère HMAC-SHA1)', () => {
+  // Défaut sans variables TURN -> STUN gratuit uniquement
+  const stunOnly = buildIceServersFromEnv({});
+  assert.equal(stunOnly.turnConfigured, false);
+  assert.equal(stunOnly.mode, 'stun-only');
+  assert.equal(hasTurnServerConfigured(stunOnly.iceServers), false);
+
+  // URL TURN sans identifiants -> repli honnête sur STUN seul
+  const incomplete = buildIceServersFromEnv({
+    TURN_URLS: 'turn:relay.example.org:3478?transport=udp',
+  });
+  assert.equal(incomplete.turnConfigured, false);
+  assert.equal(incomplete.mode, 'stun-only');
+
+  // TURN statique (ex. Metered Open Relay) + filtrage d'URL invalide
+  const staticTurn = buildIceServersFromEnv({
+    TURN_URLS: 'turn:relay.example.org:3478?transport=udp, http://invalid.example.org, turns:relay.example.org:5349?transport=tcp',
+    TURN_USERNAME: 'demo-user',
+    TURN_CREDENTIAL: 'demo-pass',
+  });
+  assert.equal(staticTurn.turnConfigured, true);
+  assert.equal(staticTurn.mode, 'turn-static');
+  assert.equal(hasTurnServerConfigured(staticTurn.iceServers), true);
+  const builtStatic = buildRtcConfiguration(staticTurn.iceServers);
+  const turnEntry = builtStatic.iceServers.find((s) => Array.isArray(s.urls));
+  assert.ok(turnEntry);
+  assert.deepEqual(turnEntry.urls, [
+    'turn:relay.example.org:3478?transport=udp',
+    'turns:relay.example.org:5349?transport=tcp',
+  ]);
+  assert.equal(turnEntry.username, 'demo-user');
+  assert.equal(turnEntry.credential, 'demo-pass');
+
+  // TURN éphémère HMAC-SHA1 (coturn static-auth-secret)
+  const ephTurn = buildIceServersFromEnv(
+    {
+      TURN_URLS: 'turn:coturn.example.org:3478?transport=udp',
+      TURN_SHARED_SECRET: 'super-secret-turn-key',
+      TURN_CREDENTIAL_TTL_SECONDS: '7200',
+    },
+    1_700_000_000
+  );
+  assert.equal(ephTurn.turnConfigured, true);
+  assert.equal(ephTurn.mode, 'turn-ephemeral');
+  assert.equal(ephTurn.ttlSeconds, 7200);
+  const ephEntry = ephTurn.iceServers.find((s) => s.username && s.credential);
+  assert.ok(ephEntry);
+  assert.ok(ephEntry.username.startsWith('1700007200:'));
+  const expectedHmac = crypto
+    .createHmac('sha1', 'super-secret-turn-key')
+    .update(ephEntry.username)
+    .digest('base64');
+  assert.equal(ephEntry.credential, expectedHmac);
+
+  // summarizeIceStatus ne divulgue jamais le secret
+  const summary = summarizeIceStatus({
+    TURN_URLS: 'turn:coturn.example.org:3478?transport=udp',
+    TURN_SHARED_SECRET: 'super-secret-turn-key',
+  });
+  assert.equal(summary.turnConfigured, true);
+  assert.equal(summary.stunOnly, false);
+  assert.equal(summary.mode, 'turn-ephemeral');
+  assert.equal(JSON.stringify(summary).includes('super-secret-turn-key'), false);
+
+  // Le message registered expose turnConfigured et reconnectGraceSeconds
+  const hub = new CallSignalingHub({ heartbeatIntervalMs: 0 });
+  const peer = createMemoryTransport();
+  hub.handleRawMessage(peer.transport, JSON.stringify({ type: 'register', displayName: 'Test' }));
+  const reg = peer.sent.find((m) => m.type === 'registered');
+  assert.equal(typeof reg.turnConfigured, 'boolean');
+  assert.equal(reg.reconnectGraceSeconds, 30);
+  hub.dispose();
+});

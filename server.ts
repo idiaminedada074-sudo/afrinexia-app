@@ -4,7 +4,12 @@ import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { attachCallSignalingToHttpServer } from './src/utils/callSignaling';
+import {
+  PEER_RECONNECT_GRACE_MS,
+  attachCallSignalingToHttpServer,
+  buildIceServersFromEnv,
+  summarizeIceStatus,
+} from './src/utils/callSignaling';
 import { CallProfileStore } from './src/utils/callProfileStore';
 import { resolveEffectiveDisplayName } from './src/utils/sessionPrefs';
 import {
@@ -1476,14 +1481,32 @@ Règles :
   const callProfileStore = new CallProfileStore({ filePath: null });
   await callProfileStore.init();
 
+  app.get('/api/call/ice-servers', (_req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
+    const config = buildIceServersFromEnv(process.env);
+    res.json({
+      ok: true,
+      iceServers: config.iceServers,
+      turnConfigured: config.turnConfigured,
+      stunOnly: !config.turnConfigured,
+      mode: config.mode,
+      ttlSeconds: config.ttlSeconds,
+      reconnectGraceSeconds: Math.round(PEER_RECONNECT_GRACE_MS / 1000),
+    });
+  });
+
   app.get('/api/call/status', (_req, res) => {
+    const iceSummary = summarizeIceStatus(process.env);
     res.json({
       ok: true,
       module: '03 AFRI CALL',
       status: 'EN TEST',
       wsPath: '/ws/call',
-      stunOnly: true,
-      turnConfigured: false,
+      stunOnly: iceSummary.stunOnly,
+      turnConfigured: iceSummary.turnConfigured,
+      iceMode: iceSummary.mode,
+      iceServerCount: iceSummary.serverCount,
+      reconnectGraceSeconds: Math.round(PEER_RECONNECT_GRACE_MS / 1000),
       budgetFcfa: 0,
       postgresActive: callProfileStore.isPostgresActive(),
       ...callSignalingHub.getStats(),

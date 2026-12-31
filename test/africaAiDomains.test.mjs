@@ -146,7 +146,11 @@ test('6. Rendu UI Module 01 AFRI IA : profils étendus, bouton Rapport 1 bloc et
 
   assert.match(htmlPme, /trésorerie et de stock en FCFA pour une PME/);
   assert.match(htmlPme, /data-testid="single-block-report-toggle"/);
-  assert.match(htmlPme, /Rapport en 1 bloc \(Android\)/);
+  assert.match(htmlPme, /Rapport complet \(1 bloc\)/);
+  assert.match(htmlPme, /data-testid="private-session-toggle"/);
+  assert.match(htmlPme, /Session privée/);
+  assert.doesNotMatch(htmlPme, /Rapport en 1 bloc \(Android\)/);
+  assert.doesNotMatch(htmlPme, /Zéro sauvegarde/);
   assert.match(htmlPme, /Rédiger un CV/);
   assert.match(htmlPme, /Fiche projet/);
   assert.match(htmlPme, /Traduire/);

@@ -23,7 +23,6 @@ import {
   Shield,
   ShieldAlert,
   ShieldCheck,
-  Signal,
   Square,
   Trash2,
   UserPlus,
@@ -76,10 +75,14 @@ import {
   buildMediaConstraints,
   buildRtcConfiguration,
   evaluateRtcNetworkQuality,
+  hasTurnServerConfigured,
   isRtcPeerConnected,
   mapRtcFailureNotice,
   normalizeAfriCallIdInput,
   preferOpusMonoSdp,
+  resolvePeerReconnectedPhase,
+  shouldInitiateIceRestart,
+  type IceServerEntry,
   type IncomingCallInvite,
   type OnlineCallPeer,
   type RtcNetworkQualitySnapshot,
@@ -176,6 +179,7 @@ export function AfricaCallPanel({
     return resolveEffectiveDisplayName(userName || prefs.userName, fName, lName);
   });
   const [wsState, setWsState] = useState<SignalingConnectionState>('disconnected');
+  const [turnConfigured, setTurnConfigured] = useState<boolean>(false);
   const [myPeerId, setMyPeerId] = useState<string>(() => permanentProfile.afriCallId);
   const [onlinePeers, setOnlinePeers] = useState<OnlineCallPeer[]>([]);
   const [dialPeerInput, setDialPeerInput] = useState<string>('');
@@ -247,6 +251,10 @@ export function AfricaCallPanel({
   const isUnmountedRef = useRef<boolean>(false);
 
   const pcRef = useRef<RTCPeerConnection | null>(null);
+  const iceServersRef = useRef<IceServerEntry[]>([...AFRI_CALL_STUN_SERVERS]);
+  const turnConfiguredRef = useRef<boolean>(false);
+  const lastIceRestartAtRef = useRef<number>(0);
+  const iceRestartFailedRetriedRef = useRef<boolean>(false);
   const localCallStreamRef = useRef<MediaStream | null>(null);
   const remoteCallStreamRef = useRef<MediaStream | null>(null);
   const pendingIceCandidatesRef = useRef<Map<string, RTCIceCandidateInit[]>>(new Map());
@@ -399,17 +407,27 @@ export function AfricaCallPanel({
     [mergedContacts, groupFilter, searchQuery]
   );
 
-  const unblockedContacts = useMemo(
-    () => mergedContacts.filter((c) => !c.blocked && !isGenericVisitorName(c.name)),
-    [mergedContacts]
-  );
+  const displayedId = permanentProfile.afriCallId || myPeerId;
+
+  const unblockedContacts = useMemo(() => {
+    const selfIds = new Set(
+      [myPeerId, displayedId, permanentProfile.afriCallId]
+        .map((id) => (id || '').trim().toUpperCase())
+        .filter(Boolean)
+    );
+    return mergedContacts.filter((c) => {
+      if (c.blocked || isGenericVisitorName(c.name)) return false;
+      const cid = (c.id || '').trim().toUpperCase();
+      const cafri = (c.afriCallId || '').trim().toUpperCase();
+      if (selfIds.has(cid) || (cafri && selfIds.has(cafri))) return false;
+      return true;
+    });
+  }, [mergedContacts, myPeerId, displayedId, permanentProfile.afriCallId]);
 
   const filteredVoiceRecipients = useMemo(
     () => filterCallRecipientsByQuery(unblockedContacts, voiceRecipientSearch),
     [unblockedContacts, voiceRecipientSearch]
   );
-
-  const displayedId = permanentProfile.afriCallId || myPeerId;
 
   const otherOnlinePeers = useMemo(
     () =>
@@ -696,6 +714,8 @@ export function AfricaCallPanel({
 
   const cleanupPeerConnection = useCallback(() => {
     activeCallIdRef.current = '';
+    lastIceRestartAtRef.current = 0;
+    iceRestartFailedRetriedRef.current = false;
     pendingIceCandidatesRef.current.clear();
 
     if (ringTimeoutRef.current !== null) {
@@ -785,9 +805,85 @@ export function AfricaCallPanel({
     [appendCallHistory, cleanupPeerConnection]
   );
 
+  const fetchIceServers = useCallback(async () => {
+    if (typeof fetch === 'undefined') return;
+    try {
+      const res = await fetch('/api/call/ice-servers', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = (await res.json()) as {
+        ok?: boolean;
+        iceServers?: IceServerEntry[];
+        turnConfigured?: boolean;
+      };
+      if (data.ok && Array.isArray(data.iceServers) && data.iceServers.length > 0) {
+        iceServersRef.current = data.iceServers;
+        const hasTurn = Boolean(data.turnConfigured) || hasTurnServerConfigured(data.iceServers);
+        turnConfiguredRef.current = hasTurn;
+        setTurnConfigured(hasTurn);
+      }
+    } catch {
+      // Conserver la configuration STUN gratuite par défaut en cas d'erreur réseau
+    }
+  }, []);
+
+  const triggerIceRestart = useCallback(
+    (force = false) => {
+      const pc = pcRef.current;
+      const cur = activeCallRef.current;
+      const cid = activeCallIdRef.current;
+      if (!pc || !cur || !cid) return;
+
+      const nowMs = Date.now();
+      const canRestart = shouldInitiateIceRestart({
+        hasActivePc: true,
+        callPhase: cur.phase,
+        wasConnected: cur.wasConnected,
+        signalingState: pc.signalingState,
+        connectionState: pc.connectionState,
+        iceConnectionState: pc.iceConnectionState,
+        nowMs,
+        lastRestartAtMs: lastIceRestartAtRef.current,
+        force,
+      });
+      if (!canRestart) return;
+
+      lastIceRestartAtRef.current = nowMs;
+      try {
+        if (typeof pc.restartIce === 'function') {
+          pc.restartIce();
+        }
+        void pc
+          .createOffer({ iceRestart: true })
+          .then(async (restartOffer) => {
+            if (pcRef.current !== pc || activeCallIdRef.current !== cid) return;
+            if (pc.signalingState !== 'stable') return;
+            const optimizedSdp = preferOpusMonoSdp(
+              restartOffer.sdp || '',
+              ecoDataRef.current
+            );
+            await pc.setLocalDescription({
+              type: restartOffer.type,
+              sdp: optimizedSdp,
+            });
+            sendSignal({
+              type: 'call:renegotiate',
+              callId: cid,
+              sdp: { type: restartOffer.type, sdp: optimizedSdp },
+            });
+          })
+          .catch(() => {
+            // Reprise ICE ignorée si l'état de signalisation a changé entre-temps
+          });
+      } catch {
+        // ignore
+      }
+    },
+    [sendSignal]
+  );
+
   const createConfiguredPeerConnection = useCallback(
     (): RTCPeerConnection => {
-      const pc = new RTCPeerConnection(buildRtcConfiguration());
+      const pc = new RTCPeerConnection(buildRtcConfiguration(iceServersRef.current));
       const remoteStream = new MediaStream();
       remoteCallStreamRef.current = remoteStream;
 
@@ -831,10 +927,12 @@ export function AfricaCallPanel({
         const iceState = pc.iceConnectionState || 'new';
 
         if (isRtcPeerConnected(connState, iceState)) {
+          iceRestartFailedRetriedRef.current = false;
           if (ringTimeoutRef.current !== null) {
             window.clearTimeout(ringTimeoutRef.current);
             ringTimeoutRef.current = null;
           }
+          const relayTag = turnConfiguredRef.current ? 'TURN/STUN' : 'STUN';
           setActiveCall((prev) => {
             if (!prev) return prev;
             const updated: ActiveWebRtcCall = {
@@ -844,8 +942,8 @@ export function AfricaCallPanel({
               connectionState: connState,
               iceState,
               statusDetail: ecoDataRef.current
-                ? 'Liaison P2P établie (Opus mono Éco-Data · STUN · 0 pub)'
-                : 'Liaison audio/vidéo P2P établie (STUN · 0 pub)',
+                ? `Liaison P2P établie (Opus mono Éco-Data · ${relayTag} · 0 pub)`
+                : `Liaison audio/vidéo P2P établie (${relayTag} · 0 pub)`,
             };
             activeCallRef.current = updated;
             return updated;
@@ -866,48 +964,32 @@ export function AfricaCallPanel({
             activeCallRef.current = updated;
             return updated;
           });
-          try {
-            if (typeof pc.restartIce === 'function') {
-              pc.restartIce();
-            }
-            const cur = activeCallRef.current;
-            const cid = activeCallIdRef.current;
-            if (
-              cur?.wasConnected &&
-              cur.direction === 'outgoing' &&
-              cid &&
-              pc.signalingState === 'stable'
-            ) {
-              void pc
-                .createOffer({ iceRestart: true })
-                .then(async (restartOffer) => {
-                  if (pcRef.current !== pc) return;
-                  const optimizedSdp = preferOpusMonoSdp(
-                    restartOffer.sdp || '',
-                    ecoDataRef.current
-                  );
-                  await pc.setLocalDescription({
-                    type: restartOffer.type,
-                    sdp: optimizedSdp,
-                  });
-                  sendSignal({
-                    type: 'call:renegotiate',
-                    callId: cid,
-                    sdp: { type: restartOffer.type, sdp: optimizedSdp },
-                  });
-                })
-                .catch(() => {
-                  // ignore ICE restart failure
-                });
-            }
-          } catch {
-            // ignore
-          }
+          triggerIceRestart(false);
           return;
         }
 
         if (connState === 'failed' || iceState === 'failed') {
-          finalizeCallSession('failed', mapRtcFailureNotice('ICE_FAILED'));
+          if (activeCallRef.current?.wasConnected && !iceRestartFailedRetriedRef.current) {
+            iceRestartFailedRetriedRef.current = true;
+            setActiveCall((prev) => {
+              if (!prev) return prev;
+              const updated: ActiveWebRtcCall = {
+                ...prev,
+                phase: 'reconnecting',
+                connectionState: connState,
+                iceState,
+                statusDetail: 'Connexion interrompue — ultime tentative de reprise ICE...',
+              };
+              activeCallRef.current = updated;
+              return updated;
+            });
+            triggerIceRestart(true);
+            return;
+          }
+          finalizeCallSession(
+            'failed',
+            mapRtcFailureNotice('ICE_FAILED', { turnConfigured: turnConfiguredRef.current })
+          );
           return;
         }
 
@@ -928,7 +1010,7 @@ export function AfricaCallPanel({
       pcRef.current = pc;
       return pc;
     },
-    [attachMediaElements, finalizeCallSession, sendSignal]
+    [attachMediaElements, finalizeCallSession, sendSignal, triggerIceRestart]
   );
 
   const flushPendingIceCandidates = useCallback(async (callId: string, pc: RTCPeerConnection) => {
@@ -1007,7 +1089,22 @@ export function AfricaCallPanel({
           if (Array.isArray(msg.peers)) {
             setOnlinePeers(msg.peers as OnlineCallPeer[]);
           }
+          if (typeof msg.turnConfigured === 'boolean' && msg.turnConfigured !== turnConfiguredRef.current) {
+            void fetchIceServers();
+          }
           lastWsProfileSignatureRef.current = '';
+          // Après une reconnexion réseau (Wi-Fi -> 4G), relancer une renégociation ICE sur l'appel actif
+          const activeCur = activeCallRef.current;
+          const activePc = pcRef.current;
+          if (
+            activeCur &&
+            activePc &&
+            (msg.reclaimed === true ||
+              activeCur.phase === 'reconnecting' ||
+              !isRtcPeerConnected(activePc.connectionState, activePc.iceConnectionState))
+          ) {
+            triggerIceRestart(true);
+          }
           return;
         }
 
@@ -1185,6 +1282,13 @@ export function AfricaCallPanel({
           if (!pc || activeCallIdRef.current !== callId || !sdp) return;
           try {
             if (sdp.type === 'offer') {
+              // Négociation parfaite (anti-collision ICE restart bidirectionnel) :
+              // l'appelé (incoming) est poli (rollback), l'appelant (outgoing) conserve son offre.
+              if (pc.signalingState !== 'stable') {
+                const isPolite = activeCallRef.current?.direction === 'incoming';
+                if (!isPolite) return;
+                await pc.setLocalDescription({ type: 'rollback' });
+              }
               await pc.setRemoteDescription(new RTCSessionDescription(sdp));
               const ans = await pc.createAnswer();
               const optimizedSdp = preferOpusMonoSdp(ans.sdp || '', ecoDataRef.current);
@@ -1195,7 +1299,9 @@ export function AfricaCallPanel({
                 sdp: { type: ans.type, sdp: optimizedSdp },
               });
             } else if (sdp.type === 'answer') {
-              await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+              if (pc.signalingState === 'have-local-offer') {
+                await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+              }
             }
           } catch {
             // ignore renegotiation error
@@ -1231,7 +1337,7 @@ export function AfricaCallPanel({
               ? {
                   ...prev,
                   phase: 'reconnecting',
-                  statusDetail: `Signalisation du correspondant instable (attente ${msg.graceSeconds || 15}s)...`,
+                  statusDetail: `Signalisation du correspondant instable (attente ${msg.graceSeconds || 30}s)...`,
                 }
               : prev
           );
@@ -1240,15 +1346,28 @@ export function AfricaCallPanel({
 
         if (type === 'call:peer-reconnected') {
           const callId = String(msg.callId || '');
+          const pc = pcRef.current;
+          const mediaConnected = pc
+            ? isRtcPeerConnected(pc.connectionState, pc.iceConnectionState)
+            : false;
+          const nextPhase = resolvePeerReconnectedPhase(
+            pc?.connectionState,
+            pc?.iceConnectionState
+          );
           setActiveCall((prev) =>
             prev && prev.callId === callId
               ? {
                   ...prev,
-                  phase: prev.wasConnected ? 'connected' : 'connecting',
-                  statusDetail: 'Correspondant reconnecté à la signalisation.',
+                  phase: prev.wasConnected ? nextPhase : 'connecting',
+                  statusDetail: mediaConnected
+                    ? 'Correspondant reconnecté — liaison P2P active.'
+                    : 'Signalisation rétablie — reprise audio/vidéo ICE en cours...',
                 }
               : prev
           );
+          if (!mediaConnected && activeCallRef.current?.callId === callId && activeCallRef.current.wasConnected) {
+            triggerIceRestart(true);
+          }
           return;
         }
 
@@ -1320,13 +1439,48 @@ export function AfricaCallPanel({
     } catch {
       setWsState('error');
     }
-  }, [appendCallHistory, finalizeCallSession, flushPendingIceCandidates, sendSignal]);
+  }, [appendCallHistory, fetchIceServers, finalizeCallSession, flushPendingIceCandidates, sendSignal, triggerIceRestart]);
+
+  useEffect(() => {
+    void fetchIceServers();
+  }, [fetchIceServers]);
 
   useEffect(() => {
     isUnmountedRef.current = false;
     connectSignaling();
+
+    const handleNetworkChange = () => {
+      if (isUnmountedRef.current) return;
+      void fetchIceServers();
+      wsReconnectAttemptRef.current = 0;
+      if (wsReconnectTimerRef.current !== null) {
+        window.clearTimeout(wsReconnectTimerRef.current);
+        wsReconnectTimerRef.current = null;
+      }
+      if (!wsRef.current || wsRef.current.readyState !== WebSocket.OPEN) {
+        connectSignaling();
+      } else if (activeCallRef.current?.wasConnected) {
+        triggerIceRestart(true);
+      }
+    };
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('online', handleNetworkChange);
+    }
+    const navConn =
+      typeof navigator !== 'undefined'
+        ? (navigator as Navigator & {
+            connection?: EventTarget;
+          }).connection
+        : undefined;
+    navConn?.addEventListener?.('change', handleNetworkChange);
+
     return () => {
       isUnmountedRef.current = true;
+      if (typeof window !== 'undefined') {
+        window.removeEventListener('online', handleNetworkChange);
+      }
+      navConn?.removeEventListener?.('change', handleNetworkChange);
       if (wsReconnectTimerRef.current !== null) {
         window.clearTimeout(wsReconnectTimerRef.current);
       }
@@ -1340,7 +1494,7 @@ export function AfricaCallPanel({
       }
       cleanupPeerConnection();
     };
-  }, [cleanupPeerConnection, connectSignaling]);
+  }, [cleanupPeerConnection, connectSignaling, fetchIceServers, triggerIceRestart]);
 
   // Synchroniser profil, confidentialité & contacts autorisés via signature dédupliquée (anti rate-limit)
   useEffect(() => {
@@ -2427,8 +2581,11 @@ export function AfricaCallPanel({
             <span className="font-semibold text-[#111827]">{permissionState}</span>
           </p>
           <p className="text-[11px] text-[#4B5563]">
-            Serveur STUN gratuit ({AFRI_CALL_STUN_SERVERS[0].urls}) · Codec{' '}
-            {ecoDataCallEnabled ? 'Opus mono Éco-Data (~16 kbps)' : 'Audio standard'} · Budget 0 FCFA.
+            {turnConfigured
+              ? `Relais TURN + STUN actif (${AFRI_CALL_STUN_SERVERS[0].urls}) · Codec `
+              : `Serveur STUN gratuit (${AFRI_CALL_STUN_SERVERS[0].urls}) · Codec `}
+            {ecoDataCallEnabled ? 'Opus mono Éco-Data (~16 kbps)' : 'Audio standard'}
+            {turnConfigured ? ' · Traversée Wi-Fi / 3G / 4G.' : ' · Budget 0 FCFA.'}
           </p>
         </div>
 
@@ -2765,7 +2922,7 @@ export function AfricaCallPanel({
               </p>
             </div>
 
-            <div className="flex flex-col sm:items-end gap-1.5 shrink-0">
+            <div className="flex flex-col sm:items-end gap-1.5 min-w-0 w-full sm:w-auto sm:shrink-0">
               <div className="text-left sm:text-right">
                 <p className="text-[11px] uppercase tracking-wider text-[#4B5563] font-semibold">
                   Durée réelle d’appel
@@ -2781,44 +2938,55 @@ export function AfricaCallPanel({
                 <p className="text-[11px] text-[#4B5563]">Démarré à {activeCall.startedAtLabel}</p>
               </div>
 
-              {/* Indicateur de qualité réseau en temps réel */}
+              {/* Carte de qualité du signal WebRTC */}
               <div
                 data-testid="active-call-network-quality"
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F8FAFC] border border-[#DCE6E0] text-[11px]"
+                className="flex items-center justify-between gap-2 px-3 py-2.5 w-full rounded-xl border border-gray-200 bg-gray-50/70 box-border"
               >
-                <Signal
-                  className={`w-3.5 h-3.5 shrink-0 ${
-                    networkQuality.tier === 'excellent' || networkQuality.tier === 'good'
-                      ? 'text-[#059669]'
-                      : networkQuality.tier === 'fair'
-                      ? 'text-[#D97706]'
-                      : 'text-[#DC2626]'
-                  }`}
-                  aria-hidden="true"
-                />
-                <div className="flex items-end gap-0.5 h-3" aria-hidden="true">
+                {/* Icône de barres de signal (ne rétrécit jamais) */}
+                <div className="flex items-end gap-1 shrink-0" aria-hidden="true">
                   {[1, 2, 3, 4].map((bar) => (
                     <span
                       key={bar}
-                      className={`w-1 rounded-xs ${
+                      className={`w-1 rounded-full ${
                         bar === 1
-                          ? 'h-1.5'
-                          : bar === 2
                           ? 'h-2'
+                          : bar === 2
+                          ? 'h-3'
                           : bar === 3
-                          ? 'h-2.5'
-                          : 'h-3'
+                          ? 'h-4'
+                          : 'h-5'
                       } ${
-                        bar <= networkQuality.bars ? 'bg-[#059669]' : 'bg-gray-300'
+                        bar <= networkQuality.bars
+                          ? networkQuality.tier === 'excellent' || networkQuality.tier === 'good'
+                            ? 'bg-emerald-600'
+                            : networkQuality.tier === 'fair'
+                            ? 'bg-amber-500'
+                            : 'bg-red-600'
+                          : 'bg-gray-300'
                       }`}
                     />
                   ))}
                 </div>
-                <span className="font-bold text-[#111827]">{networkQuality.label}</span>
-                <span className="text-[#4B5563]">· {networkQuality.codecLabel}</span>
-                {networkQuality.rttMs !== null && (
-                  <span className="font-mono-num text-[#14532d] font-bold">
-                    ({networkQuality.rttMs} ms)
+
+                {/* État du réseau (s'adapte proprement à l'espace disponible) */}
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs leading-tight font-semibold text-gray-900 break-words">
+                    {activeCall.phase === 'reconnecting'
+                      ? 'Réseau instable (reconnexion)'
+                      : networkQuality.label}
+                  </p>
+                  <p className="text-xs leading-tight text-gray-500 mt-0.5 truncate">
+                    {activeCall.mediaType === 'video'
+                      ? 'Vidéo + Opus'
+                      : networkQuality.codecLabel}
+                  </p>
+                </div>
+
+                {/* Latence en ms (reste toujours sur une seule ligne) */}
+                {activeCall.phase !== 'reconnecting' && networkQuality.rttMs !== null && (
+                  <span className="shrink-0 whitespace-nowrap font-mono-num text-xs font-medium text-gray-600 bg-white px-2 py-1 rounded-md border border-gray-200">
+                    {networkQuality.rttMs} ms
                   </span>
                 )}
               </div>
