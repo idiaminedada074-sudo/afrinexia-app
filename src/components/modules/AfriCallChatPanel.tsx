@@ -608,7 +608,12 @@ export function AfriCallChatPanel({
           </div>
         ) : (
           messages.map((m) => {
-            const isMe = m.senderId === myPeerId || m.senderName === myName;
+            const normalizedMyId = (myPeerId || '').trim().toUpperCase();
+            const isMe =
+              Boolean(normalizedMyId && m.senderId.trim().toUpperCase() === normalizedMyId) ||
+              (!isGenericVisitorName(myName) &&
+                Boolean(myName.trim()) &&
+                m.senderName.trim() === myName.trim());
             const matchContact = contacts.find(
               (c) => c.afriCallId === m.senderId || c.id === m.senderId
             );

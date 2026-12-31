@@ -25,21 +25,73 @@ export interface AfriCallProfile {
 }
 
 export interface CountryDialCodeOption {
+  id: string;
   code: string;
   country: string;
   shortLabel: string;
 }
 
 export const COUNTRY_DIAL_CODES: readonly CountryDialCodeOption[] = [
-  { code: '+242', country: 'République du Congo (Brazzaville)', shortLabel: 'CG +242' },
-  { code: '+243', country: 'RD Congo (Kinshasa)', shortLabel: 'CD +243' },
-  { code: '+221', country: 'Sénégal', shortLabel: 'SN +221' },
-  { code: '+225', country: "Côte d'Ivoire", shortLabel: 'CI +225' },
-  { code: '+237', country: 'Cameroun', shortLabel: 'CM +237' },
-  { code: '+241', country: 'Gabon', shortLabel: 'GA +241' },
-  { code: '+223', country: 'Mali', shortLabel: 'ML +223' },
-  { code: '+33', country: 'France', shortLabel: 'FR +33' },
-  { code: '+1', country: 'États-Unis / Canada', shortLabel: 'US +1' },
+  // Congo (Brazzaville) en premier par défaut
+  { id: 'CG', code: '+242', country: 'Congo (Brazzaville)', shortLabel: 'CG +242' },
+  // 54 autres pays membres de l'Union Africaine par ordre alphabétique
+  { id: 'ZA', code: '+27', country: 'Afrique du Sud', shortLabel: 'ZA +27' },
+  { id: 'DZ', code: '+213', country: 'Algérie', shortLabel: 'DZ +213' },
+  { id: 'AO', code: '+244', country: 'Angola', shortLabel: 'AO +244' },
+  { id: 'BJ', code: '+229', country: 'Bénin', shortLabel: 'BJ +229' },
+  { id: 'BW', code: '+267', country: 'Botswana', shortLabel: 'BW +267' },
+  { id: 'BF', code: '+226', country: 'Burkina Faso', shortLabel: 'BF +226' },
+  { id: 'BI', code: '+257', country: 'Burundi', shortLabel: 'BI +257' },
+  { id: 'CV', code: '+238', country: 'Cabo Verde', shortLabel: 'CV +238' },
+  { id: 'CM', code: '+237', country: 'Cameroun', shortLabel: 'CM +237' },
+  { id: 'KM', code: '+269', country: 'Comores', shortLabel: 'KM +269' },
+  { id: 'CI', code: '+225', country: "Côte d'Ivoire", shortLabel: 'CI +225' },
+  { id: 'DJ', code: '+253', country: 'Djibouti', shortLabel: 'DJ +253' },
+  { id: 'EG', code: '+20', country: 'Égypte', shortLabel: 'EG +20' },
+  { id: 'ER', code: '+291', country: 'Érythrée', shortLabel: 'ER +291' },
+  { id: 'SZ', code: '+268', country: 'Eswatini', shortLabel: 'SZ +268' },
+  { id: 'ET', code: '+251', country: 'Éthiopie', shortLabel: 'ET +251' },
+  { id: 'GA', code: '+241', country: 'Gabon', shortLabel: 'GA +241' },
+  { id: 'GM', code: '+220', country: 'Gambie', shortLabel: 'GM +220' },
+  { id: 'GH', code: '+233', country: 'Ghana', shortLabel: 'GH +233' },
+  { id: 'GN', code: '+224', country: 'Guinée', shortLabel: 'GN +224' },
+  { id: 'GW', code: '+245', country: 'Guinée-Bissau', shortLabel: 'GW +245' },
+  { id: 'GQ', code: '+240', country: 'Guinée équatoriale', shortLabel: 'GQ +240' },
+  { id: 'KE', code: '+254', country: 'Kenya', shortLabel: 'KE +254' },
+  { id: 'LS', code: '+266', country: 'Lesotho', shortLabel: 'LS +266' },
+  { id: 'LR', code: '+231', country: 'Libéria', shortLabel: 'LR +231' },
+  { id: 'LY', code: '+218', country: 'Libye', shortLabel: 'LY +218' },
+  { id: 'MG', code: '+261', country: 'Madagascar', shortLabel: 'MG +261' },
+  { id: 'MW', code: '+265', country: 'Malawi', shortLabel: 'MW +265' },
+  { id: 'ML', code: '+223', country: 'Mali', shortLabel: 'ML +223' },
+  { id: 'MA', code: '+212', country: 'Maroc', shortLabel: 'MA +212' },
+  { id: 'MU', code: '+230', country: 'Maurice', shortLabel: 'MU +230' },
+  { id: 'MR', code: '+222', country: 'Mauritanie', shortLabel: 'MR +222' },
+  { id: 'MZ', code: '+258', country: 'Mozambique', shortLabel: 'MZ +258' },
+  { id: 'NA', code: '+264', country: 'Namibie', shortLabel: 'NA +264' },
+  { id: 'NE', code: '+227', country: 'Niger', shortLabel: 'NE +227' },
+  { id: 'NG', code: '+234', country: 'Nigéria', shortLabel: 'NG +234' },
+  { id: 'UG', code: '+256', country: 'Ouganda', shortLabel: 'UG +256' },
+  { id: 'CF', code: '+236', country: 'République centrafricaine', shortLabel: 'CF +236' },
+  { id: 'CD', code: '+243', country: 'République démocratique du Congo', shortLabel: 'CD +243' },
+  { id: 'RW', code: '+250', country: 'Rwanda', shortLabel: 'RW +250' },
+  { id: 'EH', code: '+212', country: 'Sahara occidental (RASD)', shortLabel: 'EH +212' },
+  { id: 'ST', code: '+239', country: 'Sao Tomé-et-Principe', shortLabel: 'ST +239' },
+  { id: 'SN', code: '+221', country: 'Sénégal', shortLabel: 'SN +221' },
+  { id: 'SC', code: '+248', country: 'Seychelles', shortLabel: 'SC +248' },
+  { id: 'SL', code: '+232', country: 'Sierra Leone', shortLabel: 'SL +232' },
+  { id: 'SO', code: '+252', country: 'Somalie', shortLabel: 'SO +252' },
+  { id: 'SD', code: '+249', country: 'Soudan', shortLabel: 'SD +249' },
+  { id: 'SS', code: '+211', country: 'Soudan du Sud', shortLabel: 'SS +211' },
+  { id: 'TZ', code: '+255', country: 'Tanzanie', shortLabel: 'TZ +255' },
+  { id: 'TD', code: '+235', country: 'Tchad', shortLabel: 'TD +235' },
+  { id: 'TG', code: '+228', country: 'Togo', shortLabel: 'TG +228' },
+  { id: 'TN', code: '+216', country: 'Tunisie', shortLabel: 'TN +216' },
+  { id: 'ZM', code: '+260', country: 'Zambie', shortLabel: 'ZM +260' },
+  { id: 'ZW', code: '+263', country: 'Zimbabwe', shortLabel: 'ZW +263' },
+  // Autres pays / régions déjà présents dans l'application
+  { id: 'FR', code: '+33', country: 'France', shortLabel: 'FR +33' },
+  { id: 'US', code: '+1', country: 'États-Unis / Canada', shortLabel: 'US +1' },
 ];
 
 export type CallSessionMode = 'Audio (Mode Éco-Data)' | 'Vidéo';
@@ -214,11 +266,16 @@ export function regenerateAfriCallProfileId(
 export function formatDialPadNumber(dialCode: string, localDigits: string): string {
   const digits = localDigits.replace(/[^0-9+*#]/g, '').slice(0, 15);
   if (!digits) return dialCode;
-  if (/^\d{9}$/.test(digits)) {
-    const formatted9 = digits.replace(/^(\d{2})(\d{3})(\d{2})(\d{2})$/, '$1 $2 $3 $4');
-    return `${dialCode} ${formatted9}`.trim();
+  // Formatage progressif propre XX XXX XX XX pour les numéros à 9 chiffres (ex. +242 06 986 08 39)
+  if (/^\d{1,9}$/.test(digits)) {
+    const parts: string[] = [];
+    if (digits.length > 0) parts.push(digits.slice(0, 2));
+    if (digits.length > 2) parts.push(digits.slice(2, 5));
+    if (digits.length > 5) parts.push(digits.slice(5, 7));
+    if (digits.length > 7) parts.push(digits.slice(7, 9));
+    return `${dialCode} ${parts.join(' ')}`.trim();
   }
-  const spaced = digits.replace(/(\d{2})(?=\d)/g, '$1 ').trim();
+  const spaced = digits.replace(/(\d{3})(?=\d)/g, '$1 ').replace(/\s+/g, ' ').trim();
   return `${dialCode} ${spaced}`.trim();
 }
 

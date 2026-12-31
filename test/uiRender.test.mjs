@@ -1889,11 +1889,22 @@ test('23. Rendu AFRI CALL 3 onglets : Contacts & Appel Direct, Historique et Cla
     )
   );
   assert.match(htmlTab3, /data-testid="afri-call-keypad-panel"/);
+  assert.match(htmlTab3, />Clavier Téléphone</);
+  assert.doesNotMatch(htmlTab3, /Clavier Téléphone \(\+242\)/);
   assert.match(htmlTab3, /data-testid="keypad-country-select"/);
   assert.match(htmlTab3, /data-testid="keypad-number-card"/);
   assert.match(htmlTab3, /data-testid="keypad-number-display"/);
   assert.match(htmlTab3, /\+242/);
+  assert.match(htmlTab3, /data-testid="keypad-number-display"[^>]*text-xl[^>]*whitespace-nowrap/);
+  assert.match(htmlTab3, />Congo \(Brazzaville\)</);
+  assert.doesNotMatch(htmlTab3, /\+242 — Congo \(Brazzaville\)/);
+  assert.match(htmlTab3, />République démocratique du Congo</);
+  assert.match(htmlTab3, />Sahara occidental \(RASD\)</);
+  assert.match(htmlTab3, />France</);
+  assert.match(htmlTab3, />États-Unis \/ Canada</);
+  assert.doesNotMatch(htmlTab3, /<option[^>]*>\+\d+/);
   assert.doesNotMatch(htmlTab3, /data-testid="keypad-number-display"[^>]*truncate/);
+  assert.doesNotMatch(htmlTab3, /data-testid="keypad-number-display"[^>]*break-all/);
   assert.match(htmlTab3, /data-testid="keypad-audio-call-btn"/);
   assert.match(htmlTab3, /Appel Audio AFRI CALL/);
   assert.match(htmlTab3, /data-testid="keypad-video-call-btn"/);

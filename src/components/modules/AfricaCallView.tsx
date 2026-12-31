@@ -2990,7 +2990,7 @@ export function AfricaCallPanel({
           }`}
         >
           <Grid className="w-4 h-4 shrink-0" aria-hidden="true" />
-          <span>Clavier Téléphone (+242)</span>
+          <span>Clavier Téléphone</span>
         </button>
       </nav>
 

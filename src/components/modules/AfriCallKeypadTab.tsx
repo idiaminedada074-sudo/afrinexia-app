@@ -48,8 +48,10 @@ export function AfriCallKeypadTab({
   myPeerId = '',
   onStartCallByPhone,
 }: AfriCallKeypadTabProps) {
-  const [dialCode, setDialCode] = useState<string>('+242');
+  const [selectedCountryId, setSelectedCountryId] = useState<string>('CG');
   const [localDigits, setLocalDigits] = useState<string>('');
+  const dialCode =
+    COUNTRY_DIAL_CODES.find((opt) => opt.id === selectedCountryId)?.code || '+242';
   const [searchingMode, setSearchingMode] = useState<'audio' | 'video' | null>(null);
   const [lookupFeedback, setLookupFeedback] = useState<{
     type: 'error' | 'info';
@@ -168,7 +170,7 @@ export function AfriCallKeypadTab({
               id="afri-call-keypad-heading"
               className="font-display text-base font-bold text-[#111827]"
             >
-              Clavier Téléphone (+242)
+              Clavier Téléphone
             </h3>
           </div>
           <span className="px-2.5 py-0.5 rounded-full bg-[#EBF7F0] border border-[#0B5D3B]/30 text-[#14532d] text-[11px] font-bold shrink-0">
@@ -210,7 +212,7 @@ export function AfriCallKeypadTab({
           </div>
           <p
             data-testid="keypad-number-display"
-            className="w-full font-mono-num text-xl sm:text-2xl font-extrabold text-[#111827] tracking-wide break-all leading-snug"
+            className="w-full font-mono-num text-xl font-extrabold text-[#111827] tracking-tight whitespace-nowrap overflow-x-auto leading-snug"
           >
             {formattedNumber}
           </p>
@@ -229,16 +231,16 @@ export function AfriCallKeypadTab({
           <select
             id="keypad-country-select"
             data-testid="keypad-country-select"
-            value={dialCode}
+            value={selectedCountryId}
             onChange={(e) => {
               setLookupFeedback(null);
-              setDialCode(e.target.value);
+              setSelectedCountryId(e.target.value);
             }}
-            className="w-full px-3.5 py-2.5 min-h-[44px] bg-[#F8FAFC] border border-[#DCE6E0] focus:border-[#0B5D3B] focus:outline-none rounded-xl text-sm font-bold text-[#111827]"
+            className="w-full px-3 py-2.5 min-h-[44px] bg-[#F8FAFC] border border-[#DCE6E0] focus:border-[#0B5D3B] focus:outline-none rounded-xl text-xs sm:text-sm font-bold text-[#111827]"
           >
             {COUNTRY_DIAL_CODES.map((opt) => (
-              <option key={opt.code} value={opt.code}>
-                {opt.code} — {opt.country}
+              <option key={opt.id} value={opt.id}>
+                {opt.country}
               </option>
             ))}
           </select>

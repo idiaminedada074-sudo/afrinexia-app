@@ -143,10 +143,26 @@ test('5. ID AFRI CALL permanent : création stable, régénération sécurisée 
   assert.equal(allowed.includes('AFRI-PLT002'), false);
 });
 
-test('6. Clavier Téléphone (+242) : indicatif par défaut République du Congo et formatage', () => {
+test('6. Clavier Téléphone : 55 pays UA (+242 en premier, 54 alphabétiques) + internationaux sans doublon', () => {
+  assert.equal(COUNTRY_DIAL_CODES.length, 57);
+  assert.equal(COUNTRY_DIAL_CODES[0].id, 'CG');
   assert.equal(COUNTRY_DIAL_CODES[0].code, '+242');
-  assert.match(COUNTRY_DIAL_CODES[0].country, /Congo/i);
+  assert.equal(COUNTRY_DIAL_CODES[0].country, 'Congo (Brazzaville)');
+  assert.equal(COUNTRY_DIAL_CODES[1].country, 'Afrique du Sud');
+  assert.equal(COUNTRY_DIAL_CODES[54].country, 'Zimbabwe');
+  assert.equal(COUNTRY_DIAL_CODES[55].country, 'France');
+  assert.equal(COUNTRY_DIAL_CODES[56].country, 'États-Unis / Canada');
+
+  // Aucun doublon d'identifiant ni de nom de pays
+  const ids = COUNTRY_DIAL_CODES.map((c) => c.id);
+  const countries = COUNTRY_DIAL_CODES.map((c) => c.country.toLowerCase());
+  assert.equal(new Set(ids).size, COUNTRY_DIAL_CODES.length);
+  assert.equal(new Set(countries).size, COUNTRY_DIAL_CODES.length);
+
+  // Formatage progressif propre
   assert.equal(formatDialPadNumber('+242', '067001122'), '+242 06 700 11 22');
+  assert.equal(formatDialPadNumber('+242', '069860839'), '+242 06 986 08 39');
+  assert.equal(formatDialPadNumber('+242', '06986'), '+242 06 986');
   assert.equal(formatDialPadNumber('+242', ''), '+242');
 });
 
