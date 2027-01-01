@@ -26,8 +26,6 @@ import {
 } from '../../utils/ecosystem';
 import { callAfricaAiAgent } from '../../utils/africaAiClient';
 import {
-  applyAudioPhoneticDictionary,
-  formatForAfricanTTS,
   hasNativeVoiceForLanguage,
   mapLanguageToStandardCode,
   speakEnhancedTextAsync,
@@ -57,6 +55,7 @@ import {
   buildVoiceCacheKey,
   getCachedVoiceTranslation,
   normalizeVoiceTranslationResponse,
+  resolveAlignedPronunciationForSpeech,
   saveCachedVoiceTranslation,
   stripSpeechUiLabels,
   stripVoiceAsterisks,
@@ -70,6 +69,16 @@ import {
   resolveZoneSelectionForTargetLanguage,
   type UnifiedOfflineSamplePhrase,
 } from '../../utils/voiceZonesData';
+import {
+  HYBRID_CATEGORY_LABELS,
+  HYBRID_CATEGORY_ORDER,
+  getHybridBaseCounts,
+  getHybridEntriesForLang,
+  lookupHybridBase,
+  resolveHybridLangCode,
+  type HybridCategoryId,
+  type HybridLexiconEntry,
+} from '../../utils/voiceHybridBase';
 
 interface AfricaVoiceViewProps {
   ecoMode: boolean;
@@ -191,27 +200,15 @@ function resolveSpeechText(langHint: string, mainText: string, phoneticText?: st
     nativeAvailable && (mapped.code === 'sw-KE' || mapped.code === 'af-ZA');
 
   // 1. Pour toute langue locale africaine (hors Swahili/Afrikaans dotés d'une voix native sur l'appareil),
-  // ne JAMAIS lire l'orthographe officielle (ɛ, ɔ, ŋ, etc.) mais obligatoirement la ligne « Prononciation ».
+  // lire la ligne « Prononciation » uniquement si elle correspond fidèlement à la traduction écrite ;
+  // en cas d'écart, lire directement la traduction écrite pour que la voix ne dise JAMAIS autre chose.
   if (mapped.isLocalAfrican && !allowNativeForAfricanLang) {
-    if (phoneticText && phoneticText.trim()) {
-      return stripSpeechUiLabels(phoneticText)
-        .replace(/\s*\/\s*/g, ', ')
-        .replace(/([A-Za-zÀ-ÖØ-öø-ÿ])-(?=[A-Za-zÀ-ÖØ-öø-ÿ])/g, '$1')
-        .replace(/-/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-    }
-    return cleanMain;
+    return resolveAlignedPronunciationForSpeech(cleanMain, phoneticText);
   }
 
   const hasNonLatinScript = /[^\u0000-\u024F\s.,!?;:'"’«»()-]/.test(cleanMain);
   if (!nativeAvailable && (hasNonLatinScript || mapped.code === 'ar-SA') && phoneticText && phoneticText.trim()) {
-    return stripSpeechUiLabels(phoneticText)
-      .replace(/\s*\/\s*/g, ', ')
-      .replace(/([A-Za-zÀ-ÖØ-öø-ÿ])-(?=[A-Za-zÀ-ÖØ-öø-ÿ])/g, '$1')
-      .replace(/-/g, ' ')
-      .replace(/\s+/g, ' ')
-      .trim();
+    return resolveAlignedPronunciationForSpeech(cleanMain, phoneticText);
   }
 
   return cleanMain;
@@ -277,11 +274,23 @@ export function AfricaVoiceView({
   const [improveError, setImproveError] = useState<string | null>(null);
   const [improveConfirmedIdx, setImproveConfirmedIdx] = useState<number | null>(null);
 
+  const [showLocalVariantForm, setShowLocalVariantForm] = useState(false);
+  const [variantExpression, setVariantExpression] = useState('');
+  const [variantPhonetic, setVariantPhonetic] = useState('');
+  const [variantCity, setVariantCity] = useState('');
+  const [variantError, setVariantError] = useState<string | null>(null);
+  const [variantConfirmed, setVariantConfirmed] = useState(false);
+
+  const [showHybridPanel, setShowHybridPanel] = useState(false);
+  const [hybridCategory, setHybridCategory] = useState<HybridCategoryId | 'all'>('all');
+  const [hybridLangFilter, setHybridLangFilter] = useState<'lin-bz' | 'mkw'>('lin-bz');
+
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const audioChunksRef = useRef<Blob[]>([]);
   const activeStreamRef = useRef<MediaStream | null>(null);
   const speakTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const translatorSectionRef = useRef<HTMLElement | null>(null);
+  const skipNextTranslationClearRef = useRef(false);
 
   const arrangingLanguage = arrangingLangId
     ? CENTRAL_LANGUAGE_CATALOG.find((l) => l.id === arrangingLangId) || null
@@ -407,6 +416,19 @@ export function AfricaVoiceView({
   const effectiveTarget =
     targetLang === 'Autre langue' ? customTargetLang.trim() || 'Langue personnalisée' : targetLang;
 
+  // Efface toute traduction précédente si l'utilisateur change la langue source, la langue cible ou le registre,
+  // afin d'éviter d'écouter une ancienne traduction avec les paramètres d'une nouvelle langue.
+  useEffect(() => {
+    if (skipNextTranslationClearRef.current) {
+      skipNextTranslationClearRef.current = false;
+      return;
+    }
+    setTranslation(null);
+    setShowLocalVariantForm(false);
+    setVariantError(null);
+    setVariantConfirmed(false);
+  }, [effectiveSource, effectiveTarget, register]);
+
   const activeLexicon: LanguageEntry | undefined =
     lexiconLangMode === 'sync'
       ? findCatalogLanguageMatch(effectiveTarget)
@@ -472,16 +494,66 @@ export function AfricaVoiceView({
     setImproveCity('');
   };
 
-  const handleSelectCatalogLanguage = (lang: LanguageEntry) => {
-    setSelectedLanguage(lang);
-    setLexiconLangMode(lang.id);
+  const handleToggleLocalVariant = () => {
+    setVariantError(null);
+    setVariantConfirmed(false);
+    setShowLocalVariantForm((prev) => {
+      const next = !prev;
+      if (next && translation) {
+        setVariantExpression(stripVoiceAsterisks(translation.translation));
+        setVariantPhonetic(
+          stripVoiceAsterisks(translation.pronunciation || translation.translation)
+        );
+        setVariantCity('');
+      }
+      return next;
+    });
+  };
 
+  const handleSubmitLocalVariant = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!translation) return;
+    setVariantError(null);
+    const matchedLang = findCatalogLanguageMatch(effectiveTarget);
+    const res = submitLanguageSuggestion(storage, {
+      langId: matchedLang ? matchedLang.id : normalizeLanguageToken(effectiveTarget) || 'custom',
+      langName: matchedLang ? matchedLang.canonicalName : effectiveTarget,
+      phraseKey: 'salutation',
+      phraseContext: `Traduction (${effectiveTarget})${translation.registre ? ` · ${translation.registre}` : ''}`,
+      currentExpression: stripVoiceAsterisks(translation.translation),
+      currentPhonetic: stripVoiceAsterisks(translation.pronunciation || translation.translation),
+      suggestedExpression: variantExpression,
+      suggestedPhonetic: variantPhonetic,
+      speakerCity: variantCity,
+    });
+    if (!res.ok) {
+      setVariantError(res.error || 'Veuillez vérifier les champs saisis.');
+      return;
+    }
+    setShowLocalVariantForm(false);
+    setVariantConfirmed(true);
+    setVariantCity('');
+  };
+
+  const syncTargetLanguageFromLabel = (langLabel: string) => {
+    const cleanLabel = langLabel.trim();
+    if (!cleanLabel) return;
+
+    const catalogMatch = findCatalogLanguageMatch(cleanLabel);
+    if (catalogMatch) {
+      setSelectedLanguage(catalogMatch);
+    }
+
+    const matchName = catalogMatch ? catalogMatch.canonicalName : cleanLabel;
+    const normMatchName = normalizeLanguageToken(matchName);
     const matchedPreset = PRESET_TARGET_LANGS.find((preset) => {
       if (preset === 'Autre langue') return false;
       const normPreset = normalizeLanguageToken(preset);
-      const normCanon = normalizeLanguageToken(lang.canonicalName);
-      if (normPreset === normCanon) return true;
-      return lang.aliases.some((alias) => normalizeLanguageToken(alias) === normPreset);
+      if (normPreset === normMatchName) return true;
+      if (catalogMatch) {
+        return catalogMatch.aliases.some((alias) => normalizeLanguageToken(alias) === normPreset);
+      }
+      return false;
     });
 
     if (matchedPreset) {
@@ -489,8 +561,14 @@ export function AfricaVoiceView({
       setCustomTargetLang('');
     } else {
       setTargetLang('Autre langue');
-      setCustomTargetLang(lang.canonicalName);
+      setCustomTargetLang(matchName);
     }
+    setLexiconLangMode('sync');
+  };
+
+  const handleSelectCatalogLanguage = (lang: LanguageEntry) => {
+    setSelectedLanguage(lang);
+    syncTargetLanguageFromLabel(lang.canonicalName);
 
     if (typeof window !== 'undefined') {
       if (translatorSectionRef.current) {
@@ -525,12 +603,41 @@ export function AfricaVoiceView({
     if (!exactUserText || translating) return;
     setVoiceError(null);
     setTranslation(null);
+    setShowLocalVariantForm(false);
+    setVariantError(null);
+    setVariantConfirmed(false);
 
     const currentSourceLang =
       sourceLang === 'Autre langue' ? customSourceLang.trim() || 'Autre langue' : sourceLang;
     const currentTargetLang =
       targetLang === 'Autre langue' ? customTargetLang.trim() || 'Autre langue' : targetLang;
     const currentRegister = register === 'courant' ? 'Courant' : 'Formel';
+
+    // Niveau 1 (exact) : réponse instantanée et hors ligne depuis le socle pilote AFRINEXIA
+    const hybridMatch = lookupHybridBase({
+      text: exactUserText,
+      targetLang: currentTargetLang,
+      register: currentRegister,
+      maxReferences: 5,
+    });
+
+    if (hybridMatch.level === 'exact' && hybridMatch.entry) {
+      const entry = hybridMatch.entry;
+      setTranslation({
+        translation: entry.translation,
+        pronunciation: entry.pronunciation,
+        culturalNote: hybridMatch.registerMatched
+          ? entry.culturalNote
+          : `${entry.culturalNote} (Fiche pilote enregistrée en registre ${entry.register}.)`,
+        langue_detectee: 'Français',
+        registre: entry.register,
+        sourceType: 'hybrid_exact',
+        matchedSourceFr: entry.sourceFr,
+        hybridEntryId: entry.id,
+        referenceCount: 1,
+      });
+      return;
+    }
 
     const cacheKey = buildVoiceCacheKey({
       text: exactUserText,
@@ -547,9 +654,25 @@ export function AfricaVoiceView({
       return;
     }
 
+    // Niveau 2 (proche) hors ligne : proposer la fiche pilote la plus proche plutôt qu'une erreur sèche
     if (isOffline) {
+      if (hybridMatch.level === 'close' && hybridMatch.entry) {
+        const entry = hybridMatch.entry;
+        setTranslation({
+          translation: entry.translation,
+          pronunciation: entry.pronunciation,
+          culturalNote: `${entry.culturalNote} (Hors ligne : expression proche de « ${entry.sourceFr} ».)`,
+          langue_detectee: 'Français',
+          registre: entry.register,
+          sourceType: 'hybrid_close',
+          matchedSourceFr: entry.sourceFr,
+          hybridEntryId: entry.id,
+          referenceCount: 1,
+        });
+        return;
+      }
       setVoiceError(
-        'Connexion absente : utilisez le lexique hors-ligne ci-dessous pour consulter les phrases vérifiées.'
+        'Connexion absente : utilisez la base hybride pilote (Lingala · Kituba) ou le lexique hors-ligne ci-dessous.'
       );
       return;
     }
@@ -616,18 +739,15 @@ export function AfricaVoiceView({
       mappedHint.isFrench ||
       (!mappedHint.isStandardIntl && !allowNativeSpecial) ||
       (mappedHint.code === 'ar-SA' && !hasNativeVoice);
-    const preparedSpeechInput = shouldForceFrench
-      ? applyAudioPhoneticDictionary(
-          mappedHint.isLocalAfrican ? formatForAfricanTTS(textToSpeak) : textToSpeak
-        )
-      : textToSpeak;
     const resolvedRate = slow
       ? 0.65
       : shouldForceFrench || mappedHint.isLocalAfrican
-        ? 0.82
+        ? 0.85
         : undefined;
-    const utterance = await speakEnhancedTextAsync(preparedSpeechInput, {
-      langHint: shouldForceFrench ? 'fr-FR' : actualLangHint,
+    // Le formatage phonétique (formatForAfricanTTS / dictionnaire audio) est appliqué une seule fois
+    // à l'intérieur de prepareTextForSpeech (voiceEngine.ts) afin d'éviter toute double déformation des mots.
+    const utterance = await speakEnhancedTextAsync(textToSpeak, {
+      langHint: actualLangHint,
       voiceStyle: 'africaine',
       forceFrenchVoice: shouldForceFrench,
       rate: resolvedRate,
@@ -660,14 +780,13 @@ export function AfricaVoiceView({
 
   const handleSpeakTranslation = (slow: boolean) => {
     if (!translation) return;
-    const mappedTarget = mapLanguageToStandardCode(effectiveTarget);
     const textForSpeech = resolveSpeechText(
       effectiveTarget,
       translation.translation,
       translation.pronunciation
     );
     if (!textForSpeech.trim()) return;
-    handleSpeak(textForSpeech, slow, mappedTarget.code);
+    handleSpeak(textForSpeech, slow, effectiveTarget);
   };
 
   const handleCopy = (text: string) => {
@@ -788,6 +907,7 @@ export function AfricaVoiceView({
             </label>
             <select
               id="voice-source-lang"
+              autoComplete="off"
               value={sourceLang}
               onChange={(e) => setSourceLang(e.target.value)}
               className="w-full max-w-full min-w-0 px-3 py-2.5 min-h-[44px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-[13px] sm:text-sm font-medium text-[#111827]"
@@ -828,6 +948,7 @@ export function AfricaVoiceView({
             </label>
             <select
               id="voice-target-lang"
+              autoComplete="off"
               value={targetLang}
               onChange={(e) => {
                 setTargetLang(e.target.value);
@@ -989,11 +1110,66 @@ export function AfricaVoiceView({
             translate="no"
             className="notranslate bg-[#F8FAFC] border border-[#DCE6E0] rounded-2xl p-4 sm:p-5 space-y-3.5 w-full min-w-0"
           >
-            <div className="space-y-2 w-full min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4B5563]">
-                <span className="font-semibold text-[#111827]">
-                  Traduction ({effectiveTarget})
+            {/* Origine transparente : socle pilote hors ligne ou IA guidée */}
+            {translation.sourceType && (
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-[#DCE6E0]">
+                <span
+                  data-testid="translation-source-badge"
+                  className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
+                    translation.sourceType === 'hybrid_exact'
+                      ? 'text-[#14532d]'
+                      : translation.sourceType === 'hybrid_close'
+                        ? 'text-[#B45309]'
+                        : 'text-[#111827]'
+                  }`}
+                >
+                  {translation.sourceType === 'hybrid_exact' && (
+                    <>
+                      <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>Socle pilote AFRINEXIA · Instantané (hors ligne)</span>
+                    </>
+                  )}
+                  {translation.sourceType === 'hybrid_close' && (
+                    <>
+                      <WifiOff className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>
+                        Expression proche du socle ({translation.matchedSourceFr || 'hors ligne'})
+                      </span>
+                    </>
+                  )}
+                  {translation.sourceType === 'ai_guided' && (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5 text-[#14532d] shrink-0" aria-hidden="true" />
+                      <span>
+                        AFRI IA guidée par {translation.referenceCount || 1}{' '}
+                        {(translation.referenceCount || 1) > 1 ? 'fiches' : 'fiche'} de la base AFRINEXIA
+                      </span>
+                    </>
+                  )}
+                  {translation.sourceType === 'ai_direct' && (
+                    <>
+                      <Sparkles className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                      <span>AFRI IA directe (langue hors socle pilote)</span>
+                    </>
+                  )}
                 </span>
+                {(translation.sourceType === 'hybrid_exact' ||
+                  translation.sourceType === 'hybrid_close') && (
+                  <span className="text-[11px] text-[#4B5563]">
+                    Appui vocal phonétique (0,85×) · audio humain à venir
+                  </span>
+                )}
+              </div>
+            )}
+
+            {/* Bloc 1 : Traduction authentique */}
+            <div className="p-3.5 rounded-xl bg-white border border-[#DCE6E0] space-y-1.5 w-full min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4B5563]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#14532d]">
+                  Traduction authentique
+                </span>
+                <span aria-hidden="true">·</span>
+                <span className="font-semibold text-[#111827]">{effectiveTarget}</span>
                 {translation.langue_detectee && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -1015,16 +1191,19 @@ export function AfricaVoiceView({
               </p>
             </div>
 
-            {/* Guide phonétique oral pleine largeur */}
+            {/* Bloc 2 : Prononciation phonétique */}
             <div
               translate="no"
-              className="notranslate p-3 rounded-xl bg-white border border-[#DCE6E0] space-y-1 w-full min-w-0"
+              className="notranslate p-3.5 rounded-xl bg-white border border-[#DCE6E0] space-y-1.5 w-full min-w-0"
             >
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#111827]">
-                Prononciation (repère principal pour les langues locales) :
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#14532d]">
+                Prononciation phonétique
               </p>
-              <p className="text-sm font-semibold text-[#111827] italic w-full break-words">
+              <p className="text-sm sm:text-base font-semibold text-[#111827] italic w-full break-words">
                 {stripVoiceAsterisks(translation.pronunciation || translation.translation)}
+              </p>
+              <p className="text-[11px] text-[#4B5563]">
+                Découpée par syllabes pour une lecture facile par un francophone.
               </p>
             </div>
 
@@ -1069,21 +1248,126 @@ export function AfricaVoiceView({
               </button>
             </div>
 
-            {/* Transparence & Note culturelle */}
-            {translation.culturalNote && (
-              <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DCE6E0] text-xs text-[#111827] leading-relaxed flex items-start gap-2.5 w-full min-w-0">
-                <Info className="w-4 h-4 text-[#111827] shrink-0 mt-0.5" aria-hidden="true" />
-                <p className="min-w-0 break-words">
-                  <strong className="text-[#111827]">Note culturelle & nuances régionales :</strong>{' '}
-                  {stripVoiceAsterisks(translation.culturalNote)}
-                </p>
+            {/* Bloc 3 : Contexte / Variante locale + contribution */}
+            <div className="p-3.5 rounded-xl bg-white border border-[#DCE6E0] space-y-2.5 w-full min-w-0">
+              <div className="flex items-start justify-between flex-wrap gap-2">
+                <div className="min-w-0 flex-1 space-y-1">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
+                    Contexte / Variante locale
+                  </p>
+                  <p className="text-xs text-[#111827] leading-relaxed break-words">
+                    {translation.culturalNote
+                      ? stripVoiceAsterisks(translation.culturalNote)
+                      : `Usage ${translation.registre ? translation.registre.toLowerCase() : 'courant'} en ${effectiveTarget}. Les tournures peuvent varier selon la ville ou la région (ex. Brazzaville, Pointe-Noire, Kinshasa).`}
+                  </p>
+                </div>
               </div>
-            )}
+
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  data-testid="propose-local-variant-btn"
+                  onClick={handleToggleLocalVariant}
+                  className="px-3 py-1.5 min-h-[36px] bg-[#F8FAFC] hover:bg-[#ECFDF5] text-[#14532d] border border-[#14532d]/30 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                >
+                  <span>{showLocalVariantForm ? 'Fermer' : 'Proposer une variante plus locale'}</span>
+                </button>
+                {variantConfirmed && (
+                  <span className="text-xs font-semibold text-[#14532d] inline-flex items-center gap-1">
+                    <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                    <span>Variante envoyée pour vérification locale.</span>
+                  </span>
+                )}
+              </div>
+
+              {showLocalVariantForm && (
+                <form
+                  onSubmit={handleSubmitLocalVariant}
+                  className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DCE6E0] space-y-2.5"
+                >
+                  <div className="space-y-1">
+                    <label
+                      htmlFor="local-variant-expr"
+                      className="block text-[11px] font-semibold text-[#111827]"
+                    >
+                      Expression locale proposée
+                    </label>
+                    <input
+                      id="local-variant-expr"
+                      type="text"
+                      value={variantExpression}
+                      onChange={(e) => setVariantExpression(e.target.value)}
+                      placeholder="Ex. expression courante entendue au quartier..."
+                      className="w-full px-3 py-2 bg-white border border-[#DCE6E0] rounded-lg text-xs text-[#111827] focus:border-[#14532d] focus:outline-none"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="local-variant-phon"
+                        className="block text-[11px] font-semibold text-[#111827]"
+                      >
+                        Prononciation phonétique (syllabes)
+                      </label>
+                      <input
+                        id="local-variant-phon"
+                        type="text"
+                        value={variantPhonetic}
+                        onChange={(e) => setVariantPhonetic(e.target.value)}
+                        placeholder="Ex. Mbo-té na yo"
+                        className="w-full px-3 py-2 bg-white border border-[#DCE6E0] rounded-lg text-xs text-[#111827] focus:border-[#14532d] focus:outline-none"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <label
+                        htmlFor="local-variant-city"
+                        className="block text-[11px] font-semibold text-[#111827]"
+                      >
+                        Ville ou région
+                      </label>
+                      <input
+                        id="local-variant-city"
+                        type="text"
+                        value={variantCity}
+                        onChange={(e) => setVariantCity(e.target.value)}
+                        placeholder="Ex. Brazzaville, Pointe-Noire..."
+                        className="w-full px-3 py-2 bg-white border border-[#DCE6E0] rounded-lg text-xs text-[#111827] focus:border-[#14532d] focus:outline-none"
+                      />
+                    </div>
+                  </div>
+                  {variantError && (
+                    <p role="alert" className="text-xs text-[#B45309] font-medium">
+                      {variantError}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setShowLocalVariantForm(false);
+                        setVariantError(null);
+                      }}
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#4B5563] bg-white border border-[#DCE6E0] hover:bg-[#F1F5F9] cursor-pointer"
+                    >
+                      Annuler
+                    </button>
+                    <button
+                      type="submit"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#14532d] hover:bg-[#0f3d22] cursor-pointer"
+                    >
+                      Envoyer la variante
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
 
             {showUnavailableNotice && (
               <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-start gap-2">
                 <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>Voix native indisponible pour cette langue. La traduction écrite et le guide de prononciation textuel ci-dessus restent pleinement disponibles.</span>
+                <span>
+                  Voix système native indisponible pour cette langue : le bouton « Écouter » lit la prononciation phonétique à un rythme posé (0.85×).
+                </span>
               </div>
             )}
           </div>
@@ -1091,12 +1375,211 @@ export function AfricaVoiceView({
       })()}
       </section>
 
+      {/* Base hybride pilote AFRINEXIA (Lingala de Brazzaville & Kituba) */}
+      {(() => {
+        const counts = getHybridBaseCounts();
+        const activeHybridCode: 'lin-bz' | 'mkw' =
+          resolveHybridLangCode(effectiveTarget) || hybridLangFilter;
+        const hybridEntries = getHybridEntriesForLang(
+          activeHybridCode,
+          hybridCategory
+        );
+
+        const handleApplyHybridEntry = (entry: HybridLexiconEntry) => {
+          const nextReg = entry.register === 'Formel' ? 'poli' : 'courant';
+          const regWillChange = nextReg !== register;
+          const langWillChange =
+            normalizeLanguageToken(effectiveTarget) !== normalizeLanguageToken(entry.langLabel) &&
+            !(
+              entry.langCode === 'lin-bz' &&
+              normalizeLanguageToken(effectiveTarget) === 'lingala'
+            );
+          if (regWillChange || langWillChange) {
+            skipNextTranslationClearRef.current = true;
+          }
+          setTextInput(entry.sourceFr);
+          setRegister(nextReg);
+          if (langWillChange) {
+            syncTargetLanguageFromLabel(entry.langLabel);
+          }
+          setVoiceError(null);
+          setShowLocalVariantForm(false);
+          setVariantError(null);
+          setVariantConfirmed(false);
+          setTranslation({
+            translation: entry.translation,
+            pronunciation: entry.pronunciation,
+            culturalNote: entry.culturalNote,
+            langue_detectee: 'Français',
+            registre: entry.register,
+            sourceType: 'hybrid_exact',
+            matchedSourceFr: entry.sourceFr,
+            hybridEntryId: entry.id,
+            referenceCount: 1,
+          });
+          if (typeof window !== 'undefined' && translatorSectionRef.current) {
+            const rect = translatorSectionRef.current.getBoundingClientRect();
+            const top = Math.max(0, rect.top + window.scrollY - 72);
+            window.scrollTo({ top, behavior: 'smooth' });
+          }
+        };
+
+        return (
+          <section
+            data-testid="hybrid-base-panel"
+            className="bg-white border border-[#DCE6E0] rounded-2xl p-4 sm:p-5 space-y-3 w-full min-w-0"
+          >
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div className="min-w-0 space-y-0.5">
+                <h3 className="font-display text-sm sm:text-base font-bold text-[#111827] flex items-center gap-2">
+                  <Languages className="w-4 h-4 text-[#14532d] shrink-0" aria-hidden="true" />
+                  <span>Base hybride pilote (Lingala · Kituba)</span>
+                </h3>
+                <p className="text-xs text-[#4B5563]">
+                  {counts.lingala} fiches Lingala de Brazzaville · {counts.kituba} fiches Kituba (Munukutuba) — priorité hors ligne avant l’IA.
+                </p>
+              </div>
+              <button
+                type="button"
+                data-testid="toggle-hybrid-panel-btn"
+                onClick={() => setShowHybridPanel((prev) => !prev)}
+                className="shrink-0 px-3 py-2 min-h-[38px] bg-[#F8FAFC] hover:bg-[#ECFDF5] text-[#14532d] border border-[#14532d]/30 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <span>{showHybridPanel ? 'Masquer les fiches' : 'Explorer les fiches'}</span>
+                <ChevronDown
+                  className={`w-4 h-4 transition-transform ${showHybridPanel ? 'rotate-180' : ''}`}
+                  aria-hidden="true"
+                />
+              </button>
+            </div>
+
+            {showHybridPanel && (
+              <div className="space-y-3 pt-2 border-t border-[#DCE6E0]/70">
+                <p className="text-[11px] text-[#4B5563] leading-relaxed">
+                  Fonctionnement en 3 niveaux : correspondance exacte (instantanée, hors ligne), expression proche (hors ligne), ou référence transmise à AFRI IA pour les nouvelles phrases.
+                </p>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHybridLangFilter('lin-bz');
+                      syncTargetLanguageFromLabel('Lingala de Brazzaville');
+                    }}
+                    className={`px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                      activeHybridCode === 'lin-bz'
+                        ? 'bg-[#14532d] text-white border-[#14532d]'
+                        : 'bg-[#F8FAFC] text-[#111827] border-[#DCE6E0] hover:border-[#14532d]'
+                    }`}
+                  >
+                    Lingala de Brazzaville ({counts.lingala})
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setHybridLangFilter('mkw');
+                      syncTargetLanguageFromLabel('Kituba (Munukutuba)');
+                    }}
+                    className={`px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
+                      activeHybridCode === 'mkw'
+                        ? 'bg-[#14532d] text-white border-[#14532d]'
+                        : 'bg-[#F8FAFC] text-[#111827] border-[#DCE6E0] hover:border-[#14532d]'
+                    }`}
+                  >
+                    Kituba / Munukutuba ({counts.kituba})
+                  </button>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setHybridCategory('all')}
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                      hybridCategory === 'all'
+                        ? 'bg-[#EBF7F0] text-[#14532d] border-[#14532d]/40'
+                        : 'bg-white text-[#4B5563] border-[#DCE6E0] hover:bg-[#F8FAFC]'
+                    }`}
+                  >
+                    Toutes
+                  </button>
+                  {HYBRID_CATEGORY_ORDER.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setHybridCategory(cat)}
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                        hybridCategory === cat
+                          ? 'bg-[#EBF7F0] text-[#14532d] border-[#14532d]/40'
+                          : 'bg-white text-[#4B5563] border-[#DCE6E0] hover:bg-[#F8FAFC]'
+                      }`}
+                    >
+                      {HYBRID_CATEGORY_LABELS[cat]}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {hybridEntries.map((entry) => (
+                    <div
+                      key={entry.id}
+                      className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DCE6E0] space-y-1.5 flex flex-col justify-between"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#4B5563]">
+                          <span className="font-semibold text-[#14532d]">
+                            {HYBRID_CATEGORY_LABELS[entry.category]}
+                          </span>
+                          <span aria-hidden="true">·</span>
+                          <span>{entry.register}</span>
+                        </div>
+                        <p className="text-xs text-[#4B5563]">{entry.sourceFr}</p>
+                        <p className="text-sm font-bold text-[#111827] break-words">
+                          {entry.translation}
+                        </p>
+                        <p className="text-xs italic text-[#4B5563] break-words">
+                          {entry.pronunciation}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center justify-end gap-1.5 pt-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleApplyHybridEntry(entry)}
+                          className="px-2.5 py-1.5 min-h-[34px] bg-white hover:bg-[#ECFDF5] text-[#14532d] border border-[#14532d]/30 rounded-lg text-[11px] font-semibold cursor-pointer"
+                        >
+                          Utiliser
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const txt = resolveSpeechText(
+                              entry.langLabel,
+                              entry.translation,
+                              entry.pronunciation
+                            );
+                            handleSpeak(txt, false, entry.langLabel);
+                          }}
+                          className="px-2.5 py-1.5 min-h-[34px] bg-[#14532d] hover:bg-[#0f3d22] text-white rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <span>Écouter</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </section>
+        );
+      })()}
+
       {/* Fiche Pays & Zones · AFRI VOICE */}
       <FichePaysZonesSection
         targetLang={effectiveTarget}
         lexiconOverrides={lexiconOverrides}
         storage={storage}
         onSpeak={(txt, langHint) => handleSpeak(txt, false, langHint)}
+        onSelectZoneLanguage={syncTargetLanguageFromLabel}
       />
 
       {/* Catalogue central des langues & Lexique hors-ligne */}
@@ -1389,13 +1872,20 @@ export function AfricaVoiceView({
                 </label>
                 <select
                   id="offline-lexicon-lang"
+                  autoComplete="off"
                   value={lexiconLangMode}
                   onChange={(e) => {
                     const val = e.target.value;
-                    setLexiconLangMode(val);
-                    if (val !== 'sync') {
-                      const found = CENTRAL_LANGUAGE_CATALOG.find((l) => l.id === val);
-                      if (found) setSelectedLanguage(found);
+                    if (val === 'sync') {
+                      setLexiconLangMode('sync');
+                      return;
+                    }
+                    const found = CENTRAL_LANGUAGE_CATALOG.find((l) => l.id === val);
+                    if (found) {
+                      setSelectedLanguage(found);
+                      syncTargetLanguageFromLabel(found.canonicalName);
+                    } else {
+                      setLexiconLangMode(val);
                     }
                   }}
                   className="w-full max-w-full sm:min-w-[230px] sm:max-w-[260px] min-w-0 px-2.5 py-2 min-h-[42px] bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs font-semibold text-[#111827]"
@@ -1733,11 +2223,13 @@ function FichePaysZonesSection({
   lexiconOverrides,
   storage,
   onSpeak,
+  onSelectZoneLanguage,
 }: {
   targetLang: string;
   lexiconOverrides: VoiceLexiconOverridesMap;
   storage: StorageLike | null;
   onSpeak: (text: string, langHint?: string) => void;
+  onSelectZoneLanguage?: (zoneLangName: string) => void;
 }) {
   const initialSelection = resolveZoneSelectionForTargetLanguage(targetLang) || {
     ficheId: 1,
@@ -1795,6 +2287,12 @@ function FichePaysZonesSection({
   const zoneCatalogLangName = matchedCatalogLang
     ? matchedCatalogLang.canonicalName
     : currentZone.langue_nom;
+  const expectedZoneForTarget = resolveZoneSelectionForTargetLanguage(targetLang);
+  const isZoneSynchronized = Boolean(
+    expectedZoneForTarget &&
+      expectedZoneForTarget.ficheId === currentFiche.fiche_id &&
+      expectedZoneForTarget.zoneId === currentZone.zone_id
+  );
 
   const handleToggleZoneImprove = (
     usageKey: PhraseUsageKey,
@@ -1856,8 +2354,14 @@ function FichePaysZonesSection({
             {currentFiche.pays} ({currentFiche.indicatif}) · {currentFiche.sous_region}
           </p>
         </div>
-        <span className="text-xs font-semibold text-[#B45309]">
-          Synchronisée : {targetLang}
+        <span
+          className={`text-xs font-semibold ${
+            isZoneSynchronized ? 'text-[#14532d]' : 'text-[#B45309]'
+          }`}
+        >
+          {isZoneSynchronized
+            ? `Synchronisée : ${targetLang}`
+            : `Zone sélectionnée : ${currentZone.langue_nom}`}
         </span>
       </div>
 
@@ -1869,6 +2373,7 @@ function FichePaysZonesSection({
           <div className="relative w-full min-w-0">
             <select
               id="zone-country-select"
+              autoComplete="off"
               value={selectedFicheId}
               onChange={(e) => {
                 const fId = Number(e.target.value);
@@ -1876,26 +2381,19 @@ function FichePaysZonesSection({
                 const f = VOICE_FICHES_DATA.find((x) => x.fiche_id === fId);
                 if (f && f.zones.length > 0) {
                   setSelectedZoneId(f.zones[0].zone_id);
+                  onSelectZoneLanguage?.(f.zones[0].langue_nom);
                 }
               }}
-              className="peer absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer text-sm px-2 bg-[#F8FAFC] text-[#111827]"
+              className="appearance-none w-full min-h-[42px] pl-3 pr-8 py-2 bg-[#F8FAFC] border border-[#DCE6E0] hover:border-[#14532d] focus:border-[#14532d] focus:outline-none focus:ring-2 focus:ring-[#14532d]/20 rounded-xl text-xs sm:text-sm font-medium text-[#111827] cursor-pointer transition-colors"
             >
               {VOICE_FICHES_DATA.map((f) => (
                 <option key={f.fiche_id} value={f.fiche_id}>
-                  n°{f.fiche_id} — {f.pays} ({f.indicatif})
+                  n°{String(f.fiche_id).padStart(2, '0')} — {f.pays} ({f.indicatif})
                 </option>
               ))}
             </select>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none w-full min-h-[42px] pl-2.5 pr-7 py-2 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl text-xs sm:text-[13px] font-medium text-[#111827] leading-snug flex items-center peer-hover:border-[#14532d] peer-focus-visible:outline-2 peer-focus-visible:outline-[#14532d] transition-colors"
-            >
-              <span className="min-w-0 flex-1 whitespace-normal break-words">
-                n°{currentFiche.fiche_id} — {currentFiche.pays} ({currentFiche.indicatif})
-              </span>
-            </div>
             <ChevronDown
-              className="w-4 h-4 text-[#B45309] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#B45309] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
           </div>
@@ -1908,9 +2406,17 @@ function FichePaysZonesSection({
           <div className="relative w-full min-w-0">
             <select
               id="zone-area-select"
+              autoComplete="off"
               value={selectedZoneId}
-              onChange={(e) => setSelectedZoneId(e.target.value)}
-              className="peer absolute inset-0 z-10 w-full h-full opacity-0 cursor-pointer text-sm px-2 bg-white text-[#111827]"
+              onChange={(e) => {
+                const nextZoneId = e.target.value;
+                setSelectedZoneId(nextZoneId);
+                const nextZone = currentFiche.zones.find((z) => z.zone_id === nextZoneId);
+                if (nextZone) {
+                  onSelectZoneLanguage?.(nextZone.langue_nom);
+                }
+              }}
+              className="appearance-none w-full min-h-[42px] pl-3 pr-8 py-2 bg-[#F8FAFC] border border-[#DCE6E0] hover:border-[#14532d] focus:border-[#14532d] focus:outline-none focus:ring-2 focus:ring-[#14532d]/20 rounded-xl text-xs sm:text-sm font-medium text-[#111827] cursor-pointer transition-colors"
             >
               {currentFiche.zones.map((z) => (
                 <option key={z.zone_id} value={z.zone_id}>
@@ -1918,16 +2424,8 @@ function FichePaysZonesSection({
                 </option>
               ))}
             </select>
-            <div
-              aria-hidden="true"
-              className="pointer-events-none w-full min-h-[42px] pl-2.5 pr-7 py-2 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl text-xs sm:text-[13px] font-medium text-[#111827] leading-snug flex items-center peer-hover:border-[#14532d] peer-focus-visible:outline-2 peer-focus-visible:outline-[#14532d] transition-colors"
-            >
-              <span className="min-w-0 flex-1 whitespace-normal break-words">
-                {currentZone.nom_zone} → {currentZone.langue_nom}
-              </span>
-            </div>
             <ChevronDown
-              className="w-4 h-4 text-[#B45309] absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#B45309] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
           </div>

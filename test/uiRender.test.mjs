@@ -1625,8 +1625,8 @@ test('21. Rendu Module 07 AFRI CULTURE : recherche au-dessus des filtres, artist
     )
   );
 
-  // En-tête officiel, devise et bouton Retour aux 11 modules conservés
-  assert.match(htmlContainer, /Retour aux 11 modules/);
+  // En-tête officiel, devise et bouton Retour aux 12 modules conservés
+  assert.match(htmlContainer, /Retour aux 12 modules/);
   assert.match(htmlContainer, /06\. AFRI CULTURE/);
 
   // Barre de recherche + bouton vert Rechercher situés AVANT les filtres

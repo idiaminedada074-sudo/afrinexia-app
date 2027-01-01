@@ -42,34 +42,34 @@ export function TopBar({
   return (
     <>
       <header className="sticky top-0 z-50 bg-white/95 backdrop-blur-md border-b border-[#DCE6E0] shadow-2xs">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2 sm:gap-6">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-1.5 sm:gap-4 w-full max-w-full overflow-x-clip">
           {/* Left: Home Icon Button */}
           <button
             type="button"
             onClick={() => onSelectTab('accueil')}
             aria-label="Accueil"
-            className="p-2 -ml-1 text-[#14532d] hover:bg-[#EBF7F0] rounded-xl transition-colors cursor-pointer flex items-center justify-center shrink-0"
+            className="p-1.5 sm:p-2 text-[#14532d] hover:bg-[#EBF7F0] rounded-xl transition-colors cursor-pointer flex items-center justify-center shrink-0"
           >
             <Home className="w-5 h-5" aria-hidden="true" />
           </button>
 
           {/* Center: AFRINEXIA ∨ Dropdown Menu */}
-          <div className="relative flex items-center justify-center flex-1 max-w-xs" ref={dropdownRef}>
+          <div className="relative flex items-center justify-center flex-1 min-w-0" ref={dropdownRef}>
             <button
               type="button"
               onClick={() => setDropdownOpen((v) => !v)}
               aria-expanded={dropdownOpen}
               aria-label="Menu principal AFRINEXIA"
-              className="flex items-center gap-1.5 font-sans text-lg sm:text-xl font-bold text-[#14532d] hover:text-[#0b3b1e] leading-snug cursor-pointer px-3 py-1.5 rounded-xl hover:bg-[#EBF7F0]/60 transition-colors whitespace-nowrap"
+              className="flex items-center gap-1.5 font-sans text-base sm:text-xl font-bold text-[#14532d] hover:text-[#0b3b1e] leading-snug cursor-pointer px-1.5 sm:px-3 py-1.5 rounded-xl hover:bg-[#EBF7F0]/60 transition-colors whitespace-nowrap max-w-full min-w-0"
             >
-              <OfficialLogoSymbol customLogo={customLogo} size={30} className="shrink-0 border-[#d97706]/80" />
-              <div className="flex flex-col items-start text-left">
-                <span>AFRINEXIA</span>
-                <span className="hidden md:block font-sans text-xs font-normal text-[#4B5563] leading-relaxed whitespace-nowrap">
+              <OfficialLogoSymbol customLogo={customLogo} size={28} className="shrink-0 border-[#d97706]/80" />
+              <div className="flex flex-col items-start text-left min-w-0">
+                <span className="whitespace-nowrap">AFRINEXIA</span>
+                <span className="hidden lg:block font-sans text-xs font-normal text-[#4B5563] leading-relaxed whitespace-nowrap">
                   L’intelligence qui relie l’Afrique et le monde — Ensemble vers la réussite
                 </span>
               </div>
-              <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${dropdownOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
+              <ChevronDown className={`w-4 h-4 shrink-0 transition-transform duration-200 ${dropdownOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
 
             {dropdownOpen && (
@@ -146,7 +146,7 @@ export function TopBar({
             type="button"
             onClick={() => onSelectTab('profil')}
             aria-label="Paramètres et profil"
-            className="p-2 -mr-1 text-[#14532d] hover:bg-[#EBF7F0] rounded-xl transition-colors cursor-pointer flex items-center justify-center shrink-0"
+            className="p-1.5 sm:p-2 text-[#14532d] hover:bg-[#EBF7F0] rounded-xl transition-colors cursor-pointer flex items-center justify-center shrink-0"
           >
             <Settings className="w-5 h-5" aria-hidden="true" />
           </button>

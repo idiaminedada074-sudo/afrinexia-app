@@ -51,7 +51,9 @@ import {
 import {
   buildVoiceTranslateSystemInstruction,
   normalizeVoiceTranslationResponse,
+  normalizeVoiceRegister,
 } from './src/utils/voiceTranslateHelpers';
+import { buildHybridReferenceContext } from './src/utils/voiceHybridBase';
 import {
   AFRICA_NEWS_TIMEZONE,
   RSS_EMPTY_SUMMARY_FALLBACK,
@@ -705,14 +707,25 @@ async function startServer() {
       return { status: 400, payload: { error: 'Texte à traduire manquant.' } };
     }
 
-    const built = buildVoiceTranslateSystemInstruction({
-      sourceLang,
-      targetLang,
-      register,
+    const trimmedText = text.trim();
+    const resolvedTarget =
+      typeof targetLang === 'string' && targetLang.trim() ? targetLang.trim() : 'Lingala';
+    const resolvedRegister = normalizeVoiceRegister(register);
+    const hybridRef = buildHybridReferenceContext({
+      text: trimmedText,
+      targetLang: resolvedTarget,
+      register: resolvedRegister,
+      maxReferences: 5,
     });
 
-    const trimmedText = text.trim();
-    const cacheKey = `voice_translate:${built.sourceLang}:${built.targetLang}:${built.register}:${trimmedText}`;
+    const built = buildVoiceTranslateSystemInstruction({
+      sourceLang,
+      targetLang: resolvedTarget,
+      register: resolvedRegister,
+      referenceContext: hybridRef.contextText,
+    });
+
+    const cacheKey = `voice_translate_v3:${built.sourceLang}:${built.targetLang}:${built.register}:${trimmedText}`;
 
     try {
       const modelConfig = resolveGeminiModelConfig();
@@ -733,7 +746,7 @@ async function startServer() {
               },
               required: ['detectedLanguage', 'translation', 'pronunciation', 'culturalNote'],
             },
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM },
           },
         });
 
@@ -749,7 +762,11 @@ async function startServer() {
           throw new Error('Réponse de traduction vide reçue du modèle.');
         }
 
-        return resObj as unknown as Record<string, unknown>;
+        return {
+          ...resObj,
+          sourceType: hybridRef.referenceCount > 0 ? 'ai_guided' : 'ai_direct',
+          referenceCount: hybridRef.referenceCount,
+        } as unknown as Record<string, unknown>;
       });
 
       return { status: 200, payload: normalized };

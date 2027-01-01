@@ -605,7 +605,7 @@ export default function App() {
 
       <footer className="border-t border-[#DCE6E0] bg-white py-6 px-4 text-center text-xs text-[#4B5563]">
         <p className="font-display font-extrabold text-[#14532d]">
-          © 2026 AFRINEXIA — L'intelligence qui relie l'Afrique et le monde — Ensemble vers la réussite
+          © 2027 AFRINEXIA — L'intelligence qui relie l'Afrique et le monde — Ensemble vers la réussite
         </p>
         <p className="mt-1">
           Plateforme modulaire · Pilote Brazzaville, République du Congo

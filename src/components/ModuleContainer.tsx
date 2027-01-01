@@ -183,11 +183,7 @@ export function ModuleContainer({
             className="px-3.5 sm:px-4 py-2 min-h-[40px] bg-[#0f3d22] hover:bg-[#1a6638] text-white border border-[#d97706] rounded-xl text-xs font-semibold leading-none inline-flex items-center gap-2 cursor-pointer shadow-xs transition-colors"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>
-              {(isAdminVerified ?? (isAdminAuthenticated && userCategory === 'Administrateur'))
-                ? 'Retour aux 12 modules'
-                : 'Retour aux 11 modules'}
-            </span>
+            <span>Retour aux 12 modules</span>
           </button>
 
           <div className="flex items-center gap-2 bg-white/10 border border-[#d97706]/60 rounded-xl px-2.5 py-1 shadow-2xs shrink-0">

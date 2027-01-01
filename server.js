@@ -2248,9 +2248,9 @@ var VOICE_FICHES_DATA = [
     zones: [
       {
         zone_id: "CG-NORD",
-        nom_zone: "Nord Congo / Brazzaville & Cuvette, Sangha, Likouala",
+        nom_zone: "Brazzaville & Nord",
         langue_code: "lin",
-        langue_nom: "Lingala",
+        langue_nom: "Lingala de Brazzaville",
         aliases: ["lingala", "lingala de brazzaville", "lingala urbain", "ngala", "ln", "lin"],
         exception_commerce: "Ajout syst\xE9matique du Fran\xE7ais (contrats, administration, commerce structur\xE9 et logistique), du Lingala comme langue d'\xE9change commerciale et de liaison vers Brazzaville, des langues locales du Nord \u2014 notamment le Mboshi, le Koyo (Kouyou) et le Lika dans la Cuvette et ses abords \u2014 et des langues internationales selon le partenaire \xE9tranger."
       },
@@ -7404,19 +7404,94 @@ function sanitizeAfricanPronunciation(pronunciation) {
   if (!pronunciation) return "";
   return pronunciation.replace(/(^|[\s'’"(/,-])([mnMN])-(?=[bdgzkptsBDGZKPTS])/g, "$1$2").trim();
 }
+function stripPronunciationNoiseForComparison(text) {
+  return stripSpeechUiLabels(text).replace(/\([^)]*\)/g, " ").replace(/\[[^\]]*\]/g, " ").replace(/\s+/g, " ").trim();
+}
+function foldWordForPhoneticMatch(rawWord) {
+  return rawWord.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/['’\-]/g, "").replace(/ou/g, "u").replace(/ph/g, "f").replace(/ch|sh/g, "s").replace(/qu|ck|c/g, "k").replace(/gu/g, "g").replace(/y/g, "i").replace(/(.)\1+/g, "$1").replace(/[^a-z0-9]/g, "");
+}
+function tokenizeComparableWords(text) {
+  return text.replace(/[/.,!?;:«»"()[\]{}…]+/g, " ").trim().split(/\s+/).filter((tok) => tok.length > 0 && !/^-+$/.test(tok));
+}
+function isTokenPhoneticMatch(transWord, pronWord) {
+  const a = foldWordForPhoneticMatch(transWord);
+  const b = foldWordForPhoneticMatch(pronWord);
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (a.length >= 3 && b.length >= 3 && (a.startsWith(b.slice(0, 3)) || b.startsWith(a.slice(0, 3)))) {
+    return true;
+  }
+  const minLen = Math.min(a.length, b.length);
+  const maxLen = Math.max(a.length, b.length);
+  if (minLen < 2 || maxLen > minLen * 2 + 2) return false;
+  let shared = 0;
+  for (let i = 0; i < minLen; i += 1) {
+    if (a[i] === b[i]) shared += 1;
+  }
+  if (shared / maxLen >= 0.5) return true;
+  const setA = new Set(a.split(""));
+  const setB = new Set(b.split(""));
+  let overlap = 0;
+  for (const ch of setA) {
+    if (setB.has(ch)) overlap += 1;
+  }
+  return overlap / Math.max(setA.size, setB.size) >= 0.65;
+}
+function hasAlignedPronunciation(translation, pronunciation) {
+  const cleanTrans = stripPronunciationNoiseForComparison(translation);
+  const cleanPron = stripPronunciationNoiseForComparison(pronunciation || "");
+  if (!cleanTrans || !cleanPron) return false;
+  const transWords = tokenizeComparableWords(cleanTrans);
+  const pronWords = tokenizeComparableWords(cleanPron);
+  if (transWords.length === 0 || pronWords.length === 0) return false;
+  const hasNonLatin = /[^\u0000-\u024F\s.,!?;:'"’«»()-]/.test(cleanTrans);
+  if (hasNonLatin) {
+    const ratio2 = pronWords.length / transWords.length;
+    return ratio2 >= 0.4 && ratio2 <= 2.5;
+  }
+  const allowedDelta = Math.max(1, Math.ceil(transWords.length * 0.35));
+  if (Math.abs(transWords.length - pronWords.length) > allowedDelta) {
+    return false;
+  }
+  let matched = 0;
+  for (let i = 0; i < transWords.length; i += 1) {
+    const start = Math.max(0, i - 1);
+    const end = Math.min(pronWords.length - 1, i + 1);
+    let found = false;
+    for (let j = start; j <= end; j += 1) {
+      if (isTokenPhoneticMatch(transWords[i], pronWords[j])) {
+        found = true;
+        break;
+      }
+    }
+    if (found) matched += 1;
+  }
+  const ratio = matched / transWords.length;
+  return transWords.length === 1 ? matched === 1 : ratio >= 0.5;
+}
 function buildVoiceTranslateSystemInstruction(params) {
   const sourceLang = typeof params.sourceLang === "string" && params.sourceLang.trim() ? params.sourceLang.trim() : "D\xE9tection automatique";
   const targetLang = typeof params.targetLang === "string" && params.targetLang.trim() ? params.targetLang.trim() : "Lingala";
   const register = normalizeVoiceRegister(params.register);
-  const systemInstruction = `Tu es un expert linguistique d'AFRINEXIA \xE0 Brazzaville. En un seul traitement, identifie la langue r\xE9elle du texte fourni (si source = "${sourceLang}") et traduis fid\xE8lement et naturellement ce texte vers ${targetLang} en respectant le registre ${register}.
+  const referenceContext = typeof params.referenceContext === "string" && params.referenceContext.trim() ? params.referenceContext.trim() : "";
+  const referenceBlock = referenceContext ? `
+R\xC9F\xC9RENCES DE LA BASE HYBRIDE AFRINEXIA (\xE0 respecter en priorit\xE9 pour le vocabulaire, la grammaire et le style local) :
+${referenceContext}
+` : "";
+  const systemInstruction = `Tu es un interpr\xE8te natif expert d'AFRINEXIA bas\xE9 \xE0 Brazzaville, sp\xE9cialis\xE9 dans les langues africaines vivantes (Lingala de Brazzaville, Kituba / Munukutuba, Swahili, Arabe tchadien, Sara, Wolof et autres langues du continent). En un seul traitement, identifie la langue r\xE9elle du texte fourni (si source = "${sourceLang}") et traduis ce texte vers ${targetLang} exactement comme le dirait un locuteur natif au quotidien, en respectant le registre ${register}.
+D\xE9finition stricte des registres :
+- Courant : expression naturelle, vivante et authentique parl\xE9e dans la rue, au march\xE9 ou en famille (jamais scolaire ni artificielle).
+- Formel : tournure polie, respectueuse et soign\xE9e adapt\xE9e aux a\xEEn\xE9s, \xE0 l'administration ou aux \xE9changes professionnels.${referenceBlock}
 R\xE8gles idiomatiques et orthographiques obligatoires :
-- Pour les langues locales comme le Lingala et le Kituba, utilise toujours les expressions courantes, naturelles et authentiques parl\xE9es \xE0 Brazzaville plut\xF4t que des traductions litt\xE9rales mot \xE0 mot.
+- Z\xE9ro traduction mot \xE0 mot ou robotique : reformule toujours selon le g\xE9nie r\xE9el de la langue cible et produis UNE SEULE expression authentique parl\xE9e au quotidien (pas de double variante s\xE9par\xE9e par "/" ni d'explication entre parenth\xE8ses dans 'translation' ou 'pronunciation').
+- Pour le Lingala de Brazzaville et le Kituba / Munukutuba, utilise les tournures naturelles de Brazzaville et Pointe-Noire (et pr\xE9cise dans culturalNote s'il existe une nuance avec Kinshasa ou une autre ville).
 - Pour l'Arabe tchadien (Arabe choa / v\xE9hiculaire du Tchad), utilise exclusivement les tournures authentiques parl\xE9es \xE0 N'Djam\xE9na, Ab\xE9ch\xE9 et Moundou (ex. "Salaam alekoum", "Lal\xEAkou", "Inta af\xE9 ?", "Ana af\xE9, shukkran", "Marhaban, kef ana nagdar ni'aawinak ?", "Da bekam ?", "Naggis al-taman chiya, min fadlak.") et jamais d'arabe \xE9gyptien ou moyen-oriental.
 - Interdiction stricte : ne traduis JAMAIS "Bienvenue" par "mbote" (ou "Mbote"). Pour "Bienvenue", utilise obligatoirement "Boyei malamu" en lingala et "Kwiza mbote" en kituba. "Mbote" sert uniquement \xE0 saluer ("Bonjour" / "Salut"). Exemple pour "Bonjour, bienvenue \xE0 Brazzaville" : "Mbote, boyei malamu na Brazzaville" en lingala et "Mbote, kwiza mbote na Brazzaville" en kituba.
 - Dans le champ 'translation', \xE9cris toujours "Mbote" sans accent sur le "e" (jamais "Mbot\xE9" ni "M'bot\xE9").
+- ALIGNEMENT STRICT \xC9CRIT / VOIX (PRIORIT\xC9 ABSOLUE) : le champ 'pronunciation' doit retranscrire EXACTEMENT la M\xCAME phrase que 'translation', mot pour mot, dans le m\xEAme ordre exact, sans ajouter, supprimer, r\xE9sumer ni remplacer aucun mot. Ne mets JAMAIS de note, de parenth\xE8se ni de phrase diff\xE9rente dans 'pronunciation'.
 - Interdiction stricte : n'utilise JAMAIS d'ast\xE9risques (** ou *) ni le mot \xAB brouillon \xBB dans aucun champ de la r\xE9ponse JSON.
 - Anti-hallucination (02. AFRI VOICE) : donne une traduction directe, une phon\xE9tique simple et un contexte utile sans inventer l'origine. Si une origine ou nuance manque, \xE9cris "Non confirm\xE9 (\xE0 v\xE9rifier sur source officielle)" et n'\xE9cris jamais "Donn\xE9e v\xE9rifi\xE9e" ni "Informations v\xE9rifi\xE9es".
-R\xE9ponds uniquement au format JSON avec : 'detectedLanguage' (nom exact en fran\xE7ais de la langue d\xE9tect\xE9e, ex. "Fran\xE7ais", "Lingala", "Anglais"), 'translation' (traduction exacte, naturelle et idiomatique, sans ast\xE9risques), 'pronunciation' (transcription phon\xE9tique syllabique 100 % francophone pour un lecteur francophone : interdis strictement l'orthographe anglaise comme "ee", "oo", "oh", "ah", "uh", "ay" ; ne s\xE9pare JAMAIS les pr\xE9fixes nasals africains Mb, Nd, Ng, Nz par un tiret \u2014 interdis absolument "M-bo-t\xE9" ou "N-de-ngu\xE9", \xE9cris-les toujours attach\xE9s \xE0 la syllabe suivante comme "Mbo-t\xE9", "Nd\xE9n-gu\xE9", "Ngon-ga", "Zan-do" ; et termine toujours les "e" prononc\xE9s par un accent aigu "\xE9" pour \xE9viter qu'ils soient muets en fran\xE7ais, exemple : "Mbo-t\xE9, lo-bi o-ko-za-la na zan-do To-tal", sans ast\xE9risques) et 'culturalNote' (courte note utile sur l'usage r\xE9el du terme traduit sans inventer l'origine, sans ast\xE9risques).`;
+R\xE9ponds uniquement au format JSON avec : 'detectedLanguage' (nom exact en fran\xE7ais de la langue d\xE9tect\xE9e, ex. "Fran\xE7ais", "Lingala", "Anglais"), 'translation' (une seule traduction authentique, exacte, naturelle et idiomatique, sans ast\xE9risques ni parenth\xE8ses), 'pronunciation' (transcription phon\xE9tique syllabique 100 % francophone MOT POUR MOT de 'translation' : interdis strictement l'orthographe anglaise comme "ee", "oo", "oh", "ah", "uh", "ay" ; ne s\xE9pare JAMAIS les pr\xE9fixes nasals africains Mb, Nd, Ng, Nz par un tiret \u2014 \xE9cris-les toujours attach\xE9s \xE0 la syllabe suivante comme "Mbo-t\xE9", "Nd\xE9n-gu\xE9", "Ngon-ga", "Zan-do" ; et termine toujours les "e" prononc\xE9s par un accent aigu "\xE9" pour \xE9viter qu'ils soient muets en fran\xE7ais, sans ast\xE9risques ni parenth\xE8ses) et 'culturalNote' (contexte d'usage et variante locale r\xE9elle, ex. Brazzaville, Pointe-Noire, Kinshasa, N'Djam\xE9na ou Dakar, sans inventer l'origine ni mettre d'ast\xE9risques).`;
   return {
     sourceLang,
     targetLang,
@@ -7430,17 +7505,753 @@ function normalizeVoiceTranslationResponse(raw, defaults) {
   const rawPronunciation = typeof obj.pronunciation === "string" ? obj.pronunciation : typeof obj.phonetique === "string" ? obj.phonetique : "";
   const rawCulturalNote = typeof obj.culturalNote === "string" ? obj.culturalNote : typeof obj.note_culturelle === "string" ? obj.note_culturelle : "";
   const rawDetected = typeof obj.detectedLanguage === "string" && obj.detectedLanguage.trim() ? obj.detectedLanguage.trim() : typeof obj.langue_detectee === "string" && obj.langue_detectee.trim() ? obj.langue_detectee.trim() : defaults?.sourceLang;
+  const cleanTranslation = normalizeWrittenLocalTranslation(rawTranslation);
+  const cleanPron = sanitizeAfricanPronunciation(stripVoiceAsterisks(rawPronunciation));
+  const finalPronunciation = cleanPron && hasAlignedPronunciation(cleanTranslation, cleanPron) ? cleanPron : cleanTranslation;
+  const rawSourceType = obj.sourceType;
+  const sourceType = rawSourceType === "hybrid_exact" || rawSourceType === "hybrid_close" || rawSourceType === "ai_guided" || rawSourceType === "ai_direct" ? rawSourceType : void 0;
+  const rawRefCount = typeof obj.referenceCount === "number" ? obj.referenceCount : void 0;
   const basePayload = {
-    translation: normalizeWrittenLocalTranslation(rawTranslation),
-    pronunciation: sanitizeAfricanPronunciation(stripVoiceAsterisks(rawPronunciation)),
+    translation: cleanTranslation,
+    pronunciation: finalPronunciation,
     culturalNote: stripVoiceAsterisks(rawCulturalNote),
     langue_detectee: rawDetected ? stripVoiceAsterisks(rawDetected) : rawDetected,
-    registre: defaults?.register
+    registre: defaults?.register,
+    ...sourceType ? { sourceType } : {},
+    ...typeof rawRefCount === "number" ? { referenceCount: rawRefCount } : {}
   };
   return enforceAuthenticWelcomeTranslation(basePayload, {
     sourceText: defaults?.sourceText,
     targetLang: defaults?.targetLang
   });
+}
+
+// src/utils/voiceHybridBase.ts
+var HYBRID_PILOT_ENTRIES = [
+  // =========================================================================
+  // LINGALA DE BRAZZAVILLE (lin-bz) — COURANT & FORMEL
+  // =========================================================================
+  {
+    id: "lin-sal-01-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "salutations",
+    sourceFr: "Bonjour",
+    sourceAliases: ["salut", "bonjour \xE0 toi", "bonsoir"],
+    register: "Courant",
+    translation: "Mbote",
+    pronunciation: "Mbo-t\xE9",
+    culturalNote: "Salutation universelle \xE0 Brazzaville \xE0 tout moment de la journ\xE9e. Ne s\u2019utilise pas pour dire \xAB Bienvenue \xBB.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-sal-01-f",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "salutations",
+    sourceFr: "Bonjour",
+    sourceAliases: ["bonjour monsieur", "bonjour madame", "bonjour \xE0 vous"],
+    register: "Formel",
+    translation: "Mbote na bino",
+    pronunciation: "Mbo-t\xE9 na bi-no",
+    culturalNote: "Formule polie et respectueuse adress\xE9e \xE0 un a\xEEn\xE9, \xE0 une autorit\xE9 ou \xE0 un groupe \xE0 Brazzaville.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-sal-02-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "salutations",
+    sourceFr: "Bonjour, comment \xE7a va ?",
+    sourceAliases: ["comment \xE7a va", "comment vas-tu", "\xE7a va", "quelles nouvelles", "mbote sango nini"],
+    register: "Courant",
+    translation: "Mbote, sango nini ?",
+    pronunciation: "Mbo-t\xE9, san-go ni-ni ?",
+    culturalNote: "Tournure tr\xE8s courante \xE0 Brazzaville. \xC0 Kinshasa, on entend aussi fr\xE9quemment \xAB Sango nini ? \xBB ou \xAB Oza malamu ? \xBB.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-sal-02-f",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "salutations",
+    sourceFr: "Bonjour, comment allez-vous ?",
+    sourceAliases: ["comment allez-vous", "comment allez vous", "bonjour comment allez-vous et comment se porte toute la famille"],
+    register: "Formel",
+    translation: "Mbote na bino, bozali malamu ?",
+    pronunciation: "Mbo-t\xE9 na bi-no, bo-za-li ma-la-mou ?",
+    culturalNote: "Salutation respectueuse utilisant \xAB bino / bozali \xBB pour s\u2019adresser poliment \xE0 une personne \xE2g\xE9e ou \xE0 plusieurs personnes.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-sal-03-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "salutations",
+    sourceFr: "Je vais bien, merci",
+    sourceAliases: ["\xE7a va bien merci", "je vais bien", "tout va bien merci", "malamu merci"],
+    register: "Courant",
+    translation: "Nazali malamu, merci mingi",
+    pronunciation: "Na-za-li ma-la-mou, m\xE9r-ci min-gui",
+    culturalNote: "\xC0 Brazzaville, l\u2019emprunt naturel \xAB merci mingi \xBB est tr\xE8s fr\xE9quent \xE0 l\u2019oral ; la forme classique est \xAB matondo mingi \xBB.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-sal-04-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "salutations",
+    sourceFr: "Bienvenue",
+    sourceAliases: ["sois le bienvenu", "soyez les bienvenus", "bienvenue chez nous"],
+    register: "Courant",
+    translation: "Boyei malamu",
+    pronunciation: "Bo-y\xE9-i ma-la-mou",
+    culturalNote: "Expression exacte pour \xAB Bienvenue \xBB en lingala. On ne traduit jamais \xAB Bienvenue \xBB par \xAB Mbote \xBB.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-sal-05-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "salutations",
+    sourceFr: "Bonjour, bienvenue \xE0 Brazzaville",
+    sourceAliases: ["bienvenue \xE0 brazzaville", "bonjour bienvenue a brazzaville"],
+    register: "Courant",
+    translation: "Mbote, boyei malamu na Brazzaville",
+    pronunciation: "Mbo-t\xE9, bo-y\xE9-i ma-la-mou na Bra-za-vil",
+    culturalNote: "Formule d\u2019accueil naturelle \xE0 Brazzaville combinant salutation (\xAB Mbote \xBB) et souhait de bienvenue (\xAB boyei malamu \xBB).",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-sal-06-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "salutations",
+    sourceFr: "Merci beaucoup",
+    sourceAliases: ["merci", "grand merci"],
+    register: "Courant",
+    translation: "Matondo mingi",
+    pronunciation: "Ma-ton-do min-gui",
+    culturalNote: "Formule soign\xE9e et comprise partout \xE0 Brazzaville ; \xE0 l\u2019oral quotidien, \xAB merci mingi \xBB est \xE9galement tr\xE8s utilis\xE9.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-sal-07-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "salutations",
+    sourceFr: "Au revoir, \xE0 bient\xF4t",
+    sourceAliases: ["au revoir", "\xE0 bient\xF4t", "a plus tard", "salut \xE0 bient\xF4t"],
+    register: "Courant",
+    translation: "Tikala malamu, tokokutana",
+    pronunciation: "Ti-ka-la ma-la-mou, to-ko-kou-ta-na",
+    culturalNote: "Se dit \xE0 la personne qui reste sur place (\xAB Tikala malamu \xBB = reste bien).",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-mar-01-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "marche",
+    sourceFr: "Combien co\xFBte cet article ?",
+    sourceAliases: ["c\u2019est combien", "combien \xE7a co\xFBte", "quel est le prix", "combien co\xFBte \xE7a"],
+    register: "Courant",
+    translation: "Eloko oyo ezali ntalo boni ?",
+    pronunciation: "\xC9-lo-ko o-yo \xE9-za-li nta-lo bo-ni ?",
+    culturalNote: "Phrase de base utilis\xE9e tous les jours dans les march\xE9s de Brazzaville (Total, Poto-Poto, Ouenz\xE9).",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-mar-02-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "marche",
+    sourceFr: "Je voudrais acheter du pain",
+    sourceAliases: ["je veux acheter du pain", "donne-moi du pain"],
+    register: "Courant",
+    translation: "Nalingi kosomba limpa",
+    pronunciation: "Na-lin-gui ko-som-ba lim-pa",
+    culturalNote: "Demande directe courante en boutique ou au march\xE9. Pour demander le prix d\u2019abord, ajouter \xAB ntalo boni ? \xBB.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-mar-03-f",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "marche",
+    sourceFr: "Avez-vous ce produit disponible ?",
+    sourceAliases: ["est-ce disponible", "avez-vous encore cela", "vous avez ce produit"],
+    register: "Formel",
+    translation: "Bozali na eloko oyo ?",
+    pronunciation: "Bo-za-li na \xE9-lo-ko o-yo ?",
+    culturalNote: "Question polie pour v\xE9rifier le stock aupr\xE8s d\u2019un commer\xE7ant ou d\u2019un fournisseur.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-neg-01-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "negociation",
+    sourceFr: "Quel est votre dernier prix ?",
+    sourceAliases: ["dernier prix", "c\u2019est votre dernier prix", "ton dernier prix"],
+    register: "Courant",
+    translation: "Ntalo ya suka ezali boni ?",
+    pronunciation: "Nta-lo ya sou-ka \xE9-za-li bo-ni ?",
+    culturalNote: "Expression idiomatique directe pour n\xE9gocier sereinement au march\xE9 \xE0 Brazzaville.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-neg-02-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "negociation",
+    sourceFr: "Pouvez-vous faire un bon prix d\u2019ami ?",
+    sourceAliases: ["fais un prix d\u2019ami", "diminue un peu le prix", "faites une r\xE9duction", "bonjour, combien co\xFBte cet article ? pouvez-vous faire un bon prix d\u2019ami ?"],
+    register: "Courant",
+    translation: "Okoki kokitisa mwa moke ntalo ?",
+    pronunciation: "O-ko-ki ko-ki-ti-sa mwa mo-k\xE9 nta-lo ?",
+    culturalNote: "Formule aimable pour demander une remise sans froisser le vendeur.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-neg-03-f",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "negociation",
+    sourceFr: "C\u2019est un peu cher, pouvez-vous baisser le prix ?",
+    sourceAliases: ["c\u2019est trop cher", "c\u2019est cher"],
+    register: "Formel",
+    translation: "Ezali mwa ntalo, bokoki kokitisa ?",
+    pronunciation: "\xC9-za-li mwa nta-lo, bo-ko-ki ko-ki-ti-sa ?",
+    culturalNote: "Tournure polie et professionnelle pour discuter d\u2019un tarif en commerce structur\xE9.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-tra-01-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "transport",
+    sourceFr: "Je vais au march\xE9 Total",
+    sourceAliases: ["je cherche le march\xE9 total", "d\xE9pose-moi au march\xE9 total"],
+    register: "Courant",
+    translation: "Nazali kokende na zando Total",
+    pronunciation: "Na-za-li ko-k\xE9n-d\xE9 na zan-do To-tal",
+    culturalNote: "Rep\xE8re central tr\xE8s connu \xE0 Bacongo (Brazzaville). Remplacer \xAB Total \xBB par le nom du quartier souhait\xE9.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-tra-02-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "transport",
+    sourceFr: "O\xF9 est la station de bus ?",
+    sourceAliases: ["o\xF9 prendre le bus", "je cherche l\u2019arr\xEAt de bus", "s\u2019il vous pla\xEEt, je cherche la direction du march\xE9 central et des transports"],
+    register: "Courant",
+    translation: "Esika ya kozwa bus ezali wapi ?",
+    pronunciation: "\xC9-si-ka ya ko-zwa bous \xE9-za-li wa-pi ?",
+    culturalNote: "Pratique pour demander un arr\xEAt de transport en commun \xE0 Brazzaville.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-tra-03-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "transport",
+    sourceFr: "Arr\xEAtez-vous ici s\u2019il vous pla\xEEt",
+    sourceAliases: ["arr\xEAte ici", "je descends ici", "stop ici"],
+    register: "Courant",
+    translation: "Telema awa, na bosembo",
+    pronunciation: "T\xE9-l\xE9-ma a-wa, na bo-s\xE9m-bo",
+    culturalNote: "Formule claire pour demander au chauffeur de s\u2019arr\xEAter. \xC0 l\u2019oral urbain, on entend aussi \xAB Telema awa, s\u2019il vous pla\xEEt \xBB.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-pay-01-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "mobile_money",
+    sourceFr: "Je vais payer par Mobile Money",
+    sourceAliases: ["je paie par mobile money", "je paye en mobile money", "je souhaite commander ces produits et r\xE9gler directement par mobile money en fcfa"],
+    register: "Courant",
+    translation: "Nakofuta na Mobile Money",
+    pronunciation: "Na-ko-fou-ta na Mo-ba-il Mo-ni",
+    culturalNote: "Expression tr\xE8s utilis\xE9e \xE0 Brazzaville pour r\xE9gler par MTN MoMo ou Airtel Money en FCFA.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-pay-02-f",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "mobile_money",
+    sourceFr: "Quel est votre num\xE9ro pour le paiement ?",
+    sourceAliases: ["donne-moi ton num\xE9ro momo", "quel num\xE9ro pour envoyer l\u2019argent"],
+    register: "Formel",
+    translation: "Numero na bino ya kofuta ezali nini ?",
+    pronunciation: "Nou-m\xE9-ro na bi-no ya ko-fou-ta \xE9-za-li ni-ni ?",
+    culturalNote: "Permet de demander proprement le num\xE9ro MTN MoMo ou Airtel Money du vendeur avant tout envoi.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-san-01-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "sante",
+    sourceFr: "J\u2019ai besoin d\u2019un m\xE9decin",
+    sourceAliases: ["o\xF9 est l\u2019h\xF4pital", "je ne me sens pas bien", "je suis malade"],
+    register: "Courant",
+    translation: "Nazali na mposa ya monganga",
+    pronunciation: "Na-za-li na mpo-sa ya mon-gan-ga",
+    culturalNote: "\xAB Monganga \xBB d\xE9signe le m\xE9decin ou le soignant. Expression essentielle en cas d\u2019urgence sant\xE9.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-fam-01-c",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "famille",
+    sourceFr: "Comment va la famille ?",
+    sourceAliases: ["la famille va bien", "comment vont tes parents"],
+    register: "Courant",
+    translation: "Libota ezali malamu ?",
+    pronunciation: "Li-bo-ta \xE9-za-li ma-la-mou ?",
+    culturalNote: "Demander des nouvelles de la famille est une marque d\u2019attention importante dans les salutations.",
+    region: "Brazzaville"
+  },
+  {
+    id: "lin-adm-01-f",
+    langCode: "lin-bz",
+    langLabel: "Lingala de Brazzaville",
+    category: "administration",
+    sourceFr: "Pouvez-vous m\u2019aider s\u2019il vous pla\xEEt ?",
+    sourceAliases: ["aidez-moi", "j\u2019ai besoin d\u2019aide", "pouvez-vous m\u2019orienter"],
+    register: "Formel",
+    translation: "Bokoki kosalisa ngai ?",
+    pronunciation: "Bo-ko-ki ko-sa-li-sa ngan-i ?",
+    culturalNote: "Formule polie adapt\xE9e \xE0 un bureau, un guichet administratif ou une demande \xE0 une personne que l\u2019on ne conna\xEEt pas.",
+    region: "Brazzaville"
+  },
+  // =========================================================================
+  // KITUBA / MUNUKUTUBA (mkw) — POINTE-NOIRE / SUD CONGO — COURANT & FORMEL
+  // =========================================================================
+  {
+    id: "mkw-sal-01-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "salutations",
+    sourceFr: "Bonjour",
+    sourceAliases: ["salut", "bonsoir"],
+    register: "Courant",
+    translation: "Mbote",
+    pronunciation: "Mbo-t\xE9",
+    culturalNote: "Salutation courante \xE0 Pointe-Noire, Dolisie, Nkayi et Brazzaville Sud. Ne signifie jamais \xAB Bienvenue \xBB.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-sal-01-f",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "salutations",
+    sourceFr: "Bonjour",
+    sourceAliases: ["bonjour \xE0 vous", "bonjour monsieur", "bonjour madame"],
+    register: "Formel",
+    translation: "Mbote na beno",
+    pronunciation: "Mbo-t\xE9 na b\xE9-no",
+    culturalNote: "Formule respectueuse adress\xE9e \xE0 un a\xEEn\xE9 ou \xE0 plusieurs personnes en Kituba / Munukutuba.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-sal-02-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "salutations",
+    sourceFr: "Bonjour, comment \xE7a va ?",
+    sourceAliases: ["comment \xE7a va", "comment vas-tu", "\xE7a va", "inki mutindu"],
+    register: "Courant",
+    translation: "Mbote, inki mutindu ?",
+    pronunciation: "Mbo-t\xE9, in-ki mou-tin-dou ?",
+    culturalNote: "Salutation quotidienne tr\xE8s r\xE9pandue \xE0 Pointe-Noire et dans le Niari / Bouenza.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-sal-02-f",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "salutations",
+    sourceFr: "Bonjour, comment allez-vous ?",
+    sourceAliases: ["comment allez-vous", "comment allez vous"],
+    register: "Formel",
+    translation: "Mbote na beno, beno kele mbote ?",
+    pronunciation: "Mbo-t\xE9 na b\xE9-no, b\xE9-no k\xE9-l\xE9 mbo-t\xE9 ?",
+    culturalNote: "Tournure polie utilisant \xAB beno \xBB (vous) adapt\xE9e aux a\xEEn\xE9s et aux cadres professionnels.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-sal-03-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "salutations",
+    sourceFr: "Je vais bien, merci",
+    sourceAliases: ["\xE7a va bien merci", "je vais bien", "tout va bien merci"],
+    register: "Courant",
+    translation: "Mono kele mbote, matondo",
+    pronunciation: "Mo-no k\xE9-l\xE9 mbo-t\xE9, ma-ton-do",
+    culturalNote: "R\xE9ponse polie standard en Kituba (Munukutuba) comprise dans tout le Sud Congo.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-sal-04-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "salutations",
+    sourceFr: "Bienvenue",
+    sourceAliases: ["sois le bienvenu", "soyez les bienvenus", "bienvenue chez nous"],
+    register: "Courant",
+    translation: "Kwiza mbote",
+    pronunciation: "Koui-za mbo-t\xE9",
+    culturalNote: "Expression authentique pour souhaiter la bienvenue en Kituba. On ne traduit jamais \xAB Bienvenue \xBB par \xAB Mbote \xBB seul.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-sal-05-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "salutations",
+    sourceFr: "Bonjour, bienvenue \xE0 Brazzaville",
+    sourceAliases: ["bienvenue \xE0 brazzaville", "bonjour bienvenue a brazzaville"],
+    register: "Courant",
+    translation: "Mbote, kwiza mbote na Brazzaville",
+    pronunciation: "Mbo-t\xE9, koui-za mbo-t\xE9 na Bra-za-vil",
+    culturalNote: "Associe la salutation (\xAB Mbote \xBB) et l\u2019accueil (\xAB kwiza mbote \xBB).",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-sal-06-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "salutations",
+    sourceFr: "Merci beaucoup",
+    sourceAliases: ["merci", "grand merci"],
+    register: "Courant",
+    translation: "Matondo mingi",
+    pronunciation: "Ma-ton-do min-gui",
+    culturalNote: "Formule de remerciement claire et naturelle \xE0 Pointe-Noire, Dolisie et Brazzaville Sud.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-sal-07-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "salutations",
+    sourceFr: "Au revoir, \xE0 bient\xF4t",
+    sourceAliases: ["au revoir", "\xE0 bient\xF4t", "a plus tard"],
+    register: "Courant",
+    translation: "Bikala mbote, beto ta monana",
+    pronunciation: "Bi-ka-la mbo-t\xE9, b\xE9-to ta mo-na-na",
+    culturalNote: "Signifie \xAB Reste bien, nous allons nous revoir \xBB.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-mar-01-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "marche",
+    sourceFr: "Combien co\xFBte cet article ?",
+    sourceAliases: ["c\u2019est combien", "combien \xE7a co\xFBte", "quel est le prix"],
+    register: "Courant",
+    translation: "Kima yayi kele ntalu ikwa ?",
+    pronunciation: "Ki-ma ya-yi k\xE9-l\xE9 nta-lou i-kwa ?",
+    culturalNote: "Demande de prix classique sur les march\xE9s de Pointe-Noire (Grand March\xE9, Ti\xE9-Ti\xE9) et du Niari.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-mar-02-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "marche",
+    sourceFr: "Je voudrais acheter du pain",
+    sourceAliases: ["je veux acheter du pain", "donne-moi du pain"],
+    register: "Courant",
+    translation: "Mono ke zola sumba dimpa",
+    pronunciation: "Mo-no k\xE9 zo-la soum-ba dim-pa",
+    culturalNote: "Expression pratique de tous les jours en boutique ou boulangerie.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-neg-01-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "negociation",
+    sourceFr: "Quel est votre dernier prix ?",
+    sourceAliases: ["dernier prix", "c\u2019est votre dernier prix", "ton dernier prix"],
+    register: "Courant",
+    translation: "Ntalu ya nsuka kele ikwa ?",
+    pronunciation: "Nta-lou ya nsou-ka k\xE9-l\xE9 i-kwa ?",
+    culturalNote: "Tournure usuelle pour conclure une n\xE9gociation au march\xE9.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-neg-02-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "negociation",
+    sourceFr: "Pouvez-vous faire un bon prix d\u2019ami ?",
+    sourceAliases: ["fais un prix d\u2019ami", "diminue un peu le prix", "faites une r\xE9duction"],
+    register: "Courant",
+    translation: "Nge lenda kulumusa ntalu fyoti ?",
+    pronunciation: "Ngu\xE9 l\xE9n-da kou-lou-mou-sa nta-lou fyo-ti ?",
+    culturalNote: "Formule courtoise pour n\xE9gocier une petite baisse de prix.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-tra-01-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "transport",
+    sourceFr: "O\xF9 est la station de bus ?",
+    sourceAliases: ["o\xF9 prendre le bus", "je cherche l\u2019arr\xEAt de bus"],
+    register: "Courant",
+    translation: "Esika ya bus kele wapi ?",
+    pronunciation: "\xC9-si-ka ya bous k\xE9-l\xE9 wa-pi ?",
+    culturalNote: "Compris \xE0 Pointe-Noire, Dolisie et sur l\u2019axe Sud Congo.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-tra-02-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "transport",
+    sourceFr: "Arr\xEAtez-vous ici s\u2019il vous pla\xEEt",
+    sourceAliases: ["arr\xEAte ici", "je descends ici", "stop ici"],
+    register: "Courant",
+    translation: "Telama awa, mbote",
+    pronunciation: "T\xE9-la-ma a-wa, mbo-t\xE9",
+    culturalNote: "Pour demander au chauffeur de s\u2019arr\xEAter \xE0 l\u2019endroit souhait\xE9.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-pay-01-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "mobile_money",
+    sourceFr: "Je vais payer par Mobile Money",
+    sourceAliases: ["je paie par mobile money", "je paye en mobile money"],
+    register: "Courant",
+    translation: "Mono ke futa na Mobile Money",
+    pronunciation: "Mo-no k\xE9 fou-ta na Mo-ba-il Mo-ni",
+    culturalNote: "Annonce simple pour r\xE9gler en FCFA via MTN MoMo ou Airtel Money.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-san-01-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "sante",
+    sourceFr: "J\u2019ai besoin d\u2019un m\xE9decin",
+    sourceAliases: ["o\xF9 est l\u2019h\xF4pital", "je suis malade", "je ne me sens pas bien"],
+    register: "Courant",
+    translation: "Mono kele na mfunu ya munganga",
+    pronunciation: "Mo-no k\xE9-l\xE9 na mfou-nou ya moun-gan-ga",
+    culturalNote: "Phrase utile en pharmacie, au centre de sant\xE9 ou en cas d\u2019urgence.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-fam-01-c",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "famille",
+    sourceFr: "Comment va la famille ?",
+    sourceAliases: ["la famille va bien", "comment vont tes parents"],
+    register: "Courant",
+    translation: "Dibuta kele mbote ?",
+    pronunciation: "Di-bou-ta k\xE9-l\xE9 mbo-t\xE9 ?",
+    culturalNote: "Demander des nouvelles de la famille renforce la convivialit\xE9.",
+    region: "Pointe-Noire / Sud Congo"
+  },
+  {
+    id: "mkw-adm-01-f",
+    langCode: "mkw",
+    langLabel: "Kituba (Munukutuba)",
+    category: "administration",
+    sourceFr: "Pouvez-vous m\u2019aider s\u2019il vous pla\xEEt ?",
+    sourceAliases: ["aidez-moi", "j\u2019ai besoin d\u2019aide", "pouvez-vous m\u2019orienter"],
+    register: "Formel",
+    translation: "Beno lenda sadisa mono ?",
+    pronunciation: "B\xE9-no l\xE9n-da sa-di-sa mo-no ?",
+    culturalNote: "Formule respectueuse pour un guichet, un bureau ou un \xE9change formel.",
+    region: "Pointe-Noire / Sud Congo"
+  }
+];
+function normalizeMatchText(text) {
+  return text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[’']/g, "'").replace(/[.,!?;:«»"()[\]{}…]/g, " ").replace(/\s+/g, " ").trim();
+}
+var STOPWORDS = /* @__PURE__ */ new Set([
+  "le",
+  "la",
+  "les",
+  "un",
+  "une",
+  "des",
+  "du",
+  "de",
+  "d",
+  "et",
+  "ou",
+  "a",
+  "au",
+  "aux",
+  "en",
+  "na",
+  "ya",
+  "est",
+  "ce",
+  "cet",
+  "cette",
+  "ces",
+  "je",
+  "tu",
+  "il",
+  "on",
+  "nous",
+  "vous",
+  "me",
+  "te",
+  "se",
+  "mon",
+  "ma",
+  "ton",
+  "ta",
+  "votre",
+  "pour",
+  "par",
+  "sur",
+  "dans",
+  "sil",
+  "plait",
+  "ca"
+]);
+function extractContentTokens(text) {
+  const tokens = normalizeMatchText(text).replace(/'/g, " ").split(" ").filter((t) => t.length >= 2 && !STOPWORDS.has(t));
+  return Array.from(new Set(tokens));
+}
+function resolveHybridLangCode(targetLang) {
+  const norm = normalizeMatchText(targetLang || "");
+  if (!norm) return null;
+  if (norm === "lin" || norm === "lin-bz" || norm.includes("lingala")) {
+    return "lin-bz";
+  }
+  if (norm === "mkw" || norm.includes("kituba") || norm.includes("munukutuba")) {
+    return "mkw";
+  }
+  return null;
+}
+function lookupHybridBase(params) {
+  const langCode = resolveHybridLangCode(params.targetLang);
+  if (!langCode) {
+    return { level: "none", entry: null, score: 0, registerMatched: false, references: [] };
+  }
+  const normQuery = normalizeMatchText(params.text);
+  if (!normQuery) {
+    return { level: "none", entry: null, score: 0, registerMatched: false, references: [] };
+  }
+  const langEntries = HYBRID_PILOT_ENTRIES.filter((e) => e.langCode === langCode);
+  const queryTokens = extractContentTokens(normQuery);
+  const exactSameReg = langEntries.find((entry) => {
+    if (entry.register !== params.register) return false;
+    const candidates = [entry.sourceFr, ...entry.sourceAliases].map(normalizeMatchText);
+    return candidates.includes(normQuery);
+  });
+  if (exactSameReg) {
+    return {
+      level: "exact",
+      entry: exactSameReg,
+      score: 1,
+      registerMatched: true,
+      references: [exactSameReg]
+    };
+  }
+  const exactAnyReg = langEntries.find((entry) => {
+    const candidates = [entry.sourceFr, ...entry.sourceAliases].map(normalizeMatchText);
+    return candidates.includes(normQuery);
+  });
+  if (exactAnyReg) {
+    return {
+      level: "exact",
+      entry: exactAnyReg,
+      score: 0.98,
+      registerMatched: false,
+      references: [exactAnyReg]
+    };
+  }
+  const scored = langEntries.map((entry) => {
+    const allPhrases = [entry.sourceFr, ...entry.sourceAliases];
+    let bestScore = 0;
+    for (const phrase of allPhrases) {
+      const pNorm = normalizeMatchText(phrase);
+      if (!pNorm) continue;
+      const pTokens = extractContentTokens(pNorm);
+      if (queryTokens.length === 0 || pTokens.length === 0) continue;
+      const setP = new Set(pTokens);
+      let shared = 0;
+      for (const qt of queryTokens) {
+        if (setP.has(qt)) shared += 1;
+      }
+      if (shared === 0) continue;
+      const jaccard = shared / (/* @__PURE__ */ new Set([...queryTokens, ...pTokens])).size;
+      const containment = shared / Math.min(queryTokens.length, pTokens.length);
+      const combined = jaccard * 0.65 + containment * 0.35;
+      if (combined > bestScore) bestScore = combined;
+    }
+    const registerBoost = entry.register === params.register ? 0.06 : 0;
+    return { entry, rawScore: bestScore, totalScore: bestScore + registerBoost };
+  });
+  scored.sort((a, b) => b.totalScore - a.totalScore);
+  const maxRefs = params.maxReferences ?? 5;
+  const relevantRefs = scored.filter((s) => s.rawScore > 0).slice(0, maxRefs).map((s) => s.entry);
+  const references = [...relevantRefs];
+  if (references.length < Math.min(3, maxRefs)) {
+    const sameRegFallback = langEntries.filter(
+      (e) => e.register === params.register && !references.some((r) => r.id === e.id)
+    );
+    for (const item of sameRegFallback) {
+      if (references.length >= Math.min(4, maxRefs)) break;
+      references.push(item);
+    }
+  }
+  const best = scored[0];
+  if (best && best.rawScore >= 0.62 && queryTokens.length >= 2) {
+    return {
+      level: "close",
+      entry: best.entry,
+      score: Math.min(0.95, Number(best.rawScore.toFixed(2))),
+      registerMatched: best.entry.register === params.register,
+      references
+    };
+  }
+  return {
+    level: "none",
+    entry: null,
+    score: best ? Number(best.rawScore.toFixed(2)) : 0,
+    registerMatched: false,
+    references
+  };
+}
+function buildHybridReferenceContext(params) {
+  const result = lookupHybridBase({
+    text: params.text,
+    targetLang: params.targetLang,
+    register: params.register,
+    maxReferences: params.maxReferences ?? 5
+  });
+  if (result.references.length === 0) {
+    return { contextText: "", referenceCount: 0 };
+  }
+  const lines = result.references.map(
+    (entry) => `- [${entry.register}] "${entry.sourceFr}" -> "${entry.translation}" (prononciation : "${entry.pronunciation}")`
+  );
+  return {
+    contextText: lines.join("\n"),
+    referenceCount: result.references.length
+  };
 }
 
 // src/utils/geminiRetry.ts
@@ -8273,13 +9084,22 @@ ${extraInstruction}` : systemInstruction;
     if (typeof text !== "string" || !text.trim()) {
       return { status: 400, payload: { error: "Texte \xE0 traduire manquant." } };
     }
+    const trimmedText = text.trim();
+    const resolvedTarget = typeof targetLang === "string" && targetLang.trim() ? targetLang.trim() : "Lingala";
+    const resolvedRegister = normalizeVoiceRegister(register);
+    const hybridRef = buildHybridReferenceContext({
+      text: trimmedText,
+      targetLang: resolvedTarget,
+      register: resolvedRegister,
+      maxReferences: 5
+    });
     const built = buildVoiceTranslateSystemInstruction({
       sourceLang,
-      targetLang,
-      register
+      targetLang: resolvedTarget,
+      register: resolvedRegister,
+      referenceContext: hybridRef.contextText
     });
-    const trimmedText = text.trim();
-    const cacheKey = `voice_translate:${built.sourceLang}:${built.targetLang}:${built.register}:${trimmedText}`;
+    const cacheKey = `voice_translate_v3:${built.sourceLang}:${built.targetLang}:${built.register}:${trimmedText}`;
     try {
       const modelConfig = resolveGeminiModelConfig();
       const normalized = await aiEndpointCache.getOrCompute(cacheKey, 15 * 60 * 1e3, async () => {
@@ -8299,7 +9119,7 @@ ${extraInstruction}` : systemInstruction;
               },
               required: ["detectedLanguage", "translation", "pronunciation", "culturalNote"]
             },
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW }
+            thinkingConfig: { thinkingLevel: ThinkingLevel.MEDIUM }
           }
         });
         const parsed = safeParseModelJson(response.text);
@@ -8312,7 +9132,11 @@ ${extraInstruction}` : systemInstruction;
         if (!resObj.translation) {
           throw new Error("R\xE9ponse de traduction vide re\xE7ue du mod\xE8le.");
         }
-        return resObj;
+        return {
+          ...resObj,
+          sourceType: hybridRef.referenceCount > 0 ? "ai_guided" : "ai_direct",
+          referenceCount: hybridRef.referenceCount
+        };
       });
       return { status: 200, payload: normalized };
     } catch (err) {

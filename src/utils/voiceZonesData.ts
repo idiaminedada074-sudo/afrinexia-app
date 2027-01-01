@@ -178,9 +178,9 @@ export const VOICE_FICHES_DATA: CountryFicheDefinition[] = [
     zones: [
       {
         zone_id: 'CG-NORD',
-        nom_zone: 'Nord Congo / Brazzaville & Cuvette, Sangha, Likouala',
+        nom_zone: 'Brazzaville & Nord',
         langue_code: 'lin',
-        langue_nom: 'Lingala',
+        langue_nom: 'Lingala de Brazzaville',
         aliases: ['lingala', 'lingala de brazzaville', 'lingala urbain', 'ngala', 'ln', 'lin'],
         exception_commerce:
           "Ajout systématique du Français (contrats, administration, commerce structuré et logistique), du Lingala comme langue d'échange commerciale et de liaison vers Brazzaville, des langues locales du Nord — notamment le Mboshi, le Koyo (Kouyou) et le Lika dans la Cuvette et ses abords — et des langues internationales selon le partenaire étranger.",

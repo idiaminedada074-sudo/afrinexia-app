@@ -15,13 +15,13 @@ function getZoneDetails(targetLang) {
   return { fiche, zone, expr };
 }
 
-test('1. Par défaut au démarrage (Lingala) : République du Congo (+242), Nord Congo / Brazzaville & Lingala', () => {
+test('1. Par défaut au démarrage (Lingala) : République du Congo (+242), Brazzaville & Nord & Lingala de Brazzaville', () => {
   const res = getZoneDetails('Lingala');
   assert.ok(res);
   assert.equal(res.fiche.pays, 'République du Congo');
   assert.equal(res.fiche.indicatif, '+242');
-  assert.match(res.zone.nom_zone, /Nord Congo \/ Brazzaville/i);
-  assert.equal(res.zone.langue_nom, 'Lingala');
+  assert.match(res.zone.nom_zone, /Brazzaville & Nord/i);
+  assert.equal(res.zone.langue_nom, 'Lingala de Brazzaville');
   assert.equal(res.expr.usages.salutation, 'Mbote / Sango nini ?');
 });
 

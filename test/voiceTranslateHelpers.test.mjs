@@ -6,8 +6,10 @@ import {
   cleanPronunciationForSpeech,
   clearVoiceTranslationCache,
   getCachedVoiceTranslation,
+  hasAlignedPronunciation,
   normalizeVoiceRegister,
   normalizeVoiceTranslationResponse,
+  resolveAlignedPronunciationForSpeech,
   sanitizeAfricanPronunciation,
   saveCachedVoiceTranslation,
   stripSpeechUiLabels,
@@ -226,5 +228,47 @@ test('10. buildVoiceTranslateSystemInstruction interdit strictement le mot broui
     register: 'Courant',
   });
   assert.match(built.systemInstruction, /ni le mot « brouillon »/);
+});
+
+test('11. Alignement strict écrit / voix : rejette une prononciation divergente et lit la traduction écrite', () => {
+  assert.equal(
+    hasAlignedPronunciation('Mbote, boyei malamu na Brazzaville', 'Mbo-té, bo-yé-i ma-la-mou na Bra-za-vil'),
+    true
+  );
+  assert.equal(
+    hasAlignedPronunciation('Mbote, sango nini ?', 'Mbo-té, san-go ni-ni ?'),
+    true
+  );
+  assert.equal(
+    hasAlignedPronunciation('Nalobi lingala na Brazzaville', 'Mbo-té, bo-yé-i ma-la-mou'),
+    false
+  );
+  assert.equal(
+    resolveAlignedPronunciationForSpeech(
+      'Nalobi lingala na Brazzaville',
+      'Mbo-té, bo-yé-i ma-la-mou (variante)'
+    ),
+    'Nalobi lingala na Brazzaville'
+  );
+  assert.equal(
+    resolveAlignedPronunciationForSpeech(
+      'Mbote, boyei malamu na Brazzaville',
+      'Mbo-té, bo-yé-i ma-la-mou na Bra-za-vil'
+    ),
+    'Mboté, boyéi malamou na Brazavil'
+  );
+
+  // normalizeVoiceTranslationResponse corrige aussi une prononciation hallucinée ou différente
+  const mismatched = normalizeVoiceTranslationResponse(
+    {
+      detectedLanguage: 'Français',
+      translation: 'Talo ya suka ezali boni ?',
+      pronunciation: 'Mbo-té, o-za-li ma-la-mou ?',
+      culturalNote: 'Négociation au marché.',
+    },
+    { sourceLang: 'Français', targetLang: 'Lingala', register: 'Courant' }
+  );
+  assert.equal(mismatched.translation, 'Talo ya suka ezali boni ?');
+  assert.equal(mismatched.pronunciation, 'Talo ya suka ezali boni ?');
 });
 

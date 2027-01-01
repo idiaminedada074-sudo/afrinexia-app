@@ -11,6 +11,7 @@ export const OFFICIAL_LOGO_ASSET =
 interface OfficialLogoSymbolProps {
   customLogo?: string | null;
   size?: number;
+  sizeClassName?: string;
   className?: string;
 }
 
@@ -34,6 +35,7 @@ function isValidCustomLogo(value?: string | null): value is string {
 export function OfficialLogoSymbol({
   customLogo,
   size = 36,
+  sizeClassName,
   className = '',
 }: OfficialLogoSymbolProps) {
   const [useDefaultFallback, setUseDefaultFallback] = useState(false);
@@ -48,8 +50,8 @@ export function OfficialLogoSymbol({
   return (
     <div
       data-official-logo="true"
-      style={{ width: size, height: size }}
-      className={`official-logo-always-visible rounded-full bg-[#14532d] border border-[#d97706]/80 flex items-center justify-center shrink-0 shadow-xs overflow-hidden ${className}`}
+      style={sizeClassName ? undefined : { width: size, height: size }}
+      className={`official-logo-always-visible ${sizeClassName || ''} rounded-full bg-[#14532d] border border-[#d97706]/80 flex items-center justify-center shrink-0 shadow-xs overflow-hidden ${className}`}
     >
       <img
         src={activeSrc}
@@ -108,32 +110,33 @@ export function OfficialLogo({
         isDark
           ? 'bg-white/5 border border-[#d97706]/60'
           : 'bg-white border border-[#DCE6E0]'
-      } rounded-2xl p-3 sm:px-4 sm:py-3 flex items-center gap-3 max-w-full min-w-0 overflow-hidden shadow-xs ${className}`}
+      } rounded-2xl p-3.5 sm:px-5 sm:py-4 flex flex-col max-w-full min-w-0 overflow-hidden shadow-xs ${className}`}
     >
-      <OfficialLogoSymbol
-        customLogo={customLogo}
-        size={size}
-        className={isDark ? 'border-[#d97706]' : 'border-[#d97706]/70'}
-      />
-      {!compact && (
-        <div className="flex-1 min-w-0">
+      <div className="flex items-center gap-3 w-full min-w-0">
+        <OfficialLogoSymbol
+          customLogo={customLogo}
+          size={size}
+          sizeClassName={asHeading ? 'w-14 h-14 sm:w-20 sm:h-20' : undefined}
+          className={isDark ? 'border-[#d97706]' : 'border-[#d97706]/70'}
+        />
+        {!compact && (
           <TitleTag
-            className={`font-sans tracking-tight break-words block ${
-              asHeading
-                ? 'text-xl sm:text-2xl font-bold leading-tight'
-                : 'text-lg sm:text-xl font-bold leading-snug'
+            className={`font-sans tracking-wide whitespace-nowrap leading-tight ${
+              asHeading ? 'text-xl sm:text-2xl font-bold' : 'text-xl font-bold'
             } ${isDark ? 'text-white' : 'text-[#14532d]'}`}
           >
             AFRINEXIA
           </TitleTag>
-          <span
-            className={`text-xs font-normal block mt-1 leading-relaxed break-words ${
-              isDark ? 'text-[#fcd34d]' : 'text-[#4B5563]'
-            }`}
-          >
-            L’intelligence qui relie l’Afrique et le monde — Ensemble vers la réussite
-          </span>
-        </div>
+        )}
+      </div>
+      {!compact && (
+        <span
+          className={`w-full mt-3 text-xs sm:text-sm font-normal block leading-relaxed break-words ${
+            isDark ? 'text-[#fcd34d]' : 'text-[#4B5563]'
+          }`}
+        >
+          L’intelligence qui relie l’Afrique et le monde — Ensemble vers la réussite
+        </span>
       )}
     </div>
   );
