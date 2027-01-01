@@ -291,8 +291,8 @@ test('8. Rendu HomeHub : ordre officiel Article 5 (01..12) et synchronisation Mo
       showHero: true,
     })
   );
-  assert.match(htmlPublic, /Les 12 Modules Officiels/);
-  assert.match(htmlPublic, /12 Services Interconnectés/);
+  assert.match(htmlPublic, /Les 12 modules officiels/i);
+  assert.match(htmlPublic, /12 services interconnectés/i);
   assert.match(htmlPublic, /AFRI MANAGEMENT/);
   assert.match(htmlPublic, /🔒/);
   assert.match(htmlPublic, /Déverrouiller/);
@@ -313,10 +313,10 @@ test('8. Rendu HomeHub : ordre officiel Article 5 (01..12) et synchronisation Mo
     })
   );
 
-  assert.match(htmlStandard, /Les 12 Modules Officiels/);
-  assert.match(htmlStandard, /12 Services Interconnectés/);
-  assert.match(htmlStandard, /Mode Standard Actif/);
-  assert.doesNotMatch(htmlStandard, /Mode Eco-Data Actif/);
+  assert.match(htmlStandard, /Les 12 modules officiels/i);
+  assert.match(htmlStandard, /12 services interconnectés/i);
+  assert.match(htmlStandard, /Mode standard actif/i);
+  assert.doesNotMatch(htmlStandard, /Mode Eco-Data actif/i);
   assert.match(htmlStandard, /Mode Eco-Data : OFF/);
 
   const gridStart = htmlStandard.indexOf('data-testid="modules-grid"');
@@ -366,8 +366,8 @@ test('8. Rendu HomeHub : ordre officiel Article 5 (01..12) et synchronisation Mo
     })
   );
 
-  assert.match(htmlEco, /Mode Eco-Data Actif/);
-  assert.doesNotMatch(htmlEco, /Mode Standard Actif/);
+  assert.match(htmlEco, /Mode Eco-Data actif/i);
+  assert.doesNotMatch(htmlEco, /Mode standard actif/i);
   assert.match(htmlEco, /Mode Eco-Data : ON/);
 });
 
@@ -1578,7 +1578,7 @@ test('23. Feuille de route 4 étapes, Tableau de bord Admin à 0, modal Étape 3
   assert.match(htmlTopBar, /AFRINEXIA/);
   assert.match(
     htmlTopBar,
-    /L&#x27;intelligence qui relie l&#x27;Afrique et le monde — Ensemble vers la réussite|L'intelligence qui relie l'Afrique et le monde — Ensemble vers la réussite/
+    /L(?:&#x27;|['’])intelligence qui relie l(?:&#x27;|['’])Afrique et le monde — Ensemble vers la réussite/
   );
 
   const htmlProfile = withMockLocalStorage({}, () =>
@@ -1849,7 +1849,9 @@ test('23. Rendu AFRI CALL 3 onglets : Contacts & Appel Direct, Historique et Cla
   assert.match(htmlTab1, /data-testid="vn-recipient-search"/);
   assert.match(htmlTab1, /Canal général/);
   assert.match(htmlTab1, /Salon public/);
-  assert.match(htmlTab1, /• \d+ en ligne/);
+  assert.match(htmlTab1, /placeholder="Nom ou ID AFRI\.\.\."/);
+  assert.match(htmlTab1, />\d+ en ligne</);
+  assert.doesNotMatch(htmlTab1, /• \d+ en ligne/);
   assert.doesNotMatch(htmlTab1, /Canal général \(Tous les utilisateurs\)/);
   assert.ok(htmlTab1.indexOf('data-testid="recipient-search"') < htmlTab1.indexOf('data-testid="recipient-select"'));
   assert.ok(htmlTab1.indexOf('data-testid="vn-recipient-search"') < htmlTab1.indexOf('data-testid="vn-recipient-select"'));

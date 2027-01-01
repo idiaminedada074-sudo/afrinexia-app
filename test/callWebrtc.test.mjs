@@ -656,3 +656,47 @@ test('12. Configuration TURN optionnelle serveur (STUN seul, TURN statique, TURN
   assert.equal(reg.reconnectGraceSeconds, 30);
   hub.dispose();
 });
+
+test('13. Événement temps réel message_read livré uniquement à l’expéditeur et au lecteur', () => {
+  const hub = new CallSignalingHub({ heartbeatIntervalMs: 0, graceMs: 5000 });
+  const sender = createMemoryTransport();
+  const reader = createMemoryTransport();
+  const bystander = createMemoryTransport();
+
+  hub.handleRawMessage(sender.transport, JSON.stringify({ type: 'register', requestedPeerId: 'AFRI-SND901', displayName: 'Alice' }));
+  hub.handleRawMessage(reader.transport, JSON.stringify({ type: 'register', requestedPeerId: 'AFRI-RDR902', displayName: 'Bob' }));
+  hub.handleRawMessage(bystander.transport, JSON.stringify({ type: 'register', requestedPeerId: 'AFRI-OTH903', displayName: 'Eve' }));
+
+  const readAt = '2026-12-31T18:00:00.000Z';
+  const notified = hub.notifyMessagesRead({
+    senderId: 'AFRI-SND901',
+    recipientId: 'AFRI-RDR902',
+    readAt,
+    messageIds: [11, 12],
+  });
+  assert.equal(notified, 2);
+  assert.ok(
+    sender.sent.some(
+      (m) =>
+        m.type === 'message_read' &&
+        m.senderId === 'AFRI-SND901' &&
+        m.recipientId === 'AFRI-RDR902' &&
+        m.readAt === readAt
+    )
+  );
+  assert.ok(reader.sent.some((m) => m.type === 'message_read' && m.readAt === readAt));
+  assert.equal(bystander.sent.some((m) => m.type === 'message_read'), false);
+
+  // Relais direct via message WS message_read
+  hub.handleRawMessage(
+    reader.transport,
+    JSON.stringify({ type: 'message_read', senderId: 'AFRI-SND901', messageIds: [15] })
+  );
+  assert.ok(
+    sender.sent.some(
+      (m) => m.type === 'message_read' && m.recipientId === 'AFRI-RDR902' && Array.isArray(m.messageIds) && m.messageIds[0] === 15
+    )
+  );
+  assert.equal(bystander.sent.some((m) => m.type === 'message_read'), false);
+  hub.dispose();
+});

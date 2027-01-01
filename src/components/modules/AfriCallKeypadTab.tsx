@@ -327,7 +327,7 @@ export function AfriCallKeypadTab({
         </div>
 
         <p className="text-[11px] text-center text-[#4B5563] leading-relaxed">
-          Composez le numéro d’un membre inscrit sur AFRINEXIA pour lancer directement un appel audio ou vidéo WebRTC vers son identifiant <span className="font-mono-num font-bold">AFRI-XXXXXX</span>.
+          Composez le numéro d’un membre inscrit sur AFRINEXIA pour lancer directement un appel audio ou vidéo WebRTC vers son identifiant <span className="font-mono font-semibold">AFRI-XXXXXX</span>.
         </p>
       </div>
     </section>

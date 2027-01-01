@@ -60,13 +60,13 @@ export function TopBar({
               onClick={() => setDropdownOpen((v) => !v)}
               aria-expanded={dropdownOpen}
               aria-label="Menu principal AFRINEXIA"
-              className="flex items-center gap-1.5 font-display text-base sm:text-lg font-extrabold text-[#14532d] hover:text-[#0b3b1e] cursor-pointer px-3 py-1.5 rounded-xl hover:bg-[#EBF7F0]/60 transition-colors whitespace-nowrap"
+              className="flex items-center gap-1.5 font-sans text-lg sm:text-xl font-bold text-[#14532d] hover:text-[#0b3b1e] leading-snug cursor-pointer px-3 py-1.5 rounded-xl hover:bg-[#EBF7F0]/60 transition-colors whitespace-nowrap"
             >
               <OfficialLogoSymbol customLogo={customLogo} size={28} className="shrink-0 border-[#DCE6E0]" />
               <div className="flex flex-col items-start text-left">
                 <span>AFRINEXIA</span>
-                <span className="hidden md:block font-sans text-[10px] font-semibold text-[#B45309] tracking-normal whitespace-nowrap">
-                  L&apos;intelligence qui relie l&apos;Afrique et le monde — Ensemble vers la réussite
+                <span className="hidden md:block font-sans text-xs font-normal text-[#4B5563] leading-relaxed whitespace-nowrap">
+                  L’intelligence qui relie l’Afrique et le monde — Ensemble vers la réussite
                 </span>
               </div>
               <ChevronDown className={`w-4 h-4 transition-transform duration-200 ${dropdownOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
@@ -75,9 +75,9 @@ export function TopBar({
             {dropdownOpen && (
               <div className="absolute top-full left-1/2 -translate-x-1/2 mt-2 w-72 bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl shadow-xl z-50 p-2 space-y-1 animate-in fade-in zoom-in-95 duration-150">
                 <div className="px-3 py-2 border-b border-[#DCE6E0] mb-1">
-                  <p className="text-xs font-bold text-[#111827]">AFRINEXIA</p>
-                  <p className="text-[10px] text-[#4B5563] leading-tight">
-                    L&apos;intelligence qui relie l&apos;Afrique et le monde — Ensemble vers la réussite
+                  <p className="text-sm font-bold text-[#111827] leading-snug">AFRINEXIA</p>
+                  <p className="text-xs font-normal text-[#4B5563] leading-relaxed">
+                    L’intelligence qui relie l’Afrique et le monde — Ensemble vers la réussite
                   </p>
                 </div>
                 <button
@@ -161,10 +161,10 @@ export function TopBar({
         <button
           type="button"
           onClick={() => onSelectTab('accueil')}
-          className={`relative flex flex-col items-center justify-center h-full text-[11px] transition-colors cursor-pointer ${
+          className={`relative flex flex-col items-center justify-center h-full text-xs leading-none transition-colors cursor-pointer ${
             activeTab === 'accueil' && !activeModule
-              ? 'bg-[#EBF7F0] text-[#14532d] font-bold'
-              : 'text-[#4B5563] font-medium hover:text-[#14532d]'
+              ? 'bg-[#EBF7F0] text-[#14532d] font-semibold'
+              : 'text-[#4B5563] font-semibold hover:text-[#14532d]'
           }`}
         >
           {activeTab === 'accueil' && !activeModule && (
@@ -176,10 +176,10 @@ export function TopBar({
         <button
           type="button"
           onClick={() => onOpenModule('africa-ai')}
-          className={`relative flex flex-col items-center justify-center h-full text-[11px] transition-colors cursor-pointer ${
+          className={`relative flex flex-col items-center justify-center h-full text-xs leading-none transition-colors cursor-pointer ${
             activeModule === 'africa-ai'
-              ? 'bg-[#EBF7F0] text-[#14532d] font-bold'
-              : 'text-[#4B5563] font-medium hover:text-[#14532d]'
+              ? 'bg-[#EBF7F0] text-[#14532d] font-semibold'
+              : 'text-[#4B5563] font-semibold hover:text-[#14532d]'
           }`}
         >
           {activeModule === 'africa-ai' && (
@@ -191,10 +191,10 @@ export function TopBar({
         <button
           type="button"
           onClick={() => onOpenModule('africa-voice')}
-          className={`relative flex flex-col items-center justify-center h-full text-[11px] transition-colors cursor-pointer ${
+          className={`relative flex flex-col items-center justify-center h-full text-xs leading-none transition-colors cursor-pointer ${
             activeModule === 'africa-voice'
-              ? 'bg-[#EBF7F0] text-[#14532d] font-bold'
-              : 'text-[#4B5563] font-medium hover:text-[#14532d]'
+              ? 'bg-[#EBF7F0] text-[#14532d] font-semibold'
+              : 'text-[#4B5563] font-semibold hover:text-[#14532d]'
           }`}
         >
           {activeModule === 'africa-voice' && (
@@ -206,10 +206,10 @@ export function TopBar({
         <button
           type="button"
           onClick={() => onSelectTab('profil')}
-          className={`relative flex flex-col items-center justify-center h-full text-[11px] transition-colors cursor-pointer ${
+          className={`relative flex flex-col items-center justify-center h-full text-xs leading-none transition-colors cursor-pointer ${
             activeTab === 'profil'
-              ? 'bg-[#EBF7F0] text-[#14532d] font-bold'
-              : 'text-[#4B5563] font-medium hover:text-[#14532d]'
+              ? 'bg-[#EBF7F0] text-[#14532d] font-semibold'
+              : 'text-[#4B5563] font-semibold hover:text-[#14532d]'
           }`}
         >
           {activeTab === 'profil' && (

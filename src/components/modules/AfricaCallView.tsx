@@ -2669,7 +2669,7 @@ export function AfricaCallPanel({
             <div className="flex flex-wrap items-center gap-2 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl px-3 py-2">
               <p
                 data-testid="my-afri-call-id"
-                className="font-mono-num text-base font-extrabold text-[#14532d] select-all tracking-wider"
+                className="font-mono text-base font-extrabold text-[#14532d] select-all tracking-wider"
               >
                 {displayedId}
               </p>
@@ -3198,7 +3198,7 @@ export function AfricaCallPanel({
                     if (dialFeedback) setDialFeedback(null);
                   }}
                   placeholder="Ex. AFRI-7K2M9P"
-                  className="w-full px-3 py-2 min-h-[42px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs font-mono-num uppercase"
+                  className="w-full px-3 py-2 min-h-[42px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs font-mono uppercase"
                 />
               </div>
 
@@ -3332,8 +3332,8 @@ export function AfricaCallPanel({
                             </span>
                           )}
                         </div>
-                        <p className="font-mono-num text-[11px] text-[#4B5563]">
-                          {peer.peerId} · {peer.city}
+                        <p className="font-mono-num text-xs text-[#4B5563]">
+                          <span className="font-mono font-semibold">{peer.peerId}</span> · {peer.city}
                         </p>
                       </div>
 
@@ -3497,7 +3497,7 @@ export function AfricaCallPanel({
                       value={newAfriCallId}
                       onChange={(e) => setNewAfriCallId(normalizeAfriCallIdInput(e.target.value))}
                       placeholder="ID AFRI CALL (ex. AFRI-7K2M9P)"
-                      className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs font-mono-num uppercase"
+                      className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs font-mono uppercase"
                     />
                     <input
                       type="text"
@@ -3589,7 +3589,7 @@ export function AfricaCallPanel({
                                 {contact.isUserAdded ? 'Ajouté par utilisateur' : groupLabel}
                               </span>
                               {contactAfriId && (
-                                <span className="px-2 py-0.5 rounded-md text-[10px] font-mono-num font-bold bg-[#EBF7F0] text-[#14532d] border border-[#A7DFC0]">
+                                <span className="px-2 py-0.5 rounded-md text-xs font-mono font-semibold leading-none bg-[#EBF7F0] text-[#14532d] border border-[#A7DFC0]">
                                   {contactAfriId}
                                 </span>
                               )}

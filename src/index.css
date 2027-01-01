@@ -1,5 +1,11 @@
 @import "tailwindcss";
 
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-display: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
 :root {
   --aa-primary: #14532d;
   --aa-primary-dark: #0f3d22;
@@ -14,7 +20,7 @@
 
 @layer base {
   html {
-    font-family: "DM Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     background-color: var(--aa-bg);
     color: var(--aa-text-main);
     color-scheme: light;
@@ -26,6 +32,7 @@
   }
 
   body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     background-color: var(--aa-bg);
     color: var(--aa-text-main);
     overflow-x: hidden !important;
@@ -38,6 +45,7 @@
   input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
   select,
   textarea {
+    font-family: inherit;
     color-scheme: light;
     background-color: #ffffff;
     color: #111827;
@@ -71,13 +79,14 @@
     flex: 1 1 0 !important;
     min-width: 0 !important;
     padding: 8px 4px !important;
-    font-size: 0.8rem !important;
+    font-size: 0.75rem !important;
+    line-height: 1 !important;
     white-space: nowrap !important;
     text-align: center !important;
   }
 
   h1, h2, h3, h4, .font-display {
-    font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     word-break: normal;
     overflow-wrap: normal;
     hyphens: none;
@@ -85,13 +94,19 @@
   }
 
   button, a, label, p, span {
+    font-family: inherit;
     word-break: normal;
     hyphens: none;
     -webkit-hyphens: none;
   }
 
+  .font-mono {
+    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace !important;
+    font-variant-numeric: tabular-nums;
+  }
+
   .font-mono-num {
-    font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
     font-variant-numeric: tabular-nums;
   }
 }

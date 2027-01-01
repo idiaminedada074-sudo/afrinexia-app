@@ -13,6 +13,7 @@ import {
   Send,
   ShieldCheck,
   Check,
+  CheckCheck,
   Trash2,
   Users,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ interface ChatMessageItem {
   recipientId: string;
   text: string;
   timeLabel: string;
+  readAt?: string | null;
 }
 
 interface AfriCallChatPanelProps {
@@ -60,6 +62,7 @@ export function AfriCallChatPanel({
   const pickerContainerRef = useRef<HTMLDivElement | null>(null);
   const activeWsRef = useRef<WebSocket | null>(null);
   const wsHandlerRef = useRef<((event: MessageEvent) => void) | null>(null);
+  const markingReadInFlightRef = useRef<Set<string>>(new Set());
 
   const normalizedMyPeerId = (myPeerId || '').trim().toUpperCase();
 
@@ -234,6 +237,57 @@ export function AfriCallChatPanel({
     Boolean(effectiveRecipientId) &&
     (effectiveRecipientId !== 'general' || isAdminAuthenticated);
 
+  // Marquer automatiquement comme lus les messages reçus dans la conversation directe active
+  const markConversationRead = useCallback(
+    async (senderPeerId: string) => {
+      const targetSender = (senderPeerId || '').trim();
+      const readerId = (myPeerId || '').trim();
+      if (!targetSender || !readerId || targetSender.toLowerCase() === 'general') return;
+      const key = `${targetSender.toUpperCase()}->${readerId.toUpperCase()}`;
+      if (markingReadInFlightRef.current.has(key)) return;
+      markingReadInFlightRef.current.add(key);
+      try {
+        const res = await fetch('/api/call/messages/read', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'x-afri-user-id': readerId,
+          },
+          body: JSON.stringify({
+            senderId: targetSender,
+            recipientId: readerId,
+          }),
+        });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          ok?: boolean;
+          readAt?: string;
+          messageIds?: Array<number | string>;
+        };
+        if (data.ok && data.readAt) {
+          const readTimestamp = data.readAt;
+          const idSet = Array.isArray(data.messageIds)
+            ? new Set(data.messageIds.map((id) => String(id)))
+            : null;
+          setMessages((prev) =>
+            prev.map((m) => {
+              const isFromSender = m.senderId.trim().toUpperCase() === targetSender.toUpperCase();
+              const isForMe = m.recipientId.trim().toUpperCase() === readerId.toUpperCase();
+              if (!isFromSender || !isForMe || m.readAt) return m;
+              if (idSet && idSet.size > 0 && !idSet.has(String(m.id))) return m;
+              return { ...m, readAt: readTimestamp };
+            })
+          );
+        }
+      } catch {
+        // Ignorer en cas de coupure réseau temporaire
+      } finally {
+        markingReadInFlightRef.current.delete(key);
+      }
+    },
+    [myPeerId]
+  );
+
   // Charger l'historique des messages depuis PostgreSQL / API
   const fetchMessages = useCallback(async () => {
     const activeTarget = effectiveRecipientId || recipientId;
@@ -253,6 +307,7 @@ export function AfriCallChatPanel({
             recipientId: string;
             text: string;
             createdAt: string;
+            readAt?: string | null;
           }>;
         };
         if (data.ok && Array.isArray(data.messages)) {
@@ -274,9 +329,22 @@ export function AfriCallChatPanel({
               recipientId: m.recipientId,
               text: m.text,
               timeLabel,
+              readAt: m.readAt ?? null,
             };
           });
           setMessages(formatted);
+          if (
+            activeTarget !== 'general' &&
+            myPeerId &&
+            formatted.some(
+              (m) =>
+                m.senderId.trim().toUpperCase() === activeTarget.trim().toUpperCase() &&
+                m.recipientId.trim().toUpperCase() === myPeerId.trim().toUpperCase() &&
+                !m.readAt
+            )
+          ) {
+            void markConversationRead(activeTarget);
+          }
         }
       }
     } catch {
@@ -284,11 +352,26 @@ export function AfriCallChatPanel({
     } finally {
       setIsLoading(false);
     }
-  }, [effectiveRecipientId, recipientId, myPeerId]);
+  }, [effectiveRecipientId, recipientId, myPeerId, markConversationRead]);
 
   useEffect(() => {
     void fetchMessages();
   }, [fetchMessages]);
+
+  // Déclencher le marquage lu si des messages non lus sont affichés dans la discussion ouverte
+  useEffect(() => {
+    const activeTarget = effectiveRecipientId || recipientId;
+    if (!activeTarget || activeTarget === 'general' || !myPeerId) return;
+    const hasUnreadIncoming = messages.some(
+      (m) =>
+        m.senderId.trim().toUpperCase() === activeTarget.trim().toUpperCase() &&
+        m.recipientId.trim().toUpperCase() === myPeerId.trim().toUpperCase() &&
+        !m.readAt
+    );
+    if (hasUnreadIncoming) {
+      void markConversationRead(activeTarget);
+    }
+  }, [effectiveRecipientId, recipientId, myPeerId, messages, markConversationRead]);
 
   // Écouter les messages WebSocket entrants et suppressions/effacements en temps réel
   // Garde le listener synchronisé même si le WebSocket se connecte ou se reconnecte après le montage
@@ -308,11 +391,14 @@ export function AfriCallChatPanel({
             ? (parsed.id as string | number)
             : `msg-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
 
+        const normActive = activeTarget.trim().toUpperCase();
+        const normSender = senderId.trim().toUpperCase();
+        const normRec = recId.trim().toUpperCase();
         if (
           activeTarget === 'general'
             ? recId === 'general'
-            : (recId === activeTarget && senderId === myPeerId) ||
-              (senderId === activeTarget && recId === myPeerId)
+            : (normRec === normActive && normSender === normalizedMyPeerId) ||
+              (normSender === normActive && normRec === normalizedMyPeerId)
         ) {
           let timeLabel = 'À l’instant';
           try {
@@ -332,6 +418,7 @@ export function AfriCallChatPanel({
             recipientId: recId,
             text,
             timeLabel,
+            readAt: typeof parsed.readAt === 'string' ? parsed.readAt : null,
           };
 
           setMessages((prev) => {
@@ -346,6 +433,42 @@ export function AfriCallChatPanel({
             }
             return [...prev, newMsg];
           });
+
+          if (
+            activeTarget !== 'general' &&
+            normSender === normActive &&
+            normRec === normalizedMyPeerId
+          ) {
+            void markConversationRead(senderId);
+          }
+        }
+        return;
+      }
+
+      if (parsed.type === 'message_read') {
+        const readSender = String(parsed.senderId || '').trim().toUpperCase();
+        const readRecipient = String(parsed.recipientId || '').trim().toUpperCase();
+        const readAt =
+          typeof parsed.readAt === 'string' && parsed.readAt.trim()
+            ? parsed.readAt.trim()
+            : new Date().toISOString();
+        const readIds = Array.isArray(parsed.messageIds)
+          ? new Set(parsed.messageIds.map((id) => String(id)))
+          : null;
+        if (
+          readSender &&
+          readRecipient &&
+          readSender === normalizedMyPeerId &&
+          readRecipient === activeTarget.trim().toUpperCase()
+        ) {
+          setMessages((prev) =>
+            prev.map((m) => {
+              if (m.senderId.trim().toUpperCase() !== normalizedMyPeerId) return m;
+              if (m.readAt) return m;
+              if (readIds && readIds.size > 0 && !readIds.has(String(m.id))) return m;
+              return { ...m, readAt };
+            })
+          );
         }
         return;
       }
@@ -671,7 +794,7 @@ export function AfriCallChatPanel({
                 setRecipientSearch(e.target.value);
                 setRecipientMenuOpen(true);
               }}
-              placeholder="Filtrer par nom ou AFRI-XXXXXX..."
+              placeholder="Nom ou ID AFRI..."
               className="w-full pl-8 pr-16 py-2 min-h-[38px] text-xs bg-white border border-[#0B5D3B]/30 rounded-lg text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-amber-400"
             />
             {recipientSearch && (
@@ -716,12 +839,10 @@ export function AfriCallChatPanel({
                     </div>
                     <p className="text-[11px] font-medium text-[#4B5563] leading-tight mt-0.5 inline-flex items-center gap-1 whitespace-nowrap">
                       <span
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                          onlineUserCount > 0 ? 'bg-emerald-500' : 'bg-gray-300'
-                        }`}
+                        className="w-1.5 h-1.5 rounded-full shrink-0 bg-emerald-500"
                         aria-hidden="true"
                       />
-                      <span>• {onlineUserCount} en ligne</span>
+                      <span>{onlineUserCount} en ligne</span>
                     </p>
                   </div>
                 </>
@@ -787,32 +908,30 @@ export function AfriCallChatPanel({
                             : 'hover:bg-[#F8FAFC] border border-transparent'
                         }`}
                       >
-                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                        <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
                           <span className="w-8 h-8 rounded-lg bg-[#EBF7F0] border border-[#0B5D3B]/20 inline-flex items-center justify-center shrink-0">
                             <Globe className="w-4 h-4 text-[#14532d]" aria-hidden="true" />
                           </span>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="text-xs font-bold text-[#111827] whitespace-nowrap">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+                              <span className="text-xs font-bold text-[#111827] truncate">
                                 Canal général
                               </span>
-                              <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-bold whitespace-nowrap">
+                              <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-bold whitespace-nowrap shrink-0">
                                 Salon public
                               </span>
                             </div>
                             <p className="text-[11px] font-medium text-[#4B5563] leading-tight mt-0.5 inline-flex items-center gap-1 whitespace-nowrap">
                               <span
-                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                                  onlineUserCount > 0 ? 'bg-emerald-500' : 'bg-gray-300'
-                                }`}
+                                className="w-1.5 h-1.5 rounded-full shrink-0 bg-emerald-500"
                                 aria-hidden="true"
                               />
-                              <span>• {onlineUserCount} en ligne</span>
+                              <span>{onlineUserCount} en ligne</span>
                             </p>
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center shrink-0 ml-auto">
                           <span
                             className={`w-4 h-4 rounded-full border-2 inline-flex items-center justify-center shrink-0 ${
                               effectiveRecipientId === 'general'
@@ -962,7 +1081,29 @@ export function AfriCallChatPanel({
                     }`}
                   >
                     <span>{m.timeLabel}</span>
-                    {isMe && <Check className="w-3 h-3 text-amber-300" aria-hidden="true" />}
+                    {isMe &&
+                      (effectiveRecipientId !== 'general' && Boolean(m.readAt) ? (
+                        <span
+                          data-testid={`msg-read-receipt-${m.id}`}
+                          title="Lu"
+                          aria-label="Lu"
+                          className="inline-flex items-center shrink-0"
+                        >
+                          <CheckCheck
+                            className="w-3.5 h-3.5 text-amber-300 drop-shadow-[0_0_4px_rgba(252,211,77,0.75)]"
+                            aria-hidden="true"
+                          />
+                        </span>
+                      ) : (
+                        <span
+                          data-testid={`msg-sent-receipt-${m.id}`}
+                          title="Envoyé"
+                          aria-label="Envoyé"
+                          className="inline-flex items-center shrink-0"
+                        >
+                          <Check className="w-3 h-3 text-emerald-200" aria-hidden="true" />
+                        </span>
+                      ))}
                     {(isMe || (isAdminAuthenticated && effectiveRecipientId === 'general')) && (
                       <button
                         type="button"

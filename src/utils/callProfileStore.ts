@@ -87,6 +87,7 @@ export class CallProfileStore {
     recipientId: string;
     text: string;
     createdAt: string;
+    readAt: string | null;
   }> = [];
   private nextMemoryMessageId = 1;
   private memoryVoiceNotes: StoredVoiceNote[] = [];
@@ -152,8 +153,12 @@ export class CallProfileStore {
           sender_name VARCHAR(64) NOT NULL,
           recipient_id VARCHAR(32) NOT NULL,
           text TEXT NOT NULL,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          read_at TIMESTAMPTZ NULL
         );
+
+        ALTER TABLE messages
+          ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ NULL;
 
         CREATE TABLE IF NOT EXISTS calls (
           id SERIAL PRIMARY KEY,
@@ -379,19 +384,20 @@ export class CallProfileStore {
     senderName: string;
     recipientId: string;
     text: string;
-  }): Promise<{ id: number; createdAt: string }> {
+  }): Promise<{ id: number; createdAt: string; readAt: string | null }> {
     const createdAt = new Date().toISOString();
     if (this.pool && this.pgReady) {
       try {
         const res = await this.pool.query(
-          `INSERT INTO messages (sender_id, sender_name, recipient_id, text, created_at)
-           VALUES ($1, $2, $3, $4, $5::timestamptz) RETURNING id, created_at`,
+          `INSERT INTO messages (sender_id, sender_name, recipient_id, text, created_at, read_at)
+           VALUES ($1, $2, $3, $4, $5::timestamptz, NULL) RETURNING id, created_at, read_at`,
           [msg.senderId, msg.senderName, msg.recipientId, msg.text, createdAt]
         );
         if (res.rows.length > 0) {
           return {
             id: Number(res.rows[0].id),
             createdAt: new Date(res.rows[0].created_at).toISOString(),
+            readAt: res.rows[0].read_at ? new Date(res.rows[0].read_at).toISOString() : null,
           };
         }
       } catch {
@@ -406,11 +412,12 @@ export class CallProfileStore {
       recipientId: msg.recipientId,
       text: msg.text,
       createdAt,
+      readAt: null,
     });
     if (this.memoryMessages.length > 500) {
       this.memoryMessages = this.memoryMessages.slice(-500);
     }
-    return { id, createdAt };
+    return { id, createdAt, readAt: null };
   }
 
   public async getMessages(
@@ -424,6 +431,7 @@ export class CallProfileStore {
       recipientId: string;
       text: string;
       createdAt: string;
+      readAt: string | null;
     }>
   > {
     const target = (recipientId || 'general').trim();
@@ -433,22 +441,22 @@ export class CallProfileStore {
         let query: string;
         let params: string[];
         if (target === 'general') {
-          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at
+          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at, read_at
                    FROM messages
                    WHERE recipient_id = 'general'
                    ORDER BY created_at ASC LIMIT 200`;
           params = [];
         } else if (viewer) {
-          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at
+          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at, read_at
                    FROM messages
-                   WHERE (sender_id = $1 AND recipient_id = $2)
-                      OR (sender_id = $2 AND recipient_id = $1)
+                   WHERE (UPPER(sender_id) = UPPER($1) AND UPPER(recipient_id) = UPPER($2))
+                      OR (UPPER(sender_id) = UPPER($2) AND UPPER(recipient_id) = UPPER($1))
                    ORDER BY created_at ASC LIMIT 200`;
           params = [viewer, target];
         } else {
-          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at
+          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at, read_at
                    FROM messages
-                   WHERE recipient_id = $1 OR sender_id = $1
+                   WHERE UPPER(recipient_id) = UPPER($1) OR UPPER(sender_id) = UPPER($1)
                    ORDER BY created_at ASC LIMIT 200`;
           params = [target];
         }
@@ -460,6 +468,7 @@ export class CallProfileStore {
           recipientId: row.recipient_id,
           text: row.text,
           createdAt: new Date(row.created_at).toISOString(),
+          readAt: row.read_at ? new Date(row.read_at).toISOString() : null,
         }));
       } catch {
         // fallback
@@ -469,17 +478,77 @@ export class CallProfileStore {
       return this.memoryMessages.filter((m) => m.recipientId === 'general').slice(-200);
     }
     if (viewer) {
+      const v = viewer.toUpperCase();
+      const t = target.toUpperCase();
       return this.memoryMessages
         .filter(
           (m) =>
-            (m.senderId === viewer && m.recipientId === target) ||
-            (m.senderId === target && m.recipientId === viewer)
+            (m.senderId.toUpperCase() === v && m.recipientId.toUpperCase() === t) ||
+            (m.senderId.toUpperCase() === t && m.recipientId.toUpperCase() === v)
         )
         .slice(-200);
     }
+    const t = target.toUpperCase();
     return this.memoryMessages
-      .filter((m) => m.recipientId === target || m.senderId === target)
+      .filter((m) => m.recipientId.toUpperCase() === t || m.senderId.toUpperCase() === t)
       .slice(-200);
+  }
+
+  public async markMessagesRead(params: {
+    senderId: string;
+    recipientId: string;
+  }): Promise<{
+    updatedCount: number;
+    readAt: string;
+    messageIds: number[];
+  }> {
+    const sender = (params.senderId || '').trim();
+    const recipient = (params.recipientId || '').trim();
+    const readAt = new Date().toISOString();
+    if (!sender || !recipient || sender.toLowerCase() === 'general' || recipient.toLowerCase() === 'general') {
+      return { updatedCount: 0, readAt, messageIds: [] };
+    }
+
+    if (this.pool && this.pgReady) {
+      try {
+        const res = await this.pool.query(
+          `UPDATE messages
+           SET read_at = $3::timestamptz
+           WHERE UPPER(sender_id) = UPPER($1)
+             AND UPPER(recipient_id) = UPPER($2)
+             AND read_at IS NULL
+           RETURNING id`,
+          [sender, recipient, readAt]
+        );
+        const ids = res.rows.map((r) => Number(r.id)).filter((n) => Number.isFinite(n));
+        return {
+          updatedCount: ids.length,
+          readAt,
+          messageIds: ids,
+        };
+      } catch {
+        // fallback mémoire
+      }
+    }
+
+    const sUpper = sender.toUpperCase();
+    const rUpper = recipient.toUpperCase();
+    const ids: number[] = [];
+    for (const m of this.memoryMessages) {
+      if (
+        m.senderId.toUpperCase() === sUpper &&
+        m.recipientId.toUpperCase() === rUpper &&
+        !m.readAt
+      ) {
+        m.readAt = readAt;
+        ids.push(m.id);
+      }
+    }
+    return {
+      updatedCount: ids.length,
+      readAt,
+      messageIds: ids,
+    };
   }
 
   public async deleteMessage(params: {

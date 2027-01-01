@@ -589,6 +589,35 @@ export class CallSignalingHub {
     return notified;
   }
 
+  public notifyMessagesRead(payload: {
+    senderId: string;
+    recipientId: string;
+    readAt: string;
+    messageIds?: Array<number | string>;
+  }): number {
+    const packet = {
+      type: 'message_read',
+      senderId: payload.senderId,
+      recipientId: payload.recipientId,
+      readAt: payload.readAt,
+      ...(Array.isArray(payload.messageIds) ? { messageIds: payload.messageIds } : {}),
+    };
+
+    let notified = 0;
+    const seen = new Set<string>();
+    for (const pid of [payload.senderId, payload.recipientId]) {
+      const normalized = (pid || '').trim().toUpperCase();
+      if (!normalized || seen.has(normalized)) continue;
+      seen.add(normalized);
+      const peer = this.peers.get(normalized);
+      if (peer?.transport?.isOpen()) {
+        peer.transport.sendJson(packet);
+        notified += 1;
+      }
+    }
+    return notified;
+  }
+
   public notifyConversationCleared(payload: {
     recipientId: string;
     clearedBy: string;
@@ -774,6 +803,27 @@ export class CallSignalingHub {
       case 'chat:message':
         this.handleChatWebSocketMessage(sender, parsed);
         break;
+      case 'message_read': {
+        const targetSenderId =
+          typeof parsed.senderId === 'string' ? parsed.senderId.trim().toUpperCase() : '';
+        if (!targetSenderId || targetSenderId === 'GENERAL') break;
+        const readAt =
+          typeof parsed.readAt === 'string' && parsed.readAt.trim()
+            ? parsed.readAt.trim()
+            : new Date().toISOString();
+        const messageIds = Array.isArray(parsed.messageIds)
+          ? parsed.messageIds.filter(
+              (id): id is number | string => typeof id === 'number' || typeof id === 'string'
+            )
+          : undefined;
+        this.notifyMessagesRead({
+          senderId: targetSenderId,
+          recipientId: sender.peerId,
+          readAt,
+          messageIds,
+        });
+        break;
+      }
       default:
         transport.sendJson({
           type: 'error',

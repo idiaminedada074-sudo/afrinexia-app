@@ -180,7 +180,7 @@ export function ModuleContainer({
           <button
             type="button"
             onClick={onBack}
-            className="px-3.5 sm:px-4 py-2 min-h-[40px] bg-[#0f3d22] hover:bg-[#1a6638] text-white border border-[#d97706] rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 cursor-pointer shadow-xs transition-colors"
+            className="px-3.5 sm:px-4 py-2 min-h-[40px] bg-[#0f3d22] hover:bg-[#1a6638] text-white border border-[#d97706] rounded-xl text-xs font-semibold leading-none inline-flex items-center gap-2 cursor-pointer shadow-xs transition-colors"
           >
             <ArrowLeft className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>
@@ -192,23 +192,23 @@ export function ModuleContainer({
 
           <div className="flex items-center gap-2 bg-white/10 border border-[#d97706]/60 rounded-xl px-2.5 py-1 shadow-2xs shrink-0">
             <OfficialLogoSymbol customLogo={customLogo} size={24} className="border-[#d97706]/70" />
-            <span className="font-extrabold text-white text-[11px] hidden sm:inline">AFRINEXIA</span>
+            <span className="font-bold text-white text-xs leading-none hidden sm:inline">AFRINEXIA</span>
           </div>
         </div>
 
         <div className="flex items-center gap-3.5 min-w-0 pr-1">
           <ModuleMedallion id={mod.id} size={56} className="shadow-md shrink-0" />
-          <div className="min-w-0 flex-1 space-y-0.5">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 leading-snug">
-              <span className="text-[11px] sm:text-xs font-extrabold text-[#fcd34d] uppercase tracking-wide">
+          <div className="min-w-0 flex-1 space-y-1">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 leading-none">
+              <span className="text-xs font-semibold leading-none text-[#fcd34d]">
                 Module {String(displayOrder).padStart(2, '0')}
               </span>
-              <span className="text-[#f59e0b]/80 text-[11px] sm:text-xs" aria-hidden="true">·</span>
-              <span className="text-[11px] sm:text-xs font-semibold text-gray-100">
+              <span className="text-[#f59e0b]/80 text-xs leading-none" aria-hidden="true">·</span>
+              <span className="text-xs font-semibold leading-none text-gray-100">
                 {displayCategory}
               </span>
               <span
-                className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold shrink-0 ${statusTextClass}`}
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold leading-none shrink-0 ${statusTextClass}`}
               >
                 <span
                   className={`w-2 h-2 rounded-full shrink-0 ${statusDotClass}`}
@@ -217,13 +217,13 @@ export function ModuleContainer({
                 <span>{formatModuleStatusLabel(effectiveStatus)}</span>
               </span>
             </div>
-            <h2 className="font-display text-[17px] sm:text-2xl font-extrabold text-white leading-tight tracking-tight sm:tracking-normal break-normal hyphens-none">
+            <h1 className="font-sans text-2xl sm:text-3xl font-bold text-white tracking-tight leading-tight break-normal hyphens-none">
               {String(displayOrder).padStart(2, '0')}. {mod.name}
-            </h2>
+            </h1>
           </div>
         </div>
 
-        <p className="text-xs sm:text-sm font-medium text-gray-100 pt-2 border-t border-[#d97706]/40 leading-relaxed">
+        <p className="text-sm font-normal text-gray-100 pt-2 border-t border-[#d97706]/40 leading-relaxed">
           {mod.tagline}
         </p>
       </div>

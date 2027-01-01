@@ -414,6 +414,28 @@ var CallSignalingHub = class {
     }
     return notified;
   }
+  notifyMessagesRead(payload) {
+    const packet = {
+      type: "message_read",
+      senderId: payload.senderId,
+      recipientId: payload.recipientId,
+      readAt: payload.readAt,
+      ...Array.isArray(payload.messageIds) ? { messageIds: payload.messageIds } : {}
+    };
+    let notified = 0;
+    const seen = /* @__PURE__ */ new Set();
+    for (const pid of [payload.senderId, payload.recipientId]) {
+      const normalized = (pid || "").trim().toUpperCase();
+      if (!normalized || seen.has(normalized)) continue;
+      seen.add(normalized);
+      const peer = this.peers.get(normalized);
+      if (peer?.transport?.isOpen()) {
+        peer.transport.sendJson(packet);
+        notified += 1;
+      }
+    }
+    return notified;
+  }
   notifyConversationCleared(payload) {
     const packet = {
       type: "chat:clear",
@@ -575,6 +597,21 @@ var CallSignalingHub = class {
       case "chat:message":
         this.handleChatWebSocketMessage(sender, parsed);
         break;
+      case "message_read": {
+        const targetSenderId = typeof parsed.senderId === "string" ? parsed.senderId.trim().toUpperCase() : "";
+        if (!targetSenderId || targetSenderId === "GENERAL") break;
+        const readAt = typeof parsed.readAt === "string" && parsed.readAt.trim() ? parsed.readAt.trim() : (/* @__PURE__ */ new Date()).toISOString();
+        const messageIds = Array.isArray(parsed.messageIds) ? parsed.messageIds.filter(
+          (id) => typeof id === "number" || typeof id === "string"
+        ) : void 0;
+        this.notifyMessagesRead({
+          senderId: targetSenderId,
+          recipientId: sender.peerId,
+          readAt,
+          messageIds
+        });
+        break;
+      }
       default:
         transport.sendJson({
           type: "error",
@@ -1246,8 +1283,12 @@ var CallProfileStore = class {
           sender_name VARCHAR(64) NOT NULL,
           recipient_id VARCHAR(32) NOT NULL,
           text TEXT NOT NULL,
-          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          read_at TIMESTAMPTZ NULL
         );
+
+        ALTER TABLE messages
+          ADD COLUMN IF NOT EXISTS read_at TIMESTAMPTZ NULL;
 
         CREATE TABLE IF NOT EXISTS calls (
           id SERIAL PRIMARY KEY,
@@ -1430,14 +1471,15 @@ var CallProfileStore = class {
     if (this.pool && this.pgReady) {
       try {
         const res = await this.pool.query(
-          `INSERT INTO messages (sender_id, sender_name, recipient_id, text, created_at)
-           VALUES ($1, $2, $3, $4, $5::timestamptz) RETURNING id, created_at`,
+          `INSERT INTO messages (sender_id, sender_name, recipient_id, text, created_at, read_at)
+           VALUES ($1, $2, $3, $4, $5::timestamptz, NULL) RETURNING id, created_at, read_at`,
           [msg.senderId, msg.senderName, msg.recipientId, msg.text, createdAt]
         );
         if (res.rows.length > 0) {
           return {
             id: Number(res.rows[0].id),
-            createdAt: new Date(res.rows[0].created_at).toISOString()
+            createdAt: new Date(res.rows[0].created_at).toISOString(),
+            readAt: res.rows[0].read_at ? new Date(res.rows[0].read_at).toISOString() : null
           };
         }
       } catch {
@@ -1450,12 +1492,13 @@ var CallProfileStore = class {
       senderName: msg.senderName,
       recipientId: msg.recipientId,
       text: msg.text,
-      createdAt
+      createdAt,
+      readAt: null
     });
     if (this.memoryMessages.length > 500) {
       this.memoryMessages = this.memoryMessages.slice(-500);
     }
-    return { id, createdAt };
+    return { id, createdAt, readAt: null };
   }
   async getMessages(recipientId, userId) {
     const target = (recipientId || "general").trim();
@@ -1465,22 +1508,22 @@ var CallProfileStore = class {
         let query;
         let params;
         if (target === "general") {
-          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at
+          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at, read_at
                    FROM messages
                    WHERE recipient_id = 'general'
                    ORDER BY created_at ASC LIMIT 200`;
           params = [];
         } else if (viewer) {
-          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at
+          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at, read_at
                    FROM messages
-                   WHERE (sender_id = $1 AND recipient_id = $2)
-                      OR (sender_id = $2 AND recipient_id = $1)
+                   WHERE (UPPER(sender_id) = UPPER($1) AND UPPER(recipient_id) = UPPER($2))
+                      OR (UPPER(sender_id) = UPPER($2) AND UPPER(recipient_id) = UPPER($1))
                    ORDER BY created_at ASC LIMIT 200`;
           params = [viewer, target];
         } else {
-          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at
+          query = `SELECT id, sender_id, sender_name, recipient_id, text, created_at, read_at
                    FROM messages
-                   WHERE recipient_id = $1 OR sender_id = $1
+                   WHERE UPPER(recipient_id) = UPPER($1) OR UPPER(sender_id) = UPPER($1)
                    ORDER BY created_at ASC LIMIT 200`;
           params = [target];
         }
@@ -1491,7 +1534,8 @@ var CallProfileStore = class {
           senderName: row.sender_name,
           recipientId: row.recipient_id,
           text: row.text,
-          createdAt: new Date(row.created_at).toISOString()
+          createdAt: new Date(row.created_at).toISOString(),
+          readAt: row.read_at ? new Date(row.read_at).toISOString() : null
         }));
       } catch {
       }
@@ -1500,11 +1544,56 @@ var CallProfileStore = class {
       return this.memoryMessages.filter((m) => m.recipientId === "general").slice(-200);
     }
     if (viewer) {
+      const v = viewer.toUpperCase();
+      const t2 = target.toUpperCase();
       return this.memoryMessages.filter(
-        (m) => m.senderId === viewer && m.recipientId === target || m.senderId === target && m.recipientId === viewer
+        (m) => m.senderId.toUpperCase() === v && m.recipientId.toUpperCase() === t2 || m.senderId.toUpperCase() === t2 && m.recipientId.toUpperCase() === v
       ).slice(-200);
     }
-    return this.memoryMessages.filter((m) => m.recipientId === target || m.senderId === target).slice(-200);
+    const t = target.toUpperCase();
+    return this.memoryMessages.filter((m) => m.recipientId.toUpperCase() === t || m.senderId.toUpperCase() === t).slice(-200);
+  }
+  async markMessagesRead(params) {
+    const sender = (params.senderId || "").trim();
+    const recipient = (params.recipientId || "").trim();
+    const readAt = (/* @__PURE__ */ new Date()).toISOString();
+    if (!sender || !recipient || sender.toLowerCase() === "general" || recipient.toLowerCase() === "general") {
+      return { updatedCount: 0, readAt, messageIds: [] };
+    }
+    if (this.pool && this.pgReady) {
+      try {
+        const res = await this.pool.query(
+          `UPDATE messages
+           SET read_at = $3::timestamptz
+           WHERE UPPER(sender_id) = UPPER($1)
+             AND UPPER(recipient_id) = UPPER($2)
+             AND read_at IS NULL
+           RETURNING id`,
+          [sender, recipient, readAt]
+        );
+        const ids2 = res.rows.map((r) => Number(r.id)).filter((n) => Number.isFinite(n));
+        return {
+          updatedCount: ids2.length,
+          readAt,
+          messageIds: ids2
+        };
+      } catch {
+      }
+    }
+    const sUpper = sender.toUpperCase();
+    const rUpper = recipient.toUpperCase();
+    const ids = [];
+    for (const m of this.memoryMessages) {
+      if (m.senderId.toUpperCase() === sUpper && m.recipientId.toUpperCase() === rUpper && !m.readAt) {
+        m.readAt = readAt;
+        ids.push(m.id);
+      }
+    }
+    return {
+      updatedCount: ids.length,
+      readAt,
+      messageIds: ids
+    };
   }
   async deleteMessage(params) {
     const numericId = Number(params.messageId);
@@ -8987,6 +9076,39 @@ ${AFRICA_AI_ANTI_HALLUCINATION_RULE}`,
       res.status(500).json({ ok: false, error: "Erreur lors de l\u2019effacement de la discussion." });
     }
   };
+  const handleMarkMessagesReadRoute = async (req, res) => {
+    try {
+      const body = req.body ?? {};
+      const senderId = (typeof body.senderId === "string" ? body.senderId : "") || (typeof req.query.senderId === "string" ? req.query.senderId : "");
+      const recipientId = (typeof body.recipientId === "string" ? body.recipientId : "") || (typeof req.headers["x-afri-user-id"] === "string" ? req.headers["x-afri-user-id"] : "") || (typeof req.query.recipientId === "string" ? req.query.recipientId : "");
+      if (!senderId.trim() || !recipientId.trim()) {
+        res.status(400).json({ ok: false, error: "senderId et recipientId requis." });
+        return;
+      }
+      const result = await callProfileStore.markMessagesRead({
+        senderId,
+        recipientId
+      });
+      if (result.updatedCount > 0) {
+        callSignalingHub.notifyMessagesRead({
+          senderId,
+          recipientId,
+          readAt: result.readAt,
+          messageIds: result.messageIds
+        });
+      }
+      res.json({
+        ok: true,
+        updatedCount: result.updatedCount,
+        readAt: result.readAt,
+        messageIds: result.messageIds
+      });
+    } catch {
+      res.status(500).json({ ok: false, error: "Erreur lors du marquage de lecture." });
+    }
+  };
+  app.post("/api/messages/read", handleMarkMessagesReadRoute);
+  app.post("/api/call/messages/read", handleMarkMessagesReadRoute);
   app.delete("/api/messages/:id", handleDeleteMessageRoute);
   app.delete("/api/call/messages/:id", handleDeleteMessageRoute);
   app.delete("/api/messages", handleClearMessagesRoute);

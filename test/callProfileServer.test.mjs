@@ -364,3 +364,61 @@ test('6. Routes Express DELETE /api/messages/:id et DELETE /api/messages bout-en
   }
 });
 
+test('7. Accusés de lecture : readAt initial null, marquage ciblé expéditeur -> lecteur et idempotence', async () => {
+  const store = new CallProfileStore({ filePath: null, databaseUrl: '' });
+  await store.init();
+
+  const m1 = await store.saveMessage({
+    senderId: 'AFRI-AAA111',
+    senderName: 'Alice',
+    recipientId: 'AFRI-BBB222',
+    text: 'Salut Bob',
+  });
+  const m2 = await store.saveMessage({
+    senderId: 'AFRI-BBB222',
+    senderName: 'Bob',
+    recipientId: 'AFRI-AAA111',
+    text: 'Salut Alice',
+  });
+  const mGen = await store.saveMessage({
+    senderId: 'AFRI-AAA111',
+    senderName: 'Alice',
+    recipientId: 'general',
+    text: 'Message public',
+  });
+
+  assert.equal(m1.readAt, null);
+  assert.equal(m2.readAt, null);
+  assert.equal(mGen.readAt, null);
+
+  // Le canal général ne déclenche pas de marquage lu individuel
+  const genRead = await store.markMessagesRead({
+    senderId: 'AFRI-AAA111',
+    recipientId: 'general',
+  });
+  assert.equal(genRead.updatedCount, 0);
+
+  // Bob ouvre la discussion avec Alice -> seul le message d'Alice vers Bob est marqué lu
+  const readRes = await store.markMessagesRead({
+    senderId: 'afri-aaa111',
+    recipientId: 'AFRI-BBB222',
+  });
+  assert.equal(readRes.updatedCount, 1);
+  assert.deepEqual(readRes.messageIds, [m1.id]);
+  assert.ok(readRes.readAt);
+
+  const thread = await store.getMessages('AFRI-BBB222', 'AFRI-AAA111');
+  const storedM1 = thread.find((m) => m.id === m1.id);
+  const storedM2 = thread.find((m) => m.id === m2.id);
+  assert.equal(storedM1.readAt, readRes.readAt);
+  assert.equal(storedM2.readAt, null);
+
+  // Idempotence : un second appel ne modifie rien
+  const readAgain = await store.markMessagesRead({
+    senderId: 'AFRI-AAA111',
+    recipientId: 'AFRI-BBB222',
+  });
+  assert.equal(readAgain.updatedCount, 0);
+
+  await store.close();
+});

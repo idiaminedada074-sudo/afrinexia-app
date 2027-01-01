@@ -1660,6 +1660,49 @@ Règles :
     }
   };
 
+  const handleMarkMessagesReadRoute = async (req: express.Request, res: express.Response) => {
+    try {
+      const body = (req.body ?? {}) as Record<string, unknown>;
+      const senderId =
+        (typeof body.senderId === 'string' ? body.senderId : '') ||
+        (typeof req.query.senderId === 'string' ? req.query.senderId : '');
+      const recipientId =
+        (typeof body.recipientId === 'string' ? body.recipientId : '') ||
+        (typeof req.headers['x-afri-user-id'] === 'string' ? req.headers['x-afri-user-id'] : '') ||
+        (typeof req.query.recipientId === 'string' ? req.query.recipientId : '');
+
+      if (!senderId.trim() || !recipientId.trim()) {
+        res.status(400).json({ ok: false, error: 'senderId et recipientId requis.' });
+        return;
+      }
+
+      const result = await callProfileStore.markMessagesRead({
+        senderId,
+        recipientId,
+      });
+
+      if (result.updatedCount > 0) {
+        callSignalingHub.notifyMessagesRead({
+          senderId,
+          recipientId,
+          readAt: result.readAt,
+          messageIds: result.messageIds,
+        });
+      }
+
+      res.json({
+        ok: true,
+        updatedCount: result.updatedCount,
+        readAt: result.readAt,
+        messageIds: result.messageIds,
+      });
+    } catch {
+      res.status(500).json({ ok: false, error: 'Erreur lors du marquage de lecture.' });
+    }
+  };
+
+  app.post('/api/messages/read', handleMarkMessagesReadRoute);
+  app.post('/api/call/messages/read', handleMarkMessagesReadRoute);
   app.delete('/api/messages/:id', handleDeleteMessageRoute);
   app.delete('/api/call/messages/:id', handleDeleteMessageRoute);
   app.delete('/api/messages', handleClearMessagesRoute);

@@ -74,7 +74,7 @@ export function HomeHub({
     const label = formatModuleStatusLabel(status);
     if (status === 'disponible') {
       return (
-        <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold text-emerald-300 leading-tight">
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-300 leading-none">
           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{label}</span>
         </span>
@@ -82,14 +82,14 @@ export function HomeHub({
     }
     if (status === 'en-test') {
       return (
-        <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-bold text-[#fcd34d] leading-tight">
+        <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#fcd34d] leading-none">
           <FlaskConical className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
           <span>{label}</span>
         </span>
       );
     }
     return (
-      <span className="inline-flex items-center gap-1 text-[10px] sm:text-xs font-semibold text-white leading-tight">
+      <span className="inline-flex items-center gap-1 text-xs font-semibold text-white leading-none">
         <Clock className="w-3.5 h-3.5 shrink-0 text-[#fcd34d]" aria-hidden="true" />
         <span>{label}</span>
       </span>
@@ -103,12 +103,12 @@ export function HomeHub({
           <div className="lg:col-span-7 bg-[#14532d] border-2 border-[#d97706] rounded-2xl p-5 sm:p-8 flex flex-col justify-between antialiased shadow-sm w-full max-w-full">
             <div>
               <div className="mb-4">
-                <OfficialLogo customLogo={customLogo} size={52} theme="dark" className="inline-flex max-w-full" />
+                <OfficialLogo customLogo={customLogo} size={52} theme="dark" asHeading className="inline-flex max-w-full" />
               </div>
-              <p className="text-xs sm:text-sm font-semibold text-[#fcd34d] tracking-wide mb-2">
+              <p className="text-xs font-semibold text-[#fcd34d] leading-none mb-2">
                 Marché pilote : Brazzaville, République du Congo
               </p>
-              <p className="mt-3 text-base text-white leading-relaxed max-w-2xl antialiased">
+              <p className="mt-3 text-sm font-normal text-white/95 leading-relaxed max-w-2xl antialiased">
                 Un écosystème numérique modulaire qui réunit intelligence artificielle, langues locales,
                 communication, commerce, culture, actualités vérifiées, cartes, formation et gouvernance
                 dans une interface claire et économe en données.
@@ -136,18 +136,18 @@ export function HomeHub({
 
           <div className="lg:col-span-5 rounded-2xl bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 p-5 sm:p-7 flex flex-col justify-between gap-5 shadow-sm text-[#111827] min-w-0 w-full max-w-full antialiased">
             <div className="flex flex-col gap-3 min-w-0">
-              <h2 className="font-display text-xl sm:text-2xl font-extrabold text-[#111827] leading-snug tracking-tight break-normal hyphens-none">
+              <h2 className="font-sans text-lg sm:text-xl font-bold text-[#111827] leading-snug break-normal hyphens-none">
                 Déploiement progressif depuis Brazzaville
               </h2>
 
-              <p className="text-xs sm:text-sm text-[#4B5563] leading-relaxed break-normal hyphens-none">
+              <p className="text-sm font-normal text-[#4B5563] leading-relaxed break-normal hyphens-none">
                 Pilotage officiel de l’écosystème numérique en République du Congo, reliant intelligence artificielle, langues locales, commerce et services du quotidien.
               </p>
 
               <div className="pt-1">
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#EBF7F0] border border-[#0B5D3B]/40 text-[#065F46] text-xs font-bold uppercase tracking-wider">
+                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#EBF7F0] border border-[#0B5D3B]/40 text-[#065F46] text-xs font-semibold leading-none">
                   <span className="w-2 h-2 rounded-full bg-[#14532d] animate-pulse shrink-0" aria-hidden="true" />
-                  <span>12 Services Interconnectés</span>
+                  <span>12 services interconnectés</span>
                 </div>
               </div>
             </div>
@@ -157,11 +157,11 @@ export function HomeHub({
                 <div className="w-8 h-8 rounded-lg bg-[#14532d] text-[#fcd34d] border border-[#d97706]/60 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
                   <Zap className="w-4 h-4 fill-current" aria-hidden="true" />
                 </div>
-                <div className="space-y-0.5 min-w-0">
-                  <span className="text-xs font-bold text-[#111827] block">
-                    {ecoMode ? 'Mode Eco-Data Actif' : 'Mode Standard Actif'}
+                <div className="space-y-1 min-w-0">
+                  <span className="text-xs font-semibold text-[#111827] leading-none block">
+                    {ecoMode ? 'Mode Eco-Data actif' : 'Mode standard actif'}
                   </span>
-                  <span className="text-[11px] sm:text-xs text-[#4B5563] block leading-normal break-normal hyphens-none">
+                  <span className="text-sm font-normal text-[#4B5563] block leading-relaxed break-normal hyphens-none">
                     {ecoMode
                       ? 'Images décoratives masquées pour économiser vos données'
                       : 'Affichage complet et transitions fluides activés'}
@@ -183,15 +183,15 @@ export function HomeHub({
             <div>
               <h2
                 id="roadmap-heading"
-                className="font-display text-lg sm:text-xl font-extrabold text-[#111827] break-normal hyphens-none"
+                className="font-sans text-lg sm:text-xl font-bold text-[#111827] leading-snug break-normal hyphens-none"
               >
                 Feuille de route officielle AFRINEXIA
               </h2>
-              <p className="text-xs sm:text-sm text-[#4B5563] mt-0.5 break-normal hyphens-none">
+              <p className="text-sm font-normal text-[#4B5563] leading-relaxed mt-0.5 break-normal hyphens-none">
                 Évolution structurée en 4 étapes, du pilote de Brazzaville au déploiement régional et diaspora.
               </p>
             </div>
-            <span className="text-[11px] font-bold text-[#0B5D3B] bg-[#EBF7F0] border border-[#A7DFC0] px-3 py-1 rounded-full self-start sm:self-auto whitespace-nowrap">
+            <span className="text-xs font-semibold leading-none text-[#0B5D3B] bg-[#EBF7F0] border border-[#A7DFC0] px-3 py-1.5 rounded-full self-start sm:self-auto whitespace-nowrap">
               4 étapes fixes
             </span>
           </div>
@@ -212,25 +212,25 @@ export function HomeHub({
                 <>
                   <div className="space-y-2">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-mono-num text-[11px] font-extrabold text-[#0B5D3B]">
+                      <span className="tabular-nums text-xs font-semibold leading-none text-[#0B5D3B]">
                         0{stage.stageNumber}
                       </span>
                       <span
                         data-testid={`roadmap-badge-${stage.stageNumber}`}
-                        className={`px-2.5 py-0.5 rounded-md border text-[11px] font-bold whitespace-nowrap ${badgeStyle}`}
+                        className={`px-2.5 py-1 rounded-md border text-xs font-semibold leading-none whitespace-nowrap ${badgeStyle}`}
                       >
                         {stage.statusBadge}
                       </span>
                     </div>
-                    <h3 className="font-display text-sm font-extrabold text-[#111827] leading-snug break-normal hyphens-none">
+                    <h3 className="font-sans text-lg sm:text-xl font-bold text-[#111827] leading-snug break-normal hyphens-none">
                       {stage.step}
                     </h3>
-                    <p className="text-xs text-[#4B5563] leading-relaxed break-normal hyphens-none">
+                    <p className="text-sm font-normal text-[#4B5563] leading-relaxed break-normal hyphens-none">
                       {stage.detail}
                     </p>
                   </div>
                   {isUpcoming && (
-                    <span className="mt-3 pt-2 border-t border-[#DCE6E0] text-[11px] font-bold text-[#B45309] inline-flex items-center gap-1">
+                    <span className="mt-3 pt-2 border-t border-[#DCE6E0] text-xs font-semibold leading-none text-[#B45309] inline-flex items-center gap-1">
                       <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>Consulter la disponibilité</span>
                     </span>
@@ -342,11 +342,11 @@ export function HomeHub({
           <div>
             <h2
               id="modules-heading"
-              className="font-display text-xl sm:text-2xl font-extrabold text-[#111827]"
+              className="font-sans text-lg sm:text-xl font-bold text-[#111827] leading-snug"
             >
-              Les 12 Modules Officiels
+              Les 12 modules officiels
             </h2>
-            <p className="text-sm text-[#4B5563] mt-1">
+            <p className="text-sm font-normal text-[#4B5563] leading-relaxed mt-1">
               Chaque service affiche clairement son état actuel : disponible, en test ou en préparation.
             </p>
           </div>
@@ -482,7 +482,7 @@ export function HomeHub({
                       <div className="w-full flex justify-end mb-1">
                         <span
                           data-testid={isLockedAdminCard ? 'admin-only-badge' : undefined}
-                          className={`font-mono-num text-[11px] font-extrabold px-2 py-0.5 rounded-lg border shrink-0 inline-flex items-center gap-1 whitespace-nowrap ${
+                          className={`tabular-nums text-xs font-semibold leading-none px-2 py-1 rounded-lg border shrink-0 inline-flex items-center gap-1 whitespace-nowrap ${
                             isLockedAdminCard
                               ? 'text-[#fcd34d] bg-[#0f3d22] border-[#fcd34d]'
                               : 'text-[#fcd34d] bg-[#0f3d22] border-[#d97706]'
@@ -493,16 +493,16 @@ export function HomeHub({
                         </span>
                       </div>
                       <ModuleMedallion id={mod.id} size={96} className="mb-2.5 shadow-md" />
-                      <h3 className="font-display text-sm sm:text-base font-extrabold text-[#F4C430] uppercase tracking-wider drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+                      <h3 className="font-sans text-lg sm:text-xl font-bold leading-snug text-[#F4C430] tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
                         {mod.name}
                       </h3>
                     </div>
 
                     <div className="w-full min-w-0">
-                      <p className="text-xs sm:text-[13px] font-semibold text-[#fcd34d] mt-1 break-normal hyphens-none leading-snug text-center sm:text-left">
+                      <p className="text-sm font-semibold text-[#fcd34d] mt-1 break-normal hyphens-none leading-snug text-center sm:text-left">
                         {mod.tagline}
                       </p>
-                      <p className="text-xs text-[#f9fafb] mt-1.5 leading-relaxed break-normal hyphens-none text-center sm:text-left">
+                      <p className="text-sm font-normal text-[#f9fafb] mt-1.5 leading-relaxed break-normal hyphens-none text-center sm:text-left">
                         {mod.description}
                       </p>
                     </div>
@@ -511,7 +511,7 @@ export function HomeHub({
                   <div className="mt-3.5 sm:mt-4 pt-3 border-t border-[#d97706]/40 flex items-center justify-between gap-2 w-full min-w-0">
                     <div className="min-w-0" data-testid={`module-status-badge-${mod.id}`}>
                       {isLockedAdminCard ? (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-emerald-300 leading-tight">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 leading-none">
                           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>{formatModuleStatusLabel(status)}</span>
                         </span>
@@ -519,7 +519,7 @@ export function HomeHub({
                         renderStatusInline(status)
                       )}
                     </div>
-                    <span className="text-xs font-bold group-hover:translate-x-0.5 inline-flex items-center gap-1 transition-transform whitespace-nowrap shrink-0 text-white break-normal hyphens-none">
+                    <span className="text-xs font-semibold leading-none group-hover:translate-x-0.5 inline-flex items-center gap-1 transition-transform whitespace-nowrap shrink-0 text-white break-normal hyphens-none">
                       <span>{isLockedAdminCard ? 'Déverrouiller' : 'Ouvrir'}</span>
                       <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     </span>
@@ -539,15 +539,15 @@ export function HomeHub({
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5EDE8] pb-2.5">
           <h2
             id="about-afrinexia-heading"
-            className="font-display text-sm sm:text-base font-extrabold text-[#14532d]"
+            className="font-sans text-lg sm:text-xl font-bold text-[#14532d] leading-snug"
           >
             À propos d’AFRINEXIA
           </h2>
-          <span className="px-2.5 py-0.5 rounded-full bg-[#EBF7F0] border border-[#0B5D3B]/30 text-[#14532d] text-[11px] font-bold">
+          <span className="px-2.5 py-1 rounded-full bg-[#EBF7F0] border border-[#0B5D3B]/30 text-[#14532d] text-xs font-semibold leading-none">
             Technologie et services numériques
           </span>
         </div>
-        <div className="space-y-2 text-xs text-[#374151] leading-relaxed">
+        <div className="space-y-2 text-sm font-normal text-[#4B5563] leading-relaxed">
           <p>
             <strong>AFRINEXIA</strong> a pour objectif de faciliter l’accès à l’intelligence, aux connaissances et aux services numériques en Afrique et dans le monde, conformément à sa signature officielle : <em>L’intelligence qui relie l’Afrique et le monde — Ensemble vers la réussite</em>. Elle structure cet accompagnement à travers ses douze modules thématiques.
           </p>

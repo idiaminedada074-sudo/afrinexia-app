@@ -67,6 +67,7 @@ interface OfficialLogoProps {
   variant?: 'full' | 'symbol';
   size?: number;
   theme?: 'light' | 'dark';
+  asHeading?: boolean;
 }
 
 export function OfficialLogo({
@@ -76,12 +77,14 @@ export function OfficialLogo({
   variant = 'full',
   size = 40,
   theme = 'light',
+  asHeading = false,
 }: OfficialLogoProps) {
   if (variant === 'symbol') {
     return <OfficialLogoSymbol customLogo={customLogo} size={size} className={className} />;
   }
 
   const isDark = theme === 'dark';
+  const TitleTag = asHeading ? 'h1' : 'span';
 
   return (
     <div
@@ -98,19 +101,21 @@ export function OfficialLogo({
       />
       {!compact && (
         <div className="min-w-0">
-          <span
-            className={`font-display text-sm sm:text-base font-bold tracking-tight block leading-tight ${
-              isDark ? 'text-white' : 'text-[#14532d] font-extrabold'
-            }`}
+          <TitleTag
+            className={`font-sans tracking-tight block ${
+              asHeading
+                ? 'text-2xl sm:text-3xl font-bold leading-tight'
+                : 'text-lg sm:text-xl font-bold leading-snug'
+            } ${isDark ? 'text-white' : 'text-[#14532d]'}`}
           >
             AFRINEXIA
-          </span>
+          </TitleTag>
           <span
-            className={`text-[10px] uppercase tracking-wider block mt-0.5 leading-snug ${
-              isDark ? 'text-amber-400 font-semibold' : 'text-[#b45309] font-bold'
+            className={`text-xs font-normal block mt-1 leading-relaxed ${
+              isDark ? 'text-[#fcd34d]' : 'text-[#4B5563]'
             }`}
           >
-            L'intelligence qui relie l'Afrique et le monde — Ensemble vers la réussite
+            L’intelligence qui relie l’Afrique et le monde — Ensemble vers la réussite
           </span>
         </div>
       )}
