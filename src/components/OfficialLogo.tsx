@@ -110,19 +110,21 @@ export function OfficialLogo({
         isDark
           ? 'bg-white/5 border border-[#d97706]/60'
           : 'bg-white border border-[#DCE6E0]'
-      } rounded-2xl p-3.5 sm:px-5 sm:py-4 flex flex-col max-w-full min-w-0 overflow-hidden shadow-xs ${className}`}
+      } rounded-2xl p-3 sm:px-5 sm:py-4 flex flex-col max-w-full min-w-0 overflow-hidden shadow-xs ${className}`}
     >
-      <div className="flex items-center gap-3 w-full min-w-0">
+      <div className="flex items-center gap-2.5 sm:gap-3 w-full min-w-0">
         <OfficialLogoSymbol
           customLogo={customLogo}
           size={size}
-          sizeClassName={asHeading ? 'w-14 h-14 sm:w-20 sm:h-20' : undefined}
+          sizeClassName={asHeading ? 'w-12 h-12 min-[380px]:w-14 min-[380px]:h-14 sm:w-20 sm:h-20' : undefined}
           className={isDark ? 'border-[#d97706]' : 'border-[#d97706]/70'}
         />
         {!compact && (
           <TitleTag
-            className={`font-sans tracking-wide whitespace-nowrap leading-tight ${
-              asHeading ? 'text-xl sm:text-2xl font-bold' : 'text-xl font-bold'
+            className={`flex-1 min-w-0 font-sans tracking-normal sm:tracking-wide whitespace-nowrap leading-tight ${
+              asHeading
+                ? 'text-[clamp(15px,5vw,20px)] sm:text-2xl font-bold'
+                : 'text-[clamp(15px,4.8vw,20px)] sm:text-xl font-bold'
             } ${isDark ? 'text-white' : 'text-[#14532d]'}`}
           >
             AFRINEXIA

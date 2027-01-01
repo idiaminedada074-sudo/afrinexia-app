@@ -26,6 +26,8 @@
     color-scheme: light;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
     overflow-x: hidden !important;
     max-width: 100% !important;
     box-sizing: border-box !important;

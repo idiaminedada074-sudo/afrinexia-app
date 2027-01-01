@@ -100,7 +100,7 @@ export function HomeHub({
     <div className="space-y-8 w-full max-w-full overflow-x-hidden break-normal hyphens-none p-0.5">
       {showHero && (
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-7 bg-[#14532d] border-2 border-[#d97706] rounded-2xl p-4 sm:p-8 flex flex-col justify-between antialiased shadow-sm w-full max-w-full min-w-0 overflow-hidden">
+          <div className="lg:col-span-7 bg-[#14532d] border-2 border-[#d97706] rounded-2xl p-3.5 sm:p-8 flex flex-col justify-between antialiased shadow-sm w-full max-w-full min-w-0 overflow-hidden">
             <div className="min-w-0">
               <div className="mb-4 min-w-0">
                 <OfficialLogo customLogo={customLogo} size={52} theme="dark" asHeading className="flex w-full max-w-full" />
