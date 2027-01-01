@@ -121,16 +121,24 @@ body.eco-mode * {
   animation-duration: 0ms !important;
 }
 
-/* Le logo officiel AFRINEXIA reste toujours affiché, même en Mode Eco-Data */
+/* Tous les logos officiels, médaillons des 12 modules et badge AFRI IA restent toujours visibles, même en Mode Eco-Data */
 body.eco-mode .official-logo-always-visible,
-.official-logo-always-visible {
+body.eco-mode [data-official-logo="true"],
+body.eco-mode [data-afri-ia-badge="true"],
+.official-logo-always-visible,
+[data-official-logo="true"],
+[data-afri-ia-badge="true"] {
   display: flex !important;
   visibility: visible !important;
   opacity: 1 !important;
 }
 
 body.eco-mode .official-logo-always-visible .official-logo-img,
-.official-logo-always-visible .official-logo-img {
+body.eco-mode [data-official-logo="true"] img,
+body.eco-mode [data-afri-ia-badge="true"] img,
+.official-logo-always-visible .official-logo-img,
+[data-official-logo="true"] img,
+[data-afri-ia-badge="true"] img {
   display: block !important;
   visibility: visible !important;
   opacity: 1 !important;

@@ -711,21 +711,21 @@ export function AfriCallChatPanel({
     <section
       aria-labelledby="afri-call-chat-heading"
       data-testid="afri-call-chat-panel"
-      className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-4 shadow-sm"
+      className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-4 shadow-sm min-w-0 overflow-hidden"
     >
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2.5 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
           <MessageSquare className="w-5 h-5 text-[#14532d] shrink-0" aria-hidden="true" />
           <h3
             id="afri-call-chat-heading"
-            className="font-display text-base font-bold text-[#111827]"
+            className="font-sans text-lg font-bold text-[#111827] leading-snug break-words min-w-0"
           >
             Messagerie instantanée AFRI CALL
           </h3>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#EBF7F0] border border-[#0B5D3B]/30 text-[#14532d] text-xs font-bold">
-            <ShieldCheck className="w-3.5 h-3.5" aria-hidden="true" />
+        <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
+          <span className="inline-flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EBF7F0] border border-[#0B5D3B]/30 text-[#14532d] text-xs font-semibold leading-tight max-w-full break-words">
+            <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Sécurisé · Base PostgreSQL</span>
           </span>
           {canClearCurrentChat && !confirmClearChat && (

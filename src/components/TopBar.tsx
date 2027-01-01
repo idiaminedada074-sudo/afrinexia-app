@@ -62,7 +62,7 @@ export function TopBar({
               aria-label="Menu principal AFRINEXIA"
               className="flex items-center gap-1.5 font-sans text-lg sm:text-xl font-bold text-[#14532d] hover:text-[#0b3b1e] leading-snug cursor-pointer px-3 py-1.5 rounded-xl hover:bg-[#EBF7F0]/60 transition-colors whitespace-nowrap"
             >
-              <OfficialLogoSymbol customLogo={customLogo} size={28} className="shrink-0 border-[#DCE6E0]" />
+              <OfficialLogoSymbol customLogo={customLogo} size={30} className="shrink-0 border-[#d97706]/80" />
               <div className="flex flex-col items-start text-left">
                 <span>AFRINEXIA</span>
                 <span className="hidden md:block font-sans text-xs font-normal text-[#4B5563] leading-relaxed whitespace-nowrap">
@@ -185,7 +185,7 @@ export function TopBar({
           {activeModule === 'africa-ai' && (
             <span className="absolute top-0 left-0 right-0 h-[3px] bg-[#14532d]" aria-hidden="true" />
           )}
-          <ModuleIcon id="africa-ai" className="w-5 h-5 mb-0.5" />
+          <ModuleIcon id="africa-ai" className="w-6 h-6 mb-0.5" />
           <span>AFRI IA</span>
         </button>
         <button

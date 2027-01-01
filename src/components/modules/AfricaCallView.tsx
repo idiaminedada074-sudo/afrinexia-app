@@ -3850,7 +3850,7 @@ export function AfricaCallPanel({
                   data-form-type="other"
                   value={voiceCaption}
                   onChange={(e) => setVoiceCaption(e.target.value)}
-                  placeholder="Objet ou court message accompagnant la note (optionnel)..."
+                  placeholder="Objet ou court message..."
                   aria-label="Objet de la note vocale"
                   className="w-full px-3 py-2 min-h-[38px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
                 />
@@ -3880,7 +3880,7 @@ export function AfricaCallPanel({
                     <p className="text-[11px] font-bold text-[#4B5563] uppercase tracking-wider">
                       Notes vocales sauvegardées ({voiceNotes.length})
                     </p>
-                    <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+                    <div className="space-y-2 max-h-60 overflow-y-auto pr-1.5">
                       {voiceNotes.map((vn) => {
                         const isReceived = vn.direction === 'received';
                         const peerLabel = isReceived
@@ -3896,8 +3896,8 @@ export function AfricaCallPanel({
                                 : 'bg-[#F8FAFC] border-[#DCE6E0]'
                             }`}
                           >
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 min-w-0">
+                            <div className="flex items-center justify-between gap-2 min-w-0">
+                              <div className="flex items-center gap-1.5 min-w-0 flex-1">
                                 <span
                                   className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
                                     isReceived
@@ -3911,15 +3911,16 @@ export function AfricaCallPanel({
                                   {peerLabel}
                                 </span>
                               </div>
-                              <div className="flex items-center gap-2 shrink-0">
-                                <span className="text-[11px] font-mono-num text-[#4B5563]">
-                                  {vn.durationLabel}
+                              <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
+                                <span className="inline-flex items-center gap-1 text-xs font-mono-num text-[#4B5563] whitespace-nowrap">
+                                  <Mic className="w-4 h-4 text-[#1B4D3E] shrink-0" aria-hidden="true" />
+                                  <span>{vn.durationLabel}</span>
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteVoiceNote(vn.id)}
                                   aria-label={`Supprimer la note ${peerLabel}`}
-                                  className="text-[#4B5563] hover:text-[#B91C1C] cursor-pointer"
+                                  className="p-1 text-[#4B5563] hover:text-[#B91C1C] cursor-pointer shrink-0"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>

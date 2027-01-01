@@ -14,6 +14,18 @@ interface OfficialLogoSymbolProps {
   className?: string;
 }
 
+function isValidCustomLogo(value?: string | null): value is string {
+  if (typeof value !== 'string') return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return (
+    trimmed.startsWith('data:image/') ||
+    trimmed.startsWith('/') ||
+    trimmed.startsWith('https://') ||
+    trimmed.startsWith('http://')
+  );
+}
+
 /**
  * Renders strictly the circular official emblem of AFRINEXIA:
  * Official round emblem centered cleanly inside a crisp circle (always visible,
@@ -30,30 +42,34 @@ export function OfficialLogoSymbol({
     setUseDefaultFallback(false);
   }, [customLogo]);
 
-  const activeSrc =
-    customLogo && !useDefaultFallback ? customLogo : OFFICIAL_LOGO_ASSET;
-  const isCustomActive = Boolean(customLogo && !useDefaultFallback);
+  const hasValidCustom = isValidCustomLogo(customLogo) && !useDefaultFallback;
+  const activeSrc = hasValidCustom ? customLogo!.trim() : OFFICIAL_LOGO_ASSET;
 
   return (
     <div
       data-official-logo="true"
       style={{ width: size, height: size }}
-      className={`official-logo-always-visible rounded-full bg-white border border-[#DCE6E0] flex items-center justify-center shrink-0 shadow-xs overflow-hidden ${className}`}
+      className={`official-logo-always-visible rounded-full bg-[#14532d] border border-[#d97706]/80 flex items-center justify-center shrink-0 shadow-xs overflow-hidden ${className}`}
     >
       <img
         src={activeSrc}
         alt="Symbole officiel AFRINEXIA"
         loading="eager"
-        decoding="sync"
+        decoding="async"
         onError={() => {
-          if (isCustomActive) {
+          if (hasValidCustom) {
+            setUseDefaultFallback(true);
+          }
+        }}
+        onLoad={(e) => {
+          if (hasValidCustom && e.currentTarget.naturalWidth === 0) {
             setUseDefaultFallback(true);
           }
         }}
         className={
-          isCustomActive
+          hasValidCustom
             ? 'official-logo-img w-full h-full object-cover object-center rounded-full'
-            : 'official-logo-img w-full h-full object-contain object-center scale-[1.26] rounded-full'
+            : 'official-logo-img w-full h-full object-cover object-center scale-[1.30] rounded-full'
         }
       />
     </div>
@@ -92,26 +108,26 @@ export function OfficialLogo({
         isDark
           ? 'bg-white/5 border border-[#d97706]/60'
           : 'bg-white border border-[#DCE6E0]'
-      } rounded-2xl p-2.5 sm:px-4 sm:py-3 flex items-center gap-3 shadow-xs ${className}`}
+      } rounded-2xl p-3 sm:px-4 sm:py-3 flex items-center gap-3 max-w-full min-w-0 overflow-hidden shadow-xs ${className}`}
     >
       <OfficialLogoSymbol
         customLogo={customLogo}
         size={size}
-        className={isDark ? 'border-[#d97706]/80' : ''}
+        className={isDark ? 'border-[#d97706]' : 'border-[#d97706]/70'}
       />
       {!compact && (
-        <div className="min-w-0">
+        <div className="flex-1 min-w-0">
           <TitleTag
-            className={`font-sans tracking-tight block ${
+            className={`font-sans tracking-tight break-words block ${
               asHeading
-                ? 'text-2xl sm:text-3xl font-bold leading-tight'
+                ? 'text-xl sm:text-2xl font-bold leading-tight'
                 : 'text-lg sm:text-xl font-bold leading-snug'
             } ${isDark ? 'text-white' : 'text-[#14532d]'}`}
           >
             AFRINEXIA
           </TitleTag>
           <span
-            className={`text-xs font-normal block mt-1 leading-relaxed ${
+            className={`text-xs font-normal block mt-1 leading-relaxed break-words ${
               isDark ? 'text-[#fcd34d]' : 'text-[#4B5563]'
             }`}
           >

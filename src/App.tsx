@@ -50,7 +50,18 @@ export default function App() {
 
   const [customLogo, setCustomLogo] = useState<string | null>(() => {
     try {
-      return localStorage.getItem(LOGO_KEY);
+      const saved = localStorage.getItem(LOGO_KEY);
+      if (!saved) return null;
+      const trimmed = saved.trim();
+      if (
+        trimmed.startsWith('data:image/') ||
+        trimmed.startsWith('/') ||
+        trimmed.startsWith('https://') ||
+        trimmed.startsWith('http://')
+      ) {
+        return trimmed;
+      }
+      return null;
     } catch {
       return null;
     }

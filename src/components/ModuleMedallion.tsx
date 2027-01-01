@@ -61,14 +61,14 @@ export function ModuleMedallion({ id, size = 96, className = '' }: ModuleMedalli
   return (
     <div
       style={size === 96 ? undefined : { width: size, height: size }}
-      className={`${size === 96 ? 'w-24 h-24' : ''} rounded-full relative overflow-hidden border-2 border-[#F4C430] shadow-md bg-[#14532d] shrink-0 flex items-center justify-center ${className}`}
+      className={`official-logo-always-visible ${size === 96 ? 'w-24 h-24' : ''} rounded-full relative overflow-hidden border-2 border-[#F4C430] shadow-md bg-[#14532d] shrink-0 flex items-center justify-center ${className}`}
     >
       <img
         src={imgSrc}
         alt=""
         loading="eager"
         decoding="async"
-        className={`w-full h-full object-cover ${positionClass} rounded-full`}
+        className={`official-logo-img w-full h-full object-cover ${positionClass} rounded-full`}
       />
     </div>
   );
