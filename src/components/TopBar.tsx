@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Home, Settings, ChevronDown, Mic, User, Sparkles, Compass, Shield, Sun, Moon } from 'lucide-react';
+import { Home, Settings, Mic, User, Sparkles, Compass, Shield, Sun, Moon } from 'lucide-react';
 import type { ModuleId } from '../utils/ecosystem';
 import { OfficialLogoSymbol } from './OfficialLogo';
 import { ModuleIcon } from './ModuleIcon';
@@ -46,35 +46,36 @@ export function TopBar({
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-white/95 dark:bg-[#12181B]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-2xs transition-colors">
-        <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-1.5 sm:gap-4 w-full max-w-full overflow-x-clip">
+      <header className="sticky top-0 z-50 w-full max-w-[100vw] bg-white/95 dark:bg-[#12181B]/95 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800 shadow-2xs transition-colors">
+        <div className="max-w-7xl mx-auto px-2.5 sm:px-6 h-14 flex items-center justify-between gap-1.5 sm:gap-4 w-full max-w-full overflow-x-clip">
           {/* Left: Home Icon Button */}
           <button
             type="button"
             onClick={() => onSelectTab('accueil')}
             aria-label="Accueil"
-            className="p-1.5 sm:p-2 text-[#14532d] dark:text-[#F4C430] hover:bg-[#EBF7F0] dark:hover:bg-[#1B2A24] rounded-xl transition-colors cursor-pointer flex items-center justify-center shrink-0"
+            className="p-1.5 sm:p-2 text-[#0E4826] dark:text-[#F4C430] hover:bg-[#EBF7F0] dark:hover:bg-[#1B2A24] rounded-xl transition-colors cursor-pointer flex items-center justify-center shrink-0"
           >
             <Home className="w-5 h-5" aria-hidden="true" />
           </button>
 
-          {/* Center: AFRINEXIA ∨ Dropdown Menu */}
+          {/* Center: Logo + AFRINEXIA pure crisp title */}
           <div className="relative flex items-center justify-center flex-1 min-w-0" ref={dropdownRef}>
             <button
               type="button"
               onClick={() => setDropdownOpen((v) => !v)}
               aria-expanded={dropdownOpen}
               aria-label="Menu principal AFRINEXIA"
-              className="flex items-center gap-1.5 font-sans text-base sm:text-xl font-bold text-[#14532d] dark:text-[#F4C430] hover:text-[#0b3b1e] dark:hover:text-[#fde047] leading-snug cursor-pointer px-1.5 sm:px-3 py-1.5 rounded-xl hover:bg-[#EBF7F0]/60 dark:hover:bg-[#1B2A24] transition-colors whitespace-nowrap max-w-full min-w-0"
+              className="flex items-center justify-center gap-2 font-sans cursor-pointer px-2 sm:px-3 py-1.5 rounded-xl hover:bg-[#EBF7F0]/60 dark:hover:bg-[#1B2A24] transition-colors max-w-full min-w-0"
             >
               <OfficialLogoSymbol customLogo={customLogo} size={28} className="shrink-0 border-[#d97706]/80 dark:border-[#D4AF37]" />
-              <div className="flex flex-col items-start text-left min-w-0">
-                <span className="whitespace-nowrap">AFRINEXIA</span>
-                <span className="hidden lg:block font-sans text-xs font-normal text-[#4B5563] dark:text-[#D1D5DB] leading-relaxed whitespace-nowrap">
+              <div className="flex flex-col items-start justify-center text-left min-w-0">
+                <span className="font-sans text-base sm:text-xl font-bold text-[#0E4826] dark:text-[#F4C430] leading-none tracking-tight whitespace-nowrap">
+                  AFRINEXIA
+                </span>
+                <span className="hidden lg:block font-sans text-xs font-normal text-[#4B5563] dark:text-[#D1D5DB] leading-relaxed whitespace-nowrap mt-0.5">
                   L’intelligence qui relie l’Afrique et le monde — Ensemble vers la réussite
                 </span>
               </div>
-              <ChevronDown className={`w-4 h-4 shrink-0 transition-transform duration-200 ${dropdownOpen ? 'rotate-180' : ''}`} aria-hidden="true" />
             </button>
 
             {dropdownOpen && (

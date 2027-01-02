@@ -145,7 +145,7 @@ export function HomeHub({
     };
 
     return (
-      <div className="space-y-3 sm:space-y-4 w-full max-w-full overflow-x-hidden break-normal hyphens-none">
+      <div className="space-y-3 sm:space-y-4 w-full max-w-[100vw] overflow-x-hidden break-normal hyphens-none">
         {/* En-tête officiel adouci style Super-App (Blanc pur / Noir charbon, bordure fine neutre) */}
         <section
           data-testid="home-superapp-hero"
@@ -189,7 +189,7 @@ export function HomeHub({
             aria-pressed={ecoMode}
             onClick={onToggleEcoMode}
             title="Basculer le mode Eco-Data"
-            className={`self-end sm:self-auto shrink-0 min-h-[38px] sm:min-h-[48px] px-3.5 py-2 rounded-full sm:rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap shadow-xs ${
+            className={`self-end sm:self-auto max-w-full shrink-0 min-h-[38px] sm:min-h-[48px] px-3.5 py-2 rounded-full sm:rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap shadow-xs ${
               ecoMode
                 ? 'bg-[#EBF7F0] dark:bg-[#132A20] text-[#14532d] dark:text-[#6EE7B7] border-emerald-700/30 dark:border-emerald-500/40'
                 : 'bg-white dark:bg-[#12181B] text-[#4B5563] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800 hover:bg-[#F8FAFC] dark:hover:bg-[#1B2429]'

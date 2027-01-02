@@ -371,7 +371,7 @@ export default function App() {
 
   if (!isEntered) {
     return (
-      <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#F8FAFC] dark:bg-[#0A0F12] text-[#111827] dark:text-[#F3F4F6] flex flex-col items-center justify-center p-4 sm:p-6 antialiased transition-colors">
+      <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden bg-[#F8FAFC] dark:bg-[#0A0F12] text-[#111827] dark:text-[#F3F4F6] flex flex-col items-center justify-center p-4 sm:p-6 antialiased transition-colors">
         {toastMessage && (
           <div
             role="status"
@@ -442,7 +442,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col bg-[#F8FAFC] dark:bg-[#0A0F12] text-[#111827] dark:text-[#F3F4F6] pb-16 md:pb-0 antialiased transition-colors">
+    <div className="min-h-screen w-full max-w-[100vw] overflow-x-hidden flex flex-col bg-[#F8FAFC] dark:bg-[#0A0F12] text-[#111827] dark:text-[#F3F4F6] pb-16 md:pb-0 antialiased transition-colors">
       {isOffline && (
         <div
           role="status"
@@ -480,7 +480,7 @@ export default function App() {
       )}
 
       <main
-        className={`flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 ${
+        className={`flex-1 max-w-7xl w-full max-w-[100vw] mx-auto px-3 sm:px-6 ${
           !activeModule && activeTab === 'accueil'
             ? 'py-3 sm:py-6 pb-20 sm:pb-10'
             : 'py-6 sm:py-8 pb-24 sm:pb-12'
