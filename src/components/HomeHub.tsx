@@ -165,11 +165,11 @@ export function HomeHub({
         {/* Barre de recherche rapide & indicateur discret Mode Eco-Data */}
         <section
           aria-label="Recherche rapide et mode Eco-Data"
-          className="flex items-center gap-1.5 sm:gap-3 w-full max-w-full min-w-0"
+          className="flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-3 w-full max-w-full min-w-0"
         >
-          <div className="relative flex-1 min-w-0">
+          <div className="relative w-full sm:flex-1 min-w-0">
             <Search
-              className="w-4 h-4 text-[#6B7280] dark:text-[#9CA3AF] absolute left-2.5 sm:left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#6B7280] dark:text-[#9CA3AF] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -177,9 +177,9 @@ export function HomeHub({
               data-testid="home-quick-search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Rechercher..."
+              placeholder="Rechercher un module..."
               aria-label="Rechercher un service parmi les 12 modules"
-              className="w-full pl-8 sm:pl-9 pr-2 sm:pr-3 py-2 min-h-[40px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/15 rounded-xl text-xs sm:text-sm text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF] shadow-xs transition-colors"
+              className="w-full pl-10 pr-4 h-12 min-h-[48px] bg-white dark:bg-[#12181B] border border-[#D1D5DB] dark:border-slate-800 focus:border-[#1B6B3A] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B6B3A]/15 rounded-xl text-sm text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF] shadow-xs transition-colors"
             />
           </div>
 
@@ -189,7 +189,7 @@ export function HomeHub({
             aria-pressed={ecoMode}
             onClick={onToggleEcoMode}
             title="Basculer le mode Eco-Data"
-            className={`shrink-0 min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap shadow-xs ${
+            className={`self-end sm:self-auto shrink-0 min-h-[38px] sm:min-h-[48px] px-3.5 py-2 rounded-full sm:rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap shadow-xs ${
               ecoMode
                 ? 'bg-[#EBF7F0] dark:bg-[#132A20] text-[#14532d] dark:text-[#6EE7B7] border-emerald-700/30 dark:border-emerald-500/40'
                 : 'bg-white dark:bg-[#12181B] text-[#4B5563] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800 hover:bg-[#F8FAFC] dark:hover:bg-[#1B2429]'
@@ -206,7 +206,7 @@ export function HomeHub({
         {/* Grille compacte des 12 médaillons circulaires */}
         <section
           aria-label="Les 12 modules officiels AFRINEXIA"
-          className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-2 sm:p-6 shadow-xs w-full max-w-full space-y-2.5 transition-colors"
+          className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-2.5 sm:p-6 shadow-xs w-full max-w-full space-y-2.5 transition-colors"
         >
           {homeModules.length === 0 ? (
             <div className="py-8 text-center space-y-2.5">
@@ -225,7 +225,7 @@ export function HomeHub({
             <>
               <div
                 data-testid="modules-grid"
-                className="grid grid-cols-3 sm:grid-cols-4 gap-x-1 gap-y-2 sm:gap-x-4 sm:gap-y-5 w-full max-w-full"
+                className="grid grid-cols-3 sm:grid-cols-4 gap-x-2 gap-y-4 sm:gap-x-4 sm:gap-y-5 w-full max-w-full"
               >
                 {homeModules.map((mod) => {
                   const rawStatus = (statusOverrides && statusOverrides[mod.id]) ?? mod.defaultStatus;
@@ -250,7 +250,7 @@ export function HomeHub({
                       aria-label={accessibleLabel}
                       title={accessibleLabel}
                       onClick={() => handleModuleClick(mod, rawStatus, displayOrder)}
-                      className="group flex flex-col items-center justify-start gap-1.5 py-1.5 px-0 sm:py-2.5 sm:px-2 rounded-xl hover:bg-[#EBF7F0]/80 dark:hover:bg-[#1B2A24] active:scale-[0.97] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d97706] min-w-0 min-h-[92px] sm:min-h-[108px]"
+                      className="group flex flex-col items-center justify-start text-center gap-1.5 py-1.5 px-1 sm:py-2.5 sm:px-2 rounded-xl hover:bg-[#EBF7F0]/80 dark:hover:bg-[#1B2A24] active:scale-[0.97] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d97706] min-w-0 min-h-[96px] sm:min-h-[108px]"
                     >
                       <div className="relative inline-flex items-center justify-center shrink-0">
                         <ModuleMedallion
@@ -276,7 +276,7 @@ export function HomeHub({
                           </span>
                         )}
                       </div>
-                      <span className="text-xs whitespace-nowrap tracking-tight font-semibold sm:font-bold text-[#14532d] dark:text-[#F4C430] leading-tight text-center">
+                      <span className="text-[11px] sm:text-xs font-bold text-[#14532d] dark:text-[#F4C430] leading-[1.2] text-center whitespace-normal break-words tracking-tight w-full max-w-full">
                         {mod.name}
                       </span>
                     </button>
@@ -315,17 +315,17 @@ export function HomeHub({
             type="button"
             data-testid="open-about-roadmap-btn"
             onClick={() => setAboutModalOpen(true)}
-            className="flex-1 min-h-[44px] px-3 sm:px-4 py-2 bg-white dark:bg-[#12181B] hover:bg-[#EBF7F0] dark:hover:bg-[#1B2A24] text-[#14532d] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 shadow-xs transition-colors cursor-pointer whitespace-nowrap min-w-0"
+            className="flex-1 min-h-[46px] px-2.5 sm:px-4 py-2 bg-white dark:bg-[#12181B] hover:bg-[#EBF7F0] dark:hover:bg-[#1B2A24] text-[#14532d] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 shadow-xs transition-colors cursor-pointer min-w-0 text-center"
           >
             <Info className="w-4 h-4 shrink-0 text-[#0B5D3B] dark:text-[#F4C430]" aria-hidden="true" />
-            <span className="truncate">Feuille de route &amp; Vision</span>
+            <span className="leading-tight whitespace-normal break-words">Feuille de route &amp; Vision</span>
           </button>
 
           <button
             type="button"
             data-testid="open-profile-btn"
             onClick={() => onOpenProfile?.()}
-            className="shrink-0 sm:flex-1 min-h-[44px] px-4 py-2 bg-white dark:bg-[#12181B] hover:bg-[#EBF7F0] dark:hover:bg-[#1B2A24] text-[#14532d] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+            className="shrink-0 sm:flex-1 min-h-[46px] px-4 py-2 bg-white dark:bg-[#12181B] hover:bg-[#EBF7F0] dark:hover:bg-[#1B2A24] text-[#14532d] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
           >
             <User className="w-4 h-4 shrink-0 text-[#0B5D3B] dark:text-[#F4C430]" aria-hidden="true" />
             <span>Profil</span>
