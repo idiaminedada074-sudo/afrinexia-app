@@ -206,7 +206,7 @@ export function HomeHub({
         {/* Grille compacte des 12 médaillons circulaires */}
         <section
           aria-label="Les 12 modules officiels AFRINEXIA"
-          className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-2.5 sm:p-6 shadow-xs w-full max-w-full space-y-2.5 transition-colors"
+          className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl py-3 px-1.5 sm:p-6 shadow-xs w-full max-w-full space-y-2.5 transition-colors"
         >
           {homeModules.length === 0 ? (
             <div className="py-8 text-center space-y-2.5">
@@ -225,7 +225,7 @@ export function HomeHub({
             <>
               <div
                 data-testid="modules-grid"
-                className="grid grid-cols-3 sm:grid-cols-4 gap-x-2 gap-y-4 sm:gap-x-4 sm:gap-y-5 w-full max-w-full"
+                className="grid grid-cols-3 sm:grid-cols-4 gap-x-1 gap-y-4 sm:gap-x-4 sm:gap-y-5 w-full max-w-full"
               >
                 {homeModules.map((mod) => {
                   const rawStatus = (statusOverrides && statusOverrides[mod.id]) ?? mod.defaultStatus;
@@ -250,12 +250,13 @@ export function HomeHub({
                       aria-label={accessibleLabel}
                       title={accessibleLabel}
                       onClick={() => handleModuleClick(mod, rawStatus, displayOrder)}
-                      className="group flex flex-col items-center justify-start text-center gap-1.5 py-1.5 px-1 sm:py-2.5 sm:px-2 rounded-xl hover:bg-[#EBF7F0]/80 dark:hover:bg-[#1B2A24] active:scale-[0.97] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d97706] min-w-0 min-h-[96px] sm:min-h-[108px]"
+                      className="group flex flex-col items-center justify-start text-center gap-1.5 py-1 px-0.5 sm:py-2.5 sm:px-2 rounded-xl hover:bg-[#EBF7F0]/80 dark:hover:bg-[#1B2A24] active:scale-[0.97] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d97706] min-w-0 min-h-[96px] sm:min-h-[108px]"
                     >
-                      <div className="relative inline-flex items-center justify-center shrink-0">
+                      <div className="relative inline-flex items-center justify-center w-[68px] h-[68px] aspect-square shrink-0">
                         <ModuleMedallion
                           id={mod.id}
-                          sizeClassName="w-16 h-16"
+                          size={68}
+                          sizeClassName="w-[68px] h-[68px] aspect-square shrink-0"
                           className={`rounded-full shadow-sm transition-transform duration-150 group-hover:scale-[1.04] ${
                             isLockedAdminCard ? 'border-[#fcd34d]' : ''
                           }`}
@@ -276,7 +277,7 @@ export function HomeHub({
                           </span>
                         )}
                       </div>
-                      <span className="text-[11px] sm:text-xs font-bold text-[#14532d] dark:text-[#F4C430] leading-[1.2] text-center whitespace-normal break-words tracking-tight w-full max-w-full">
+                      <span className="text-[10px] sm:text-xs font-bold text-[#14532d] dark:text-[#F4C430] leading-[1.2] tracking-[-0.02em] text-center whitespace-normal [word-break:keep-all] [overflow-wrap:normal] w-full max-w-full">
                         {mod.name}
                       </span>
                     </button>
