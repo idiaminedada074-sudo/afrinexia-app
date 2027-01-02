@@ -159,21 +159,21 @@ export function AfriCallKeypadTab({
     <section
       aria-labelledby="afri-call-keypad-heading"
       data-testid="afri-call-keypad-panel"
-      className="bg-white border border-[#DCE6E0] rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm"
+      className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xs transition-colors"
     >
       {/* En-tête mobile-first : titre clair puis numéro composé sur toute la largeur */}
-      <div className="border-b border-[#E5EDE8] pb-3 space-y-3">
+      <div className="border-b border-slate-200/80 dark:border-slate-800 pb-3 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Phone className="w-4 h-4 text-[#14532d] shrink-0" aria-hidden="true" />
+            <Phone className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430] shrink-0" aria-hidden="true" />
             <h3
               id="afri-call-keypad-heading"
-              className="font-display text-base font-bold text-[#111827]"
+              className="font-display text-base font-bold text-[#1B4D3E] dark:text-[#F4C430]"
             >
               Clavier Téléphone
             </h3>
           </div>
-          <span className="px-2.5 py-0.5 rounded-full bg-[#EBF7F0] border border-[#0B5D3B]/30 text-[#14532d] text-[11px] font-bold shrink-0">
+          <span className="px-2.5 py-0.5 rounded-full bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1F4A37] text-[#1B4D3E] dark:text-[#6EE7B7] text-[11px] font-bold shrink-0">
             Appels membres AFRI CALL
           </span>
         </div>
@@ -181,10 +181,10 @@ export function AfriCallKeypadTab({
         {/* Écran du numéro composé pleine largeur sous le titre (sans troncature "+24...") */}
         <div
           data-testid="keypad-number-card"
-          className="w-full bg-[#F8FAFC] border-2 border-[#DCE6E0] rounded-2xl px-4 py-3 space-y-2"
+          className="w-full bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-2xl px-4 py-3 space-y-2"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
+            <span className="text-[10px] font-bold uppercase tracking-wider text-[#6B7280] dark:text-[#9CA3AF]">
               Numéro composé
             </span>
             <div className="flex items-center gap-1.5 shrink-0">
@@ -194,7 +194,7 @@ export function AfriCallKeypadTab({
                 onClick={handleBackspace}
                 disabled={!localDigits}
                 aria-label="Effacer le dernier chiffre"
-                className="p-2 min-h-[38px] min-w-[38px] bg-white hover:bg-gray-100 disabled:opacity-40 text-[#374151] border border-[#DCE6E0] rounded-xl inline-flex items-center justify-center cursor-pointer"
+                className="p-2 min-h-[38px] min-w-[38px] bg-white dark:bg-[#182126] hover:bg-gray-100 dark:hover:bg-[#1E292F] disabled:opacity-40 text-[#374151] dark:text-[#D1D5DB] border border-slate-200/80 dark:border-slate-800 rounded-xl inline-flex items-center justify-center cursor-pointer"
               >
                 <Delete className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -204,7 +204,7 @@ export function AfriCallKeypadTab({
                 onClick={handleClear}
                 disabled={!localDigits}
                 aria-label="Effacer le numéro"
-                className="p-2 min-h-[38px] min-w-[38px] bg-white hover:bg-gray-100 disabled:opacity-40 text-[#374151] border border-[#DCE6E0] rounded-xl inline-flex items-center justify-center cursor-pointer"
+                className="p-2 min-h-[38px] min-w-[38px] bg-white dark:bg-[#182126] hover:bg-gray-100 dark:hover:bg-[#1E292F] disabled:opacity-40 text-[#374151] dark:text-[#D1D5DB] border border-slate-200/80 dark:border-slate-800 rounded-xl inline-flex items-center justify-center cursor-pointer"
               >
                 <RotateCcw className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -212,7 +212,7 @@ export function AfriCallKeypadTab({
           </div>
           <p
             data-testid="keypad-number-display"
-            className="w-full font-mono-num text-xl font-extrabold text-[#111827] tracking-tight whitespace-nowrap overflow-x-auto leading-snug"
+            className="w-full font-mono-num text-xl font-extrabold text-[#111827] dark:text-[#F3F4F6] tracking-tight whitespace-nowrap overflow-x-auto leading-snug"
           >
             {formattedNumber}
           </p>
@@ -224,7 +224,7 @@ export function AfriCallKeypadTab({
         <div className="space-y-1.5">
           <label
             htmlFor="keypad-country-select"
-            className="block text-xs font-bold text-[#374151]"
+            className="block text-xs font-bold text-[#374151] dark:text-[#D1D5DB]"
           >
             Indicatif international
           </label>
@@ -236,7 +236,7 @@ export function AfriCallKeypadTab({
               setLookupFeedback(null);
               setSelectedCountryId(e.target.value);
             }}
-            className="w-full px-3 py-2.5 min-h-[44px] bg-[#F8FAFC] border border-[#DCE6E0] focus:border-[#0B5D3B] focus:outline-none rounded-xl text-xs sm:text-sm font-bold text-[#111827]"
+            className="w-full px-3 py-2.5 min-h-[44px] bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none rounded-xl text-xs sm:text-sm font-bold text-[#111827] dark:text-[#F3F4F6]"
           >
             {COUNTRY_DIAL_CODES.map((opt) => (
               <option key={opt.id} value={opt.id}>
@@ -258,13 +258,13 @@ export function AfriCallKeypadTab({
               type="button"
               data-testid={`keypad-digit-${item.digit}`}
               onClick={() => handlePressDigit(item.digit)}
-              className="min-h-[56px] bg-[#F8FAFC] hover:bg-[#EBF7F0] active:bg-[#D1FAE5] border border-[#DCE6E0] rounded-2xl flex flex-col items-center justify-center cursor-pointer shadow-2xs"
+              className="min-h-[56px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] active:bg-[#D1FAE5] dark:active:bg-[#1C382B] border border-slate-200/80 dark:border-slate-800 rounded-2xl flex flex-col items-center justify-center cursor-pointer shadow-xs transition-colors"
             >
-              <span className="font-mono-num text-xl font-extrabold text-[#111827] leading-none">
+              <span className="font-mono-num text-xl font-extrabold text-[#111827] dark:text-[#F3F4F6] leading-none">
                 {item.digit}
               </span>
               {item.sub && (
-                <span className="text-[10px] font-bold text-[#6B7280] tracking-widest mt-1">
+                <span className="text-[10px] font-bold text-[#6B7280] dark:text-[#9CA3AF] tracking-widest mt-1">
                   {item.sub}
                 </span>
               )}
@@ -279,13 +279,13 @@ export function AfriCallKeypadTab({
             data-testid="keypad-lookup-feedback"
             className={`rounded-xl p-3 flex items-start gap-2 text-xs font-semibold border ${
               lookupFeedback.type === 'error'
-                ? 'bg-red-50 border-red-200 text-red-900'
-                : 'bg-amber-50 border-amber-300 text-amber-950'
+                ? 'bg-[#FEF2F2] dark:bg-[#2C1414] border-red-200 dark:border-red-900/60 text-[#991B1B] dark:text-[#FCA5A5]'
+                : 'bg-[#F8FAFC] dark:bg-[#182126] border-slate-200/80 dark:border-slate-800 text-[#374151] dark:text-[#D1D5DB]'
             }`}
           >
             <AlertCircle
               className={`w-4 h-4 shrink-0 mt-0.5 ${
-                lookupFeedback.type === 'error' ? 'text-red-600' : 'text-amber-700'
+                lookupFeedback.type === 'error' ? 'text-red-600 dark:text-[#FCA5A5]' : 'text-amber-700 dark:text-[#F4C430]'
               }`}
               aria-hidden="true"
             />
@@ -300,7 +300,7 @@ export function AfriCallKeypadTab({
             data-testid="keypad-audio-call-btn"
             onClick={() => void handleDialMember('audio')}
             disabled={searchingMode !== null}
-            className="w-full py-3 px-4 min-h-[48px] bg-[#14532d] hover:bg-[#0f3d22] disabled:opacity-60 text-white rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+            className="w-full py-3 px-4 min-h-[48px] bg-[#1B4D3E] hover:bg-[#14532d] disabled:opacity-60 text-white border border-[#1B4D3E] rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs"
           >
             {searchingMode === 'audio' ? (
               <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -315,7 +315,7 @@ export function AfriCallKeypadTab({
             data-testid="keypad-video-call-btn"
             onClick={() => void handleDialMember('video')}
             disabled={searchingMode !== null}
-            className="w-full py-3 px-4 min-h-[48px] bg-white hover:bg-[#EBF7F0] disabled:opacity-60 text-[#14532d] border-2 border-[#14532d] rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3 px-4 min-h-[48px] bg-white dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] disabled:opacity-60 text-[#1B4D3E] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 rounded-xl text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer shadow-xs"
           >
             {searchingMode === 'video' ? (
               <Loader2 className="w-4 h-4 shrink-0 animate-spin" aria-hidden="true" />
@@ -326,8 +326,8 @@ export function AfriCallKeypadTab({
           </button>
         </div>
 
-        <p className="text-[11px] text-center text-[#4B5563] leading-relaxed">
-          Composez le numéro d’un membre inscrit sur AFRINEXIA pour lancer directement un appel audio ou vidéo WebRTC vers son identifiant <span className="font-mono font-semibold">AFRI-XXXXXX</span>.
+        <p className="text-[11px] text-center text-[#4B5563] dark:text-[#9CA3AF] leading-relaxed">
+          Composez le numéro d’un membre inscrit sur AFRINEXIA pour lancer directement un appel audio ou vidéo WebRTC vers son identifiant <span className="font-mono font-semibold text-[#111827] dark:text-[#F3F4F6]">AFRI-XXXXXX</span>.
         </p>
       </div>
     </section>

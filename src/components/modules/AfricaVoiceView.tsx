@@ -886,15 +886,15 @@ export function AfricaVoiceView({
       <section
         ref={translatorSectionRef}
         id="voice-translator-section"
-        className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-4 w-full min-w-0 scroll-mt-20"
+        className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 w-full min-w-0 scroll-mt-20 shadow-xs transition-colors"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-base font-bold text-[#111827] inline-flex items-center gap-2 min-w-0">
+          <h3 className="font-display text-base font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-2 min-w-0">
             <Languages className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Traduction orale & écrite des langues africaines</span>
           </h3>
-          <span className="text-xs font-medium text-[#4B5563] inline-flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-[#111827] shrink-0" aria-hidden="true" />
+          <span className="text-xs font-medium text-[#4B5563] dark:text-[#9CA3AF] inline-flex items-center gap-1">
+            <Sparkles className="w-3.5 h-3.5 text-[#1B4D3E] dark:text-[#F4C430] shrink-0" aria-hidden="true" />
             <span>Agent unifié AFRI IA</span>
           </span>
         </div>
@@ -902,7 +902,7 @@ export function AfricaVoiceView({
         {/* Sélecteurs de langues source et cible */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-end">
           <div className="sm:col-span-5 min-w-0 space-y-1.5">
-            <label htmlFor="voice-source-lang" className="block text-xs font-semibold text-[#111827]">
+            <label htmlFor="voice-source-lang" className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6]">
               Langue source
             </label>
             <select
@@ -910,7 +910,7 @@ export function AfricaVoiceView({
               autoComplete="off"
               value={sourceLang}
               onChange={(e) => setSourceLang(e.target.value)}
-              className="w-full max-w-full min-w-0 px-3 py-2.5 min-h-[44px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-[13px] sm:text-sm font-medium text-[#111827]"
+              className="w-full max-w-full min-w-0 px-3 py-2.5 min-h-[44px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-[13px] sm:text-sm font-medium text-[#111827] dark:text-[#F3F4F6]"
             >
               {PRESET_SOURCE_LANGS.map((name) => (
                 <option key={name} value={name}>
@@ -925,7 +925,7 @@ export function AfricaVoiceView({
                 onChange={(e) => setCustomSourceLang(e.target.value)}
                 placeholder="Ex. Sango, Baoulé, Fang, Kikongo..."
                 aria-label="Nom de la langue source personnalisée"
-                className="w-full px-3 py-2 text-xs bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-[#111827]"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-[#111827] dark:text-[#F3F4F6]"
               />
             )}
           </div>
@@ -936,14 +936,14 @@ export function AfricaVoiceView({
               onClick={handleSwapLanguages}
               title="Inverser les langues source et cible"
               aria-label="Inverser les langues source et cible"
-              className="p-2.5 min-h-[44px] min-w-[44px] bg-[#F8FAFC] hover:bg-[#EBF7F0] border border-[#DCE6E0] rounded-xl text-[#111827] inline-flex items-center justify-center cursor-pointer transition-colors"
+              className="p-2.5 min-h-[44px] min-w-[44px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] border border-slate-200/80 dark:border-slate-800 rounded-xl text-[#111827] dark:text-[#F3F4F6] inline-flex items-center justify-center cursor-pointer transition-colors"
             >
               <ArrowLeftRight className="w-4 h-4" />
             </button>
           </div>
 
           <div className="sm:col-span-5 min-w-0 space-y-1.5">
-            <label htmlFor="voice-target-lang" className="block text-xs font-semibold text-[#111827]">
+            <label htmlFor="voice-target-lang" className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6]">
               Langue cible
             </label>
             <select
@@ -954,7 +954,7 @@ export function AfricaVoiceView({
                 setTargetLang(e.target.value);
                 setLexiconLangMode('sync');
               }}
-              className="w-full max-w-full min-w-0 px-3 py-2.5 min-h-[44px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-[13px] sm:text-sm font-medium text-[#111827]"
+              className="w-full max-w-full min-w-0 px-3 py-2.5 min-h-[44px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-[13px] sm:text-sm font-medium text-[#111827] dark:text-[#F3F4F6]"
             >
               {PRESET_TARGET_LANGS.map((name) => (
                 <option key={name} value={name}>
@@ -972,23 +972,23 @@ export function AfricaVoiceView({
                 }}
                 placeholder="Ex. Sango, Wolof, Kikongo, Fang..."
                 aria-label="Nom de la langue cible personnalisée"
-                className="w-full px-3 py-2 text-xs bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-[#111827]"
+                className="w-full px-3 py-2 text-xs bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-[#111827] dark:text-[#F3F4F6]"
               />
             )}
           </div>
         </div>
 
         {/* Options de registre */}
-        <div className="space-y-1.5 pt-1 border-t border-[#DCE6E0]/60">
-          <span className="block text-xs font-semibold text-[#111827]">Registre</span>
+        <div className="space-y-1.5 pt-1 border-t border-slate-200/80 dark:border-slate-800">
+          <span className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6]">Registre</span>
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
               onClick={() => setRegister('courant')}
               className={`w-full min-w-0 min-h-[44px] py-2 px-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer text-center ${
                 register === 'courant'
-                  ? 'bg-[#14532d] text-white border-[#14532d] shadow-2xs'
-                  : 'bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#111827] border-[#DCE6E0]'
+                  ? 'bg-[#1B4D3E] text-white border-[#1B4D3E] shadow-2xs'
+                  : 'bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#111827] dark:text-[#F3F4F6] border-slate-200/80 dark:border-slate-800'
               }`}
             >
               Courant
@@ -998,8 +998,8 @@ export function AfricaVoiceView({
               onClick={() => setRegister('poli')}
               className={`w-full min-w-0 min-h-[44px] py-2 px-2 text-xs font-semibold rounded-xl border transition-colors cursor-pointer text-center ${
                 register === 'poli'
-                  ? 'bg-[#14532d] text-white border-[#14532d] shadow-2xs'
-                  : 'bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#111827] border-[#DCE6E0]'
+                  ? 'bg-[#1B4D3E] text-white border-[#1B4D3E] shadow-2xs'
+                  : 'bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#111827] dark:text-[#F3F4F6] border-slate-200/80 dark:border-slate-800'
               }`}
             >
               Formel
@@ -1009,14 +1009,14 @@ export function AfricaVoiceView({
 
         {/* Raccourcis pour usages pratiques : grille 2x2 sans troncature */}
         <div className="space-y-1.5">
-          <span className="block text-xs font-medium text-[#4B5563]">Situations pratiques quotidiennes :</span>
+          <span className="block text-xs font-medium text-[#4B5563] dark:text-[#9CA3AF]">Situations pratiques quotidiennes :</span>
           <div className="grid grid-cols-2 gap-2">
             {PRACTICAL_CHIPS.map((chip) => (
               <button
                 key={chip.label}
                 type="button"
                 onClick={() => setTextInput(chip.text)}
-                className="w-full min-w-0 min-h-[44px] py-2 px-2 sm:px-3 bg-[#F8FAFC] hover:bg-[#EBF7F0] border border-[#DCE6E0] rounded-xl text-xs font-semibold text-[#111827] cursor-pointer transition-colors text-center"
+                className="w-full min-w-0 min-h-[44px] py-2 px-2 sm:px-3 bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs font-semibold text-[#111827] dark:text-[#F3F4F6] cursor-pointer transition-colors text-center"
               >
                 {chip.label}
               </button>
@@ -1026,7 +1026,7 @@ export function AfricaVoiceView({
 
         {/* Champ de texte à traduire */}
         <div>
-          <label htmlFor="voice-text-input" className="block text-xs font-semibold text-[#111827] mb-1">
+          <label htmlFor="voice-text-input" className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1">
             Texte ou phrase à traduire
           </label>
           <textarea
@@ -1035,7 +1035,7 @@ export function AfricaVoiceView({
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
             placeholder="Écrivez ou dictez votre phrase..."
-            className="w-full px-3.5 py-2.5 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-sm text-[#111827]"
+            className="w-full px-3.5 py-2.5 bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-sm text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]"
           />
         </div>
 
@@ -1046,7 +1046,7 @@ export function AfricaVoiceView({
               <button
                 type="button"
                 onClick={cancelRecording}
-                className="px-3 py-2 min-h-[44px] bg-[#14532d] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                className="px-3 py-2 min-h-[44px] bg-[#FEF2F2] dark:bg-[#2C1414] hover:bg-[#FEE2E2] dark:hover:bg-[#3B1818] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
               >
                 <X className="w-4 h-4 shrink-0" />
                 <span>Annuler la dictée</span>
@@ -1060,7 +1060,7 @@ export function AfricaVoiceView({
               className={`w-full sm:w-auto px-4 py-2.5 min-h-[44px] border text-xs sm:text-sm font-semibold rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                 recording
                   ? 'bg-[#B7791F] text-white border-[#B7791F] animate-pulse'
-                  : 'bg-[#14532d] text-white border-[#14532d] hover:bg-[#0f3d22]'
+                  : 'bg-[#1B4D3E] text-white border-[#1B4D3E] hover:bg-[#14532d]'
               }`}
             >
               {recording ? (
@@ -1081,19 +1081,19 @@ export function AfricaVoiceView({
             type="button"
             onClick={() => void handleTranslate()}
             disabled={translating || !textInput.trim()}
-            className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] bg-[#14532d] hover:bg-[#0f3d22] disabled:opacity-50 text-white text-xs sm:text-sm font-semibold rounded-xl cursor-pointer transition-colors shadow-xs text-center"
+            className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] bg-[#1B4D3E] hover:bg-[#14532d] disabled:opacity-50 text-white border border-[#1B4D3E] text-xs sm:text-sm font-semibold rounded-xl cursor-pointer transition-colors shadow-xs text-center"
           >
             {translating ? 'Traduction en cours...' : 'Traduire avec AFRI VOICE'}
           </button>
         </div>
 
-        <p className="text-[11px] text-[#4B5563] leading-snug">
+        <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF] leading-snug">
           Note vocale : pour les langues locales (Lingala, Kituba, Téké, Swahili, etc.), la lecture audio sert d’appui posé et la ligne « Prononciation » reste le repère principal.
         </p>
 
         {voiceError && (
-          <div role="alert" className="bg-[#F8FAFC] border border-[#DCE6E0] text-[#B45309] rounded-xl p-3 text-xs flex items-start gap-2">
-            <Info className="w-4 h-4 text-[#B45309] shrink-0 mt-0.5" aria-hidden="true" />
+          <div role="alert" className="bg-[#FFFBEB] dark:bg-[#2B210B] border border-slate-200/80 dark:border-slate-800 text-[#B45309] dark:text-[#F4C430] rounded-xl p-3 text-xs flex items-start gap-2">
+            <Info className="w-4 h-4 text-[#B45309] dark:text-[#F4C430] shrink-0 mt-0.5" aria-hidden="true" />
             <span className="min-w-0 break-words">{voiceError}</span>
           </div>
         )}
@@ -1108,19 +1108,19 @@ export function AfricaVoiceView({
           return (
           <div
             translate="no"
-            className="notranslate bg-[#F8FAFC] border border-[#DCE6E0] rounded-2xl p-4 sm:p-5 space-y-3.5 w-full min-w-0"
+            className="notranslate bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3.5 w-full min-w-0"
           >
             {/* Origine transparente : socle pilote hors ligne ou IA guidée */}
             {translation.sourceType && (
-              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white border border-[#DCE6E0]">
+              <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 rounded-xl bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800">
                 <span
                   data-testid="translation-source-badge"
                   className={`inline-flex items-center gap-1.5 text-xs font-semibold ${
                     translation.sourceType === 'hybrid_exact'
-                      ? 'text-[#14532d]'
+                      ? 'text-[#1B4D3E] dark:text-[#F4C430]'
                       : translation.sourceType === 'hybrid_close'
-                        ? 'text-[#B45309]'
-                        : 'text-[#111827]'
+                        ? 'text-[#B45309] dark:text-[#F4C430]'
+                        : 'text-[#111827] dark:text-[#F3F4F6]'
                   }`}
                 >
                   {translation.sourceType === 'hybrid_exact' && (
@@ -1139,7 +1139,7 @@ export function AfricaVoiceView({
                   )}
                   {translation.sourceType === 'ai_guided' && (
                     <>
-                      <Sparkles className="w-3.5 h-3.5 text-[#14532d] shrink-0" aria-hidden="true" />
+                      <Sparkles className="w-3.5 h-3.5 text-[#1B4D3E] dark:text-[#F4C430] shrink-0" aria-hidden="true" />
                       <span>
                         AFRI IA guidée par {translation.referenceCount || 1}{' '}
                         {(translation.referenceCount || 1) > 1 ? 'fiches' : 'fiche'} de la base AFRINEXIA
@@ -1155,7 +1155,7 @@ export function AfricaVoiceView({
                 </span>
                 {(translation.sourceType === 'hybrid_exact' ||
                   translation.sourceType === 'hybrid_close') && (
-                  <span className="text-[11px] text-[#4B5563]">
+                  <span className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                     Appui vocal phonétique (0,85×) · audio humain à venir
                   </span>
                 )}
@@ -1163,13 +1163,13 @@ export function AfricaVoiceView({
             )}
 
             {/* Bloc 1 : Traduction authentique */}
-            <div className="p-3.5 rounded-xl bg-white border border-[#DCE6E0] space-y-1.5 w-full min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4B5563]">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-[#14532d]">
+            <div className="p-3.5 rounded-xl bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 space-y-1.5 w-full min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[#4B5563] dark:text-[#9CA3AF]">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#1B4D3E] dark:text-[#F4C430]">
                   Traduction authentique
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="font-semibold text-[#111827]">{effectiveTarget}</span>
+                <span className="font-semibold text-[#111827] dark:text-[#F3F4F6]">{effectiveTarget}</span>
                 {translation.langue_detectee && (
                   <>
                     <span aria-hidden="true">·</span>
@@ -1185,7 +1185,7 @@ export function AfricaVoiceView({
               </div>
               <p
                 translate="no"
-                className="notranslate font-display text-lg sm:text-2xl font-bold text-[#111827] leading-snug w-full break-words"
+                className="notranslate font-display text-lg sm:text-2xl font-bold text-[#111827] dark:text-[#F3F4F6] leading-snug w-full break-words"
               >
                 {stripVoiceAsterisks(translation.translation)}
               </p>
@@ -1194,15 +1194,15 @@ export function AfricaVoiceView({
             {/* Bloc 2 : Prononciation phonétique */}
             <div
               translate="no"
-              className="notranslate p-3.5 rounded-xl bg-white border border-[#DCE6E0] space-y-1.5 w-full min-w-0"
+              className="notranslate p-3.5 rounded-xl bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 space-y-1.5 w-full min-w-0"
             >
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#14532d]">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#1B4D3E] dark:text-[#F4C430]">
                 Prononciation phonétique
               </p>
-              <p className="text-sm sm:text-base font-semibold text-[#111827] italic w-full break-words">
+              <p className="text-sm sm:text-base font-semibold text-[#111827] dark:text-[#F3F4F6] italic w-full break-words">
                 {stripVoiceAsterisks(translation.pronunciation || translation.translation)}
               </p>
-              <p className="text-[11px] text-[#4B5563]">
+              <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                 Découpée par syllabes pour une lecture facile par un francophone.
               </p>
             </div>
@@ -1214,7 +1214,7 @@ export function AfricaVoiceView({
                 onClick={() => handleSpeakTranslation(false)}
                 disabled={speaking}
                 aria-label="Écouter la traduction"
-                className="px-3.5 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+                className="px-3.5 py-2 min-h-[40px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
               >
                 <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
                 <span>{speaking ? 'Lecture...' : 'Écouter'}</span>
@@ -1224,7 +1224,7 @@ export function AfricaVoiceView({
                 onClick={() => handleSpeakTranslation(true)}
                 disabled={speaking}
                 aria-label="Écouter lentement"
-                className="px-3 py-2 min-h-[40px] bg-white hover:bg-[#F1F5F9] text-[#111827] border border-[#DCE6E0] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-2 min-h-[40px] bg-white dark:bg-[#182126] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2A30] text-[#111827] dark:text-[#F3F4F6] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <span>Lentement</span>
               </button>
@@ -1232,11 +1232,11 @@ export function AfricaVoiceView({
                 type="button"
                 onClick={() => handleCopy(stripVoiceAsterisks(translation.translation))}
                 aria-label="Copier la traduction"
-                className="px-3 py-2 min-h-[40px] bg-white hover:bg-[#F1F5F9] text-[#111827] border border-[#DCE6E0] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3 py-2 min-h-[40px] bg-white dark:bg-[#182126] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2A30] text-[#111827] dark:text-[#F3F4F6] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
               >
                 {copyFeedback ? (
                   <>
-                    <Check className="w-3.5 h-3.5 text-[#111827]" />
+                    <Check className="w-3.5 h-3.5 text-[#1B4D3E] dark:text-[#F4C430]" />
                     <span>Copié</span>
                   </>
                 ) : (
@@ -1249,13 +1249,13 @@ export function AfricaVoiceView({
             </div>
 
             {/* Bloc 3 : Contexte / Variante locale + contribution */}
-            <div className="p-3.5 rounded-xl bg-white border border-[#DCE6E0] space-y-2.5 w-full min-w-0">
+            <div className="p-3.5 rounded-xl bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 space-y-2.5 w-full min-w-0">
               <div className="flex items-start justify-between flex-wrap gap-2">
                 <div className="min-w-0 flex-1 space-y-1">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#B45309]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#B45309] dark:text-[#F4C430]">
                     Contexte / Variante locale
                   </p>
-                  <p className="text-xs text-[#111827] leading-relaxed break-words">
+                  <p className="text-xs text-[#374151] dark:text-[#D1D5DB] leading-relaxed break-words">
                     {translation.culturalNote
                       ? stripVoiceAsterisks(translation.culturalNote)
                       : `Usage ${translation.registre ? translation.registre.toLowerCase() : 'courant'} en ${effectiveTarget}. Les tournures peuvent varier selon la ville ou la région (ex. Brazzaville, Pointe-Noire, Kinshasa).`}
@@ -1268,12 +1268,12 @@ export function AfricaVoiceView({
                   type="button"
                   data-testid="propose-local-variant-btn"
                   onClick={handleToggleLocalVariant}
-                  className="px-3 py-1.5 min-h-[36px] bg-[#F8FAFC] hover:bg-[#ECFDF5] text-[#14532d] border border-[#14532d]/30 rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+                  className="px-3 py-1.5 min-h-[36px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border border-[#1B4D3E]/30 dark:border-[#1B4D3E] rounded-xl text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <span>{showLocalVariantForm ? 'Fermer' : 'Proposer une variante plus locale'}</span>
                 </button>
                 {variantConfirmed && (
-                  <span className="text-xs font-semibold text-[#14532d] inline-flex items-center gap-1">
+                  <span className="text-xs font-semibold text-[#1B4D3E] dark:text-[#6EE7B7] inline-flex items-center gap-1">
                     <Check className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Variante envoyée pour vérification locale.</span>
                   </span>
@@ -1283,12 +1283,12 @@ export function AfricaVoiceView({
               {showLocalVariantForm && (
                 <form
                   onSubmit={handleSubmitLocalVariant}
-                  className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DCE6E0] space-y-2.5"
+                  className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 space-y-2.5"
                 >
                   <div className="space-y-1">
                     <label
                       htmlFor="local-variant-expr"
-                      className="block text-[11px] font-semibold text-[#111827]"
+                      className="block text-[11px] font-semibold text-[#111827] dark:text-[#F3F4F6]"
                     >
                       Expression locale proposée
                     </label>
@@ -1298,14 +1298,14 @@ export function AfricaVoiceView({
                       value={variantExpression}
                       onChange={(e) => setVariantExpression(e.target.value)}
                       placeholder="Ex. expression courante entendue au quartier..."
-                      className="w-full px-3 py-2 bg-white border border-[#DCE6E0] rounded-lg text-xs text-[#111827] focus:border-[#14532d] focus:outline-none"
+                      className="w-full px-3 py-2 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6] focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20"
                     />
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <div className="space-y-1">
                       <label
                         htmlFor="local-variant-phon"
-                        className="block text-[11px] font-semibold text-[#111827]"
+                        className="block text-[11px] font-semibold text-[#111827] dark:text-[#F3F4F6]"
                       >
                         Prononciation phonétique (syllabes)
                       </label>
@@ -1315,13 +1315,13 @@ export function AfricaVoiceView({
                         value={variantPhonetic}
                         onChange={(e) => setVariantPhonetic(e.target.value)}
                         placeholder="Ex. Mbo-té na yo"
-                        className="w-full px-3 py-2 bg-white border border-[#DCE6E0] rounded-lg text-xs text-[#111827] focus:border-[#14532d] focus:outline-none"
+                        className="w-full px-3 py-2 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6] focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20"
                       />
                     </div>
                     <div className="space-y-1">
                       <label
                         htmlFor="local-variant-city"
-                        className="block text-[11px] font-semibold text-[#111827]"
+                        className="block text-[11px] font-semibold text-[#111827] dark:text-[#F3F4F6]"
                       >
                         Ville ou région
                       </label>
@@ -1331,12 +1331,12 @@ export function AfricaVoiceView({
                         value={variantCity}
                         onChange={(e) => setVariantCity(e.target.value)}
                         placeholder="Ex. Brazzaville, Pointe-Noire..."
-                        className="w-full px-3 py-2 bg-white border border-[#DCE6E0] rounded-lg text-xs text-[#111827] focus:border-[#14532d] focus:outline-none"
+                        className="w-full px-3 py-2 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6] focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20"
                       />
                     </div>
                   </div>
                   {variantError && (
-                    <p role="alert" className="text-xs text-[#B45309] font-medium">
+                    <p role="alert" className="text-xs text-[#B45309] dark:text-[#F4C430] font-medium">
                       {variantError}
                     </p>
                   )}
@@ -1347,13 +1347,13 @@ export function AfricaVoiceView({
                         setShowLocalVariantForm(false);
                         setVariantError(null);
                       }}
-                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#4B5563] bg-white border border-[#DCE6E0] hover:bg-[#F1F5F9] cursor-pointer"
+                      className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#4B5563] dark:text-[#D1D5DB] bg-white dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 hover:bg-[#F1F5F9] cursor-pointer"
                     >
                       Annuler
                     </button>
                     <button
                       type="submit"
-                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#14532d] hover:bg-[#0f3d22] cursor-pointer"
+                      className="px-3.5 py-1.5 rounded-lg text-xs font-semibold text-white bg-[#1B4D3E] hover:bg-[#14532d] border border-[#1B4D3E] cursor-pointer"
                     >
                       Envoyer la variante
                     </button>
@@ -1363,8 +1363,8 @@ export function AfricaVoiceView({
             </div>
 
             {showUnavailableNotice && (
-              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-800 flex items-start gap-2">
-                <Info className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" aria-hidden="true" />
+              <div className="p-3 rounded-xl bg-[#FFFBEB] dark:bg-[#2B210B] border border-amber-300/80 dark:border-amber-700/60 text-xs text-[#92400E] dark:text-[#F4C430] flex items-start gap-2">
+                <Info className="w-4 h-4 text-[#D97706] dark:text-[#F4C430] shrink-0 mt-0.5" aria-hidden="true" />
                 <span>
                   Voix système native indisponible pour cette langue : le bouton « Écouter » lit la prononciation phonétique à un rythme posé (0.85×).
                 </span>
@@ -1427,15 +1427,15 @@ export function AfricaVoiceView({
         return (
           <section
             data-testid="hybrid-base-panel"
-            className="bg-white border border-[#DCE6E0] rounded-2xl p-4 sm:p-5 space-y-3 w-full min-w-0"
+            className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 w-full min-w-0 shadow-xs transition-colors"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
               <div className="min-w-0 space-y-0.5">
-                <h3 className="font-display text-sm sm:text-base font-bold text-[#111827] flex items-center gap-2">
-                  <Languages className="w-4 h-4 text-[#14532d] shrink-0" aria-hidden="true" />
+                <h3 className="font-display text-sm sm:text-base font-bold text-[#1B4D3E] dark:text-[#F4C430] flex items-center gap-2">
+                  <Languages className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430] shrink-0" aria-hidden="true" />
                   <span>Base hybride pilote (Lingala · Kituba)</span>
                 </h3>
-                <p className="text-xs text-[#4B5563]">
+                <p className="text-xs text-[#374151] dark:text-[#D1D5DB]">
                   {counts.lingala} fiches Lingala de Brazzaville · {counts.kituba} fiches Kituba (Munukutuba) — priorité hors ligne avant l’IA.
                 </p>
               </div>
@@ -1443,7 +1443,7 @@ export function AfricaVoiceView({
                 type="button"
                 data-testid="toggle-hybrid-panel-btn"
                 onClick={() => setShowHybridPanel((prev) => !prev)}
-                className="shrink-0 px-3 py-2 min-h-[38px] bg-[#F8FAFC] hover:bg-[#ECFDF5] text-[#14532d] border border-[#14532d]/30 rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                className="shrink-0 px-3 py-2 min-h-[38px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#ECFDF5] dark:hover:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border border-[#1B4D3E]/30 dark:border-[#1B4D3E] rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
                 <span>{showHybridPanel ? 'Masquer les fiches' : 'Explorer les fiches'}</span>
                 <ChevronDown
@@ -1454,8 +1454,8 @@ export function AfricaVoiceView({
             </div>
 
             {showHybridPanel && (
-              <div className="space-y-3 pt-2 border-t border-[#DCE6E0]/70">
-                <p className="text-[11px] text-[#4B5563] leading-relaxed">
+              <div className="space-y-3 pt-2 border-t border-slate-200/80 dark:border-slate-800">
+                <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF] leading-relaxed">
                   Fonctionnement en 3 niveaux : correspondance exacte (instantanée, hors ligne), expression proche (hors ligne), ou référence transmise à AFRI IA pour les nouvelles phrases.
                 </p>
 
@@ -1468,8 +1468,8 @@ export function AfricaVoiceView({
                     }}
                     className={`px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
                       activeHybridCode === 'lin-bz'
-                        ? 'bg-[#14532d] text-white border-[#14532d]'
-                        : 'bg-[#F8FAFC] text-[#111827] border-[#DCE6E0] hover:border-[#14532d]'
+                        ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                        : 'bg-[#F8FAFC] dark:bg-[#182126] text-[#111827] dark:text-[#F3F4F6] border-slate-200/80 dark:border-slate-800 hover:border-emerald-700/50 dark:hover:border-emerald-500/50'
                     }`}
                   >
                     Lingala de Brazzaville ({counts.lingala})
@@ -1482,8 +1482,8 @@ export function AfricaVoiceView({
                     }}
                     className={`px-3 py-1.5 min-h-[36px] rounded-xl text-xs font-semibold border cursor-pointer transition-colors ${
                       activeHybridCode === 'mkw'
-                        ? 'bg-[#14532d] text-white border-[#14532d]'
-                        : 'bg-[#F8FAFC] text-[#111827] border-[#DCE6E0] hover:border-[#14532d]'
+                        ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                        : 'bg-[#F8FAFC] dark:bg-[#182126] text-[#111827] dark:text-[#F3F4F6] border-slate-200/80 dark:border-slate-800 hover:border-emerald-700/50 dark:hover:border-emerald-500/50'
                     }`}
                   >
                     Kituba / Munukutuba ({counts.kituba})
@@ -1494,10 +1494,10 @@ export function AfricaVoiceView({
                   <button
                     type="button"
                     onClick={() => setHybridCategory('all')}
-                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                    className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${
                       hybridCategory === 'all'
-                        ? 'bg-[#EBF7F0] text-[#14532d] border-[#14532d]/40'
-                        : 'bg-white text-[#4B5563] border-[#DCE6E0] hover:bg-[#F8FAFC]'
+                        ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border-emerald-700/50 dark:border-emerald-500/50'
+                        : 'bg-white dark:bg-[#182126] text-[#4B5563] dark:text-[#9CA3AF] border-slate-200/80 dark:border-slate-800 hover:bg-[#F8FAFC] dark:hover:bg-[#1E2930]'
                     }`}
                   >
                     Toutes
@@ -1507,10 +1507,10 @@ export function AfricaVoiceView({
                       key={cat}
                       type="button"
                       onClick={() => setHybridCategory(cat)}
-                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer ${
+                      className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold border cursor-pointer transition-colors ${
                         hybridCategory === cat
-                          ? 'bg-[#EBF7F0] text-[#14532d] border-[#14532d]/40'
-                          : 'bg-white text-[#4B5563] border-[#DCE6E0] hover:bg-[#F8FAFC]'
+                          ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border-emerald-700/50 dark:border-emerald-500/50'
+                          : 'bg-white dark:bg-[#182126] text-[#4B5563] dark:text-[#9CA3AF] border-slate-200/80 dark:border-slate-800 hover:bg-[#F8FAFC] dark:hover:bg-[#1E2930]'
                       }`}
                     >
                       {HYBRID_CATEGORY_LABELS[cat]}
@@ -1522,21 +1522,21 @@ export function AfricaVoiceView({
                   {hybridEntries.map((entry) => (
                     <div
                       key={entry.id}
-                      className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DCE6E0] space-y-1.5 flex flex-col justify-between"
+                      className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 space-y-1.5 flex flex-col justify-between"
                     >
                       <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#4B5563]">
-                          <span className="font-semibold text-[#14532d]">
+                        <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
+                          <span className="font-semibold text-[#1B4D3E] dark:text-[#F4C430]">
                             {HYBRID_CATEGORY_LABELS[entry.category]}
                           </span>
                           <span aria-hidden="true">·</span>
                           <span>{entry.register}</span>
                         </div>
-                        <p className="text-xs text-[#4B5563]">{entry.sourceFr}</p>
-                        <p className="text-sm font-bold text-[#111827] break-words">
+                        <p className="text-xs text-[#374151] dark:text-[#D1D5DB]">{entry.sourceFr}</p>
+                        <p className="text-sm font-bold text-[#111827] dark:text-[#F3F4F6] break-words">
                           {entry.translation}
                         </p>
-                        <p className="text-xs italic text-[#4B5563] break-words">
+                        <p className="text-xs italic text-[#4B5563] dark:text-[#9CA3AF] break-words">
                           {entry.pronunciation}
                         </p>
                       </div>
@@ -1544,7 +1544,7 @@ export function AfricaVoiceView({
                         <button
                           type="button"
                           onClick={() => handleApplyHybridEntry(entry)}
-                          className="px-2.5 py-1.5 min-h-[34px] bg-white hover:bg-[#ECFDF5] text-[#14532d] border border-[#14532d]/30 rounded-lg text-[11px] font-semibold cursor-pointer"
+                          className="px-2.5 py-1.5 min-h-[34px] bg-white dark:bg-[#182126] hover:bg-[#ECFDF5] dark:hover:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border border-[#1B4D3E]/30 dark:border-[#1B4D3E] rounded-lg text-[11px] font-semibold cursor-pointer transition-colors"
                         >
                           Utiliser
                         </button>
@@ -1558,7 +1558,7 @@ export function AfricaVoiceView({
                             );
                             handleSpeak(txt, false, entry.langLabel);
                           }}
-                          className="px-2.5 py-1.5 min-h-[34px] bg-[#14532d] hover:bg-[#0f3d22] text-white rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 min-h-[34px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
                         >
                           <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>Écouter</span>
@@ -1586,16 +1586,16 @@ export function AfricaVoiceView({
       <section className="space-y-3 w-full min-w-0">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="font-display text-base font-bold text-[#111827]">
+            <h3 className="font-display text-base font-bold text-[#1B4D3E] dark:text-[#F4C430]">
               Catalogue central des langues (fiches uniques vérifiées)
             </h3>
-            <p className="text-xs text-[#4B5563]">
+            <p className="text-xs text-[#374151] dark:text-[#D1D5DB]">
               Sans doublons · Alias vérifiés · Phrases essentielles disponibles hors-ligne
             </p>
           </div>
           <div className="relative w-full sm:w-64 shrink-0">
             <Search
-              className="w-4 h-4 text-[#4B5563] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#4B5563] dark:text-[#9CA3AF] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -1604,7 +1604,7 @@ export function AfricaVoiceView({
               onChange={(e) => setCatalogQuery(e.target.value)}
               placeholder="Chercher langue, pays ou alias..."
               aria-label="Rechercher dans le catalogue des langues"
-              className="pl-9 pr-4 py-2 min-h-[42px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs placeholder:text-[11px] text-[#111827] w-full truncate"
+              className="pl-9 pr-4 py-2 min-h-[42px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs placeholder:text-[11px] text-[#111827] dark:text-[#F3F4F6] w-full truncate"
             />
           </div>
         </div>
@@ -1617,7 +1617,7 @@ export function AfricaVoiceView({
               <div
                 role="group"
                 aria-label="Filtres interrupteurs par statut de fiabilité"
-                className="flex flex-wrap items-center gap-2 p-1.5 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl"
+                className="flex flex-wrap items-center gap-2 p-1.5 bg-[#F8FAFC] dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-xl"
               >
                 {/* Interrupteur Vérifiées */}
                 <button
@@ -1628,14 +1628,14 @@ export function AfricaVoiceView({
                   onClick={() => setShowVerifiedToggle((prev) => !prev)}
                   className={`inline-flex items-center gap-2 px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold border cursor-pointer transition-all ${
                     showVerifiedToggle
-                      ? 'bg-[#F8FAFC] text-[#065F46] border-[#A7DFC0] shadow-2xs'
-                      : 'bg-white text-[#4B5563] border-[#DCE6E0] opacity-80 hover:opacity-100'
+                      ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#065F46] dark:text-[#34D399] border-[#A7DFC0] dark:border-[#065F46] shadow-2xs'
+                      : 'bg-white dark:bg-[#182126] text-[#4B5563] dark:text-[#9CA3AF] border-slate-200/80 dark:border-slate-800 opacity-80 hover:opacity-100'
                   }`}
                 >
                   <span
                     className={`w-2.5 h-2.5 rounded-full transition-all shrink-0 ${
                       showVerifiedToggle
-                        ? 'bg-[#14532d] ring-2 ring-[#14532d]/20 shadow-xs'
+                        ? 'bg-[#10B981] ring-2 ring-[#10B981]/25 shadow-xs'
                         : 'bg-[#9CA3AF]'
                     }`}
                     aria-hidden="true"
@@ -1652,14 +1652,14 @@ export function AfricaVoiceView({
                   onClick={() => setShowAiDraftToggle((prev) => !prev)}
                   className={`inline-flex items-center gap-2 px-3 py-1.5 min-h-[38px] rounded-xl text-xs font-bold border cursor-pointer transition-all ${
                     showAiDraftToggle
-                      ? 'bg-[#F8FAFC] text-[#B45309] border-[#F6D58E] shadow-2xs'
-                      : 'bg-white text-[#738379] border-[#DCE6E0] opacity-80 hover:opacity-100'
+                      ? 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#B45309] dark:text-[#F4C430] border-amber-300/80 dark:border-amber-700/60 shadow-2xs'
+                      : 'bg-white dark:bg-[#182126] text-[#4B5563] dark:text-[#9CA3AF] border-slate-200/80 dark:border-slate-800 opacity-80 hover:opacity-100'
                   }`}
                 >
                   <span
                     className={`w-2.5 h-2.5 rounded-full transition-all shrink-0 ${
                       showAiDraftToggle
-                        ? 'bg-[#D97706] ring-2 ring-[#D97706]/20 shadow-xs'
+                        ? 'bg-[#D97706] ring-2 ring-[#D97706]/25 shadow-xs'
                         : 'bg-[#9CA3AF]'
                     }`}
                     aria-hidden="true"
@@ -1675,9 +1675,9 @@ export function AfricaVoiceView({
                     setShowAiDraftToggle(true);
                   }}
                   aria-label="Réinitialiser les filtres pour tout afficher"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[38px] rounded-xl text-[11px] font-semibold text-[#4B5563] hover:text-[#111827] bg-white hover:bg-[#EBF7F0] border border-[#DCE6E0] cursor-pointer transition-colors ml-auto sm:ml-0"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 min-h-[38px] rounded-xl text-[11px] font-semibold text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#111827] dark:hover:text-white bg-white dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] border border-slate-200/80 dark:border-slate-800 cursor-pointer transition-colors ml-auto sm:ml-0"
                 >
-                  <RotateCcw className="w-3.5 h-3.5 text-[#111827]" aria-hidden="true" />
+                  <RotateCcw className="w-3.5 h-3.5 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                   <span>Réinitialiser (Toutes / Tout afficher)</span>
                 </button>
               </div>
@@ -1686,7 +1686,7 @@ export function AfricaVoiceView({
             {adminNotice && (
               <div
                 role="status"
-                className="bg-[#F8FAFC] border border-[#A7DFC0] text-[#065F46] rounded-xl px-3.5 py-2 text-xs font-semibold flex items-center justify-between gap-2"
+                className="bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#065F46] text-[#065F46] dark:text-[#34D399] rounded-xl px-3.5 py-2 text-xs font-semibold flex items-center justify-between gap-2"
               >
                 <span>{adminNotice}</span>
                 <button
@@ -1699,12 +1699,12 @@ export function AfricaVoiceView({
               </div>
             )}
 
-            <span className="block text-xs font-semibold text-[#4B5563] mb-1">
+            <span className="block text-xs font-semibold text-[#4B5563] dark:text-[#9CA3AF] mb-1">
               Fiches affichées : {filteredCatalog.length} sur {publicCatalogCount}
             </span>
 
             {filteredCatalog.length === 0 ? (
-              <div className="p-4 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl text-center text-xs text-[#4B5563] space-y-2">
+              <div className="p-4 bg-[#F8FAFC] dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-xl text-center text-xs text-[#4B5563] dark:text-[#9CA3AF] space-y-2">
                 <p>
                   {isAdmin
                     ? 'Aucune fiche linguistique ne correspond aux filtres actifs.'
@@ -1717,7 +1717,7 @@ export function AfricaVoiceView({
                       setShowVerifiedToggle(true);
                       setShowAiDraftToggle(true);
                     }}
-                    className="px-3 py-1.5 bg-[#14532d] text-white rounded-lg font-bold text-xs cursor-pointer"
+                    className="px-3 py-1.5 bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-lg font-bold text-xs cursor-pointer"
                   >
                     Réinitialiser les interrupteurs
                   </button>
@@ -1740,8 +1740,8 @@ export function AfricaVoiceView({
                       key={lang.id}
                       className={`w-full rounded-xl border transition-colors overflow-hidden ${
                         active
-                          ? 'bg-[#14532d] text-white border-[#14532d]'
-                          : 'bg-white text-[#111827] border-[#DCE6E0] hover:border-[#14532d]'
+                          ? 'bg-[#EBF7F0] dark:bg-[#142920] border border-emerald-700/60 dark:border-emerald-500/60 text-[#111827] dark:text-[#F3F4F6]'
+                          : 'bg-white dark:bg-[#12181B] text-[#111827] dark:text-[#F3F4F6] border-slate-200/80 dark:border-slate-800 hover:border-emerald-700/50 dark:hover:border-emerald-500/50'
                       }`}
                     >
                       <button
@@ -1750,10 +1750,12 @@ export function AfricaVoiceView({
                         className="w-full text-left p-3.5 space-y-1.5 cursor-pointer"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <span className="font-display text-sm font-bold">{lang.canonicalName}</span>
+                          <span className={`font-display text-sm font-bold ${active ? 'text-[#1B4D3E] dark:text-[#F4C430]' : 'text-[#111827] dark:text-[#F3F4F6]'}`}>
+                            {lang.canonicalName}
+                          </span>
                           <span
                             className={`text-[11px] font-medium ${
-                              active ? 'text-amber-300' : 'text-[#4B5563]'
+                              active ? 'text-[#B45309] dark:text-[#F4C430]' : 'text-[#4B5563] dark:text-[#9CA3AF]'
                             }`}
                           >
                             {lang.nativeName}
@@ -1763,45 +1765,29 @@ export function AfricaVoiceView({
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold border ${
                               isVerifiedLang
-                                ? active
-                                  ? 'bg-white/15 text-[#D1FAE5] border-white/30'
-                                  : 'bg-[#EBF7F0] text-[#065F46] border-[#A7DFC0]'
-                                : active
-                                  ? 'bg-amber-500/20 text-amber-200 border-amber-300/40'
-                                  : 'bg-[#FFFBEB] text-[#92400E] border-[#FCD34D]'
+                                ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#065F46] dark:text-[#34D399] border-[#A7DFC0] dark:border-[#065F46]'
+                                : 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border-amber-300/80 dark:border-amber-700/60'
                             }`}
                           >
                             {isVerifiedLang ? '✓ Vérifié par locuteur natif' : '⚙ Base IA · À affiner'}
                           </span>
                         </div>
-                        <p className={`text-xs break-words ${active ? 'text-white/90' : 'text-[#4B5563]'}`}>
+                        <p className={`text-xs break-words ${active ? 'text-[#374151] dark:text-[#D1D5DB]' : 'text-[#4B5563] dark:text-[#9CA3AF]'}`}>
                           {lang.region} · Alias : {lang.aliases.join(', ')}
                         </p>
                       </button>
 
                       {/* Contrôles de maintenance réservés au profil Administrateur */}
                       {isAdmin && (
-                        <div
-                          className={`px-3 py-2 border-t flex flex-wrap items-center justify-between gap-2 ${
-                            active ? 'border-[#DCE6E0] bg-[#F8FAFC]' : 'border-[#DCE6E0] bg-[#F8FAFC]'
-                          }`}
-                        >
-                          <span
-                            className={`text-[10px] font-bold uppercase tracking-wider ${
-                              active ? 'text-[#4B5563]' : 'text-[#4B5563]'
-                            }`}
-                          >
+                        <div className="px-3 py-2 border-t border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0A0F12] flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-[10px] font-bold uppercase tracking-wider text-[#4B5563] dark:text-[#9CA3AF]">
                             Gestion Admin
                           </span>
                           <div className="flex items-center gap-1.5">
                             <button
                               type="button"
                               onClick={(e) => handleOpenArranger(lang, e)}
-                              className={`px-2.5 py-1 min-h-[30px] rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                                active
-                                  ? 'bg-[#F8FAFC] text-[#111827] hover:bg-[#EBF7F0] border border-[#DCE6E0] shadow-2xs'
-                                  : 'bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#111827] border border-[#DCE6E0]'
-                              }`}
+                              className="px-2.5 py-1 min-h-[30px] rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors bg-white dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#111827] dark:text-[#F3F4F6] border border-slate-200/80 dark:border-slate-800 shadow-2xs"
                             >
                               <Sliders className="w-3 h-3" aria-hidden="true" />
                               <span>Arranger</span>
@@ -1809,11 +1795,7 @@ export function AfricaVoiceView({
                             <button
                               type="button"
                               onClick={(e) => handleHideLanguage(lang, e)}
-                              className={`px-2.5 py-1 min-h-[30px] rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                                active
-                                  ? 'bg-[#B91C1C] text-white hover:bg-[#991B1B] border border-[#DCE6E0]'
-                                  : 'bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA]'
-                              }`}
+                              className="px-2.5 py-1 min-h-[30px] rounded-lg text-[11px] font-bold inline-flex items-center gap-1 cursor-pointer transition-colors bg-[#FEF2F2] dark:bg-[#2A1215] hover:bg-[#FEE2E2] dark:hover:bg-[#3A161A] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D]"
                             >
                               <EyeOff className="w-3 h-3" aria-hidden="true" />
                               <span>Retirer / Masquer</span>
@@ -1829,11 +1811,11 @@ export function AfricaVoiceView({
           </div>
 
           {/* Carte du Lexique hors-ligne */}
-          <div className="md:col-span-7 min-w-0 order-1 md:order-2 md:self-start bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-3">
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-[#DCE6E0]">
+          <div className="md:col-span-7 min-w-0 order-1 md:order-2 md:self-start bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs transition-colors">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pb-3 border-b border-slate-200/80 dark:border-slate-800">
               <div className="min-w-0">
                 <div className="flex items-center gap-2 flex-wrap">
-                  <h4 className="font-display text-base font-bold text-[#111827]">
+                  <h4 className="font-display text-base font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                     {activeLexicon ? activeLexicon.canonicalName : effectiveTarget} — Lexique hors-ligne
                   </h4>
                   {activeLexiconStatus && (
@@ -1841,8 +1823,8 @@ export function AfricaVoiceView({
                       data-testid="lexicon-reliability-badge"
                       className={`inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${
                         activeLexiconStatus === 'verified'
-                          ? 'bg-[#F8FAFC] text-[#065F46] border-[#A7DFC0]'
-                          : 'bg-[#F8FAFC] text-[#B45309] border-[#F6D58E]'
+                          ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#065F46] dark:text-[#34D399] border-[#A7DFC0] dark:border-[#065F46]'
+                          : 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#B45309] dark:text-[#F4C430] border-amber-300/80 dark:border-amber-700/60'
                       }`}
                     >
                       {activeLexiconStatus === 'verified'
@@ -1850,12 +1832,12 @@ export function AfricaVoiceView({
                         : '⚙ Base IA · À affiner'}
                     </span>
                   )}
-                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#111827]">
+                  <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#111827] dark:text-[#F3F4F6]">
                     <WifiOff className="w-3 h-3 shrink-0" aria-hidden="true" />
                     <span>{activeLexicon ? 'Hors-ligne prêt' : 'Non disponible'}</span>
                   </span>
                 </div>
-                <p className="text-xs text-[#4B5563] mt-0.5 break-words">
+                <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] mt-0.5 break-words">
                   {activeLexicon && activeLexicon.aliases?.length > 0
                     ? `Alias vérifiés : ${activeLexicon.aliases.join(' · ')}`
                     : `Langue sélectionnée : ${effectiveTarget}`}
@@ -1866,7 +1848,7 @@ export function AfricaVoiceView({
               <div className="flex flex-col items-stretch gap-1 w-full sm:w-auto min-w-0">
                 <label
                   htmlFor="offline-lexicon-lang"
-                  className="block text-xs font-semibold text-[#111827]"
+                  className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6]"
                 >
                   Langue :
                 </label>
@@ -1888,7 +1870,7 @@ export function AfricaVoiceView({
                       setLexiconLangMode(val);
                     }
                   }}
-                  className="w-full max-w-full sm:min-w-[230px] sm:max-w-[260px] min-w-0 px-2.5 py-2 min-h-[42px] bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs font-semibold text-[#111827]"
+                  className="w-full max-w-full sm:min-w-[230px] sm:max-w-[260px] min-w-0 px-2.5 py-2 min-h-[42px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs font-semibold text-[#111827] dark:text-[#F3F4F6]"
                 >
                   <option value="sync">Langue cible ({effectiveTarget})</option>
                   <optgroup label="Catalogue officiel (fiches vérifiées)">
@@ -1903,34 +1885,34 @@ export function AfricaVoiceView({
             </div>
 
             {/* Précision claire sur le rôle du bloc et sur la ligne Prononciation */}
-            <div className="p-2.5 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl text-xs text-[#4B5563] space-y-1 w-full min-w-0">
+            <div className="p-2.5 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs text-[#374151] dark:text-[#D1D5DB] space-y-1 w-full min-w-0">
               <div className="flex items-start gap-2">
-                <Info className="w-4 h-4 text-[#111827] shrink-0 mt-0.5" aria-hidden="true" />
+                <Info className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430] shrink-0 mt-0.5" aria-hidden="true" />
                 <span className="leading-relaxed min-w-0 break-words">
                   Phrases de secours pré-enregistrées disponibles sans connexion Internet.
                 </span>
               </div>
-              <p className="text-[11px] text-[#4B5563] pl-6 leading-snug">
+              <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF] pl-6 leading-snug">
                 Pour les langues locales, la ligne « Prononciation » sert de repère principal.
               </p>
             </div>
 
             {/* Phrases disponibles sur toute la largeur ou message clair en français */}
             {activeLexicon && activeSamplePhrases.length > 0 ? (
-              <div translate="no" className="notranslate divide-y divide-[#E5E7EB]">
+              <div translate="no" className="notranslate divide-y divide-slate-200/80 dark:divide-slate-800">
                 {activeSamplePhrases.map((phrase, idx) => (
                   <div key={idx} className="py-3.5 space-y-2.5 w-full min-w-0">
                     <div className="space-y-1 w-full min-w-0">
-                      <span className="text-[11px] font-bold text-[#111827] uppercase tracking-wider block">
+                      <span className="text-[11px] font-bold text-[#1B4D3E] dark:text-[#F4C430] uppercase tracking-wider block">
                         {phrase.context}
                       </span>
-                      <p className="text-xs font-medium text-[#4B5563] w-full break-words">
+                      <p className="text-xs font-medium text-[#4B5563] dark:text-[#9CA3AF] w-full break-words">
                         Français : {phrase.fr}
                       </p>
-                      <p className="text-sm sm:text-base font-bold text-[#111827] w-full break-words">
+                      <p className="text-sm sm:text-base font-bold text-[#111827] dark:text-[#F3F4F6] w-full break-words">
                         {phrase.local}
                       </p>
-                      <p className="text-xs text-[#4B5563] italic w-full break-words">
+                      <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] italic w-full break-words">
                         Prononciation : {phrase.phonetic}
                       </p>
                     </div>
@@ -1940,7 +1922,7 @@ export function AfricaVoiceView({
                         onClick={() => handleToggleImprove(idx, phrase)}
                         aria-expanded={openImproveIdx === idx}
                         aria-label={`Améliorer ${phrase.context} en ${activeLexicon.canonicalName}`}
-                        className="px-2.5 py-1.5 min-h-[38px] text-[#4B5563] hover:text-[#111827] hover:bg-[#F1F5F9] rounded-lg text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        className="px-2.5 py-1.5 min-h-[38px] text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#111827] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#182126] rounded-lg text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <span>✎ Améliorer</span>
                       </button>
@@ -1955,7 +1937,7 @@ export function AfricaVoiceView({
                           handleSpeak(textForSpeech, false, activeLexicon.canonicalName);
                         }}
                         aria-label={`Écouter ${phrase.local}`}
-                        className="px-3 py-1.5 min-h-[38px] bg-[#14532d] hover:bg-[#0f3d22] text-white rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 shadow-2xs transition-colors"
+                        className="px-3 py-1.5 min-h-[38px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-lg text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 shadow-2xs transition-colors"
                       >
                         <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                         <span>Écouter</span>
@@ -1965,16 +1947,16 @@ export function AfricaVoiceView({
                     {openImproveIdx === idx && (
                       <form
                         onSubmit={(e) => handleSubmitImprove(e, idx, phrase)}
-                        className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3.5 space-y-2.5 w-full min-w-0"
+                        className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3.5 space-y-2.5 w-full min-w-0"
                       >
-                        <p className="text-xs font-bold text-[#111827]">
+                        <p className="text-xs font-bold text-[#111827] dark:text-[#F3F4F6]">
                           Suggérer une meilleure tournure ({activeLexicon.canonicalName} · {phrase.context})
                         </p>
                         <div className="space-y-2">
                           <div>
                             <label
                               htmlFor={`improve-expr-${idx}`}
-                              className="block text-[11px] font-semibold text-[#111827] mb-1"
+                              className="block text-[11px] font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1"
                             >
                               Expression locale authentique *
                             </label>
@@ -1984,13 +1966,13 @@ export function AfricaVoiceView({
                               value={improveExpression}
                               onChange={(e) => setImproveExpression(e.target.value)}
                               required
-                              className="w-full px-3 py-2 min-h-[38px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs text-[#111827]"
+                              className="w-full px-3 py-2 min-h-[38px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6]"
                             />
                           </div>
                           <div>
                             <label
                               htmlFor={`improve-phon-${idx}`}
-                              className="block text-[11px] font-semibold text-[#111827] mb-1"
+                              className="block text-[11px] font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1"
                             >
                               Prononciation phonétique simple (aide à la lecture vocale)
                             </label>
@@ -2000,13 +1982,13 @@ export function AfricaVoiceView({
                               value={improvePhonetic}
                               onChange={(e) => setImprovePhonetic(e.target.value)}
                               placeholder="Ex. Mbo-té, san-go ni-ni ?"
-                              className="w-full px-3 py-2 min-h-[38px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs text-[#111827]"
+                              className="w-full px-3 py-2 min-h-[38px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6]"
                             />
                           </div>
                           <div>
                             <label
                               htmlFor={`improve-city-${idx}`}
-                              className="block text-[11px] font-semibold text-[#111827] mb-1"
+                              className="block text-[11px] font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1"
                             >
                               Ville / Région du locuteur *
                             </label>
@@ -2017,13 +1999,13 @@ export function AfricaVoiceView({
                               onChange={(e) => setImproveCity(e.target.value)}
                               placeholder="Ex. Brazzaville, N'Djaména, Dakar..."
                               required
-                              className="w-full px-3 py-2 min-h-[38px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs text-[#111827]"
+                              className="w-full px-3 py-2 min-h-[38px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6]"
                             />
                           </div>
                         </div>
 
                         {improveError && (
-                          <p role="alert" className="text-[11px] font-semibold text-[#B91C1C]">
+                          <p role="alert" className="text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
                             {improveError}
                           </p>
                         )}
@@ -2035,13 +2017,13 @@ export function AfricaVoiceView({
                               setOpenImproveIdx(null);
                               setImproveError(null);
                             }}
-                            className="px-3 py-1.5 min-h-[36px] bg-white border border-[#DCE6E0] text-[#4B5563] rounded-lg text-xs font-semibold cursor-pointer"
+                            className="px-3 py-1.5 min-h-[36px] bg-white dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 text-[#4B5563] dark:text-[#D1D5DB] rounded-lg text-xs font-semibold cursor-pointer"
                           >
                             Annuler
                           </button>
                           <button
                             type="submit"
-                            className="px-3.5 py-1.5 min-h-[36px] bg-[#14532d] hover:bg-[#0f3d22] text-white rounded-lg text-xs font-bold cursor-pointer transition-colors"
+                            className="px-3.5 py-1.5 min-h-[36px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-lg text-xs font-bold cursor-pointer transition-colors"
                           >
                             Envoyer à AFRI IA
                           </button>
@@ -2052,7 +2034,7 @@ export function AfricaVoiceView({
                     {improveConfirmedIdx === idx && (
                       <div
                         role="status"
-                        className="bg-[#F8FAFC] border border-[#A7DFC0] text-[#065F46] rounded-xl px-3 py-2 text-xs font-semibold"
+                        className="bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#065F46] text-[#065F46] dark:text-[#34D399] rounded-xl px-3 py-2 text-xs font-semibold"
                       >
                         {SUGGESTION_CONFIRMATION_MESSAGE}
                       </div>
@@ -2061,16 +2043,16 @@ export function AfricaVoiceView({
                 ))}
               </div>
             ) : (
-              <div className="bg-[#F8FAFC] border border-[#DCE6E0] text-[#B45309] rounded-xl p-4 text-xs space-y-2 w-full min-w-0">
-                <div className="flex items-center gap-2 font-bold text-[#B45309]">
+              <div className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 text-[#B45309] dark:text-[#F4C430] rounded-xl p-4 text-xs space-y-2 w-full min-w-0">
+                <div className="flex items-center gap-2 font-bold text-[#B45309] dark:text-[#F4C430]">
                   <Info className="w-4 h-4 shrink-0" aria-hidden="true" />
                   <span>Aucun lexique hors-ligne disponible pour cette langue</span>
                 </div>
-                <p className="leading-relaxed break-words">
+                <p className="leading-relaxed break-words text-[#374151] dark:text-[#D1D5DB]">
                   Il n’existe pas encore de phrases hors-ligne pré-enregistrées pour{' '}
-                  <strong>« {lexiconLangMode === 'sync' ? effectiveTarget : (activeLexicon?.canonicalName || 'cette langue')} »</strong>.
+                  <strong className="text-[#111827] dark:text-[#F3F4F6]">« {lexiconLangMode === 'sync' ? effectiveTarget : (activeLexicon?.canonicalName || 'cette langue')} »</strong>.
                 </p>
-                <p className="text-[#4B5563] text-[11px] leading-relaxed">
+                <p className="text-[#4B5563] dark:text-[#9CA3AF] text-[11px] leading-relaxed">
                   Sélectionnez l’une des {CENTRAL_LANGUAGE_CATALOG.length} langues du catalogue officiel ci-dessus (Lingala, Kituba, Sango, Tshiluba, Kinyarwanda, Amharique, Swahili, IsiZulu, Amazigh, etc.) ou utilisez « Traduire avec AFRI VOICE » lorsque vous êtes connecté.
                 </p>
               </div>
@@ -2092,20 +2074,20 @@ export function AfricaVoiceView({
           <div
             data-testid="language-arranger-drawer"
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md max-h-[85vh] flex flex-col bg-white rounded-2xl border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 shadow-2xl overflow-hidden text-[#111827]"
+            className="w-full max-w-md max-h-[85vh] flex flex-col bg-white dark:bg-[#12181B] rounded-2xl border border-slate-200/80 dark:border-slate-800 shadow-2xl overflow-hidden text-[#111827] dark:text-[#F3F4F6]"
           >
             {/* En-tête fixe en haut */}
-            <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 bg-[#FAFDFB] border-b border-[#DCE6E0]">
+            <div className="shrink-0 flex items-center justify-between gap-3 px-4 py-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border-b border-slate-200/80 dark:border-slate-800">
               <h4
                 id="arranger-modal-title"
-                className="font-display text-sm font-bold text-[#111827] leading-snug"
+                className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] leading-snug"
               >
                 Arranger la fiche — {arrangingLanguage.canonicalName}
               </h4>
               <button
                 type="button"
                 onClick={() => setArrangingLangId(null)}
-                className="shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-lg text-[#4B5563] hover:text-[#111827] hover:bg-[#EBF7F0] cursor-pointer transition-colors"
+                className="shrink-0 w-8 h-8 inline-flex items-center justify-center rounded-lg text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-white hover:bg-[#EBF7F0] dark:hover:bg-[#182126] cursor-pointer transition-colors"
                 aria-label="Fermer l'éditeur"
               >
                 <X className="w-4 h-4" />
@@ -2116,7 +2098,7 @@ export function AfricaVoiceView({
             <div className="flex-1 overflow-y-auto p-4 space-y-3">
               {/* Statut de validation */}
               <div className="space-y-1.5">
-                <label className="text-[11px] font-bold text-[#111827] block">
+                <label className="text-[11px] font-bold text-[#111827] dark:text-[#F3F4F6] block">
                   Statut de validation :
                 </label>
                 <div className="flex flex-wrap gap-2">
@@ -2125,8 +2107,8 @@ export function AfricaVoiceView({
                     onClick={() => setArrangingStatus('verified')}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer transition-colors ${
                       arrangingStatus === 'verified'
-                        ? 'bg-[#14532d] text-white border-[#14532d]'
-                        : 'bg-white text-[#4B5563] border-[#DCE6E0]'
+                        ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                        : 'bg-white dark:bg-[#182126] text-[#4B5563] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800'
                     }`}
                   >
                     ✓ Vérifié par locuteur natif
@@ -2136,8 +2118,8 @@ export function AfricaVoiceView({
                     onClick={() => setArrangingStatus('ai_draft')}
                     className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer transition-colors ${
                       arrangingStatus === 'ai_draft'
-                        ? 'bg-[#D97706] text-[#111827] border-[#D97706]'
-                        : 'bg-white text-[#4B5563] border-[#DCE6E0]'
+                        ? 'bg-[#D97706] text-white border-[#D97706]'
+                        : 'bg-white dark:bg-[#182126] text-[#4B5563] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800'
                     }`}
                   >
                     ⚙ Base IA · À affiner
@@ -2147,19 +2129,19 @@ export function AfricaVoiceView({
 
               {/* Les 5 phrases */}
               <div className="space-y-2.5">
-                <span className="text-[11px] font-bold text-[#111827] block">
+                <span className="text-[11px] font-bold text-[#111827] dark:text-[#F3F4F6] block">
                   5 phrases essentielles hors-ligne :
                 </span>
                 {arrangingPhrases.map((phrase, pIdx) => (
                   <div
                     key={phrase.key}
-                    className="p-2.5 bg-[#FAFDFB] border border-[#DCE6E0] rounded-xl space-y-1.5 text-xs"
+                    className="p-2.5 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl space-y-1.5 text-xs"
                   >
-                    <span className="font-bold text-[#111827] text-[11px] block">
+                    <span className="font-bold text-[#1B4D3E] dark:text-[#F4C430] text-[11px] block">
                       {pIdx + 1}. {phrase.context}
                     </span>
                     <div>
-                      <label className="text-[10px] text-[#4B5563] block">
+                      <label className="text-[10px] text-[#4B5563] dark:text-[#9CA3AF] block">
                         Expression locale :
                       </label>
                       <input
@@ -2170,11 +2152,11 @@ export function AfricaVoiceView({
                           next[pIdx] = { ...next[pIdx], local: e.target.value };
                           setArrangingPhrases(next);
                         }}
-                        className="w-full px-2.5 py-1.5 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs text-[#111827]"
+                        className="w-full px-2.5 py-1.5 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6]"
                       />
                     </div>
                     <div>
-                      <label className="text-[10px] text-[#4B5563] block">
+                      <label className="text-[10px] text-[#4B5563] dark:text-[#9CA3AF] block">
                         Prononciation phonétique :
                       </label>
                       <input
@@ -2185,7 +2167,7 @@ export function AfricaVoiceView({
                           next[pIdx] = { ...next[pIdx], phonetic: e.target.value };
                           setArrangingPhrases(next);
                         }}
-                        className="w-full px-2.5 py-1.5 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs text-[#111827]"
+                        className="w-full px-2.5 py-1.5 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6]"
                       />
                     </div>
                   </div>
@@ -2194,18 +2176,18 @@ export function AfricaVoiceView({
             </div>
 
             {/* Pied fixe en bas : toujours visible et accessible sans coupure sur mobile */}
-            <div className="shrink-0 flex flex-row items-center justify-between gap-2 px-3 sm:px-4 py-3 bg-[#FAFDFB] border-t border-[#DCE6E0] w-full min-w-0">
+            <div className="shrink-0 flex flex-row items-center justify-between gap-2 px-3 sm:px-4 py-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border-t border-slate-200/80 dark:border-slate-800 w-full min-w-0">
               <button
                 type="button"
                 onClick={() => setArrangingLangId(null)}
-                className="shrink-0 px-3.5 py-2.5 min-h-[40px] bg-white hover:bg-[#F1F5F9] text-[#4B5563] border border-[#DCE6E0] rounded-xl font-bold text-xs text-center cursor-pointer transition-colors"
+                className="shrink-0 px-3.5 py-2.5 min-h-[40px] bg-white dark:bg-[#182126] hover:bg-[#F1F5F9] dark:hover:bg-[#1E2930] text-[#4B5563] dark:text-[#D1D5DB] border border-slate-200/80 dark:border-slate-800 rounded-xl font-bold text-xs text-center cursor-pointer transition-colors"
               >
                 Annuler
               </button>
               <button
                 type="button"
                 onClick={() => handleSaveArranger(arrangingLanguage)}
-                className="flex-1 sm:flex-initial min-w-0 px-3 py-2.5 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white rounded-xl font-bold text-xs text-center cursor-pointer transition-colors inline-flex items-center justify-center gap-1.5 shadow-2xs"
+                className="flex-1 sm:flex-initial min-w-0 px-3 py-2.5 min-h-[40px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-xl font-bold text-xs text-center cursor-pointer transition-colors inline-flex items-center justify-center gap-1.5 shadow-2xs"
               >
                 <Save className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 <span>Enregistrer immédiatement</span>
@@ -2343,20 +2325,20 @@ function FichePaysZonesSection({
   return (
     <section
       data-testid="fiche-pays-zones"
-      className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-4 w-full min-w-0"
+      className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 w-full min-w-0 shadow-xs transition-colors"
     >
-      <div className="flex justify-between items-center flex-wrap gap-2 border-b border-[#E5E7EB] pb-3">
+      <div className="flex justify-between items-center flex-wrap gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-3">
         <div className="min-w-0">
-          <h3 className="font-display text-base font-bold text-[#111827] flex items-center gap-2">
+          <h3 className="font-display text-base font-bold text-[#1B4D3E] dark:text-[#F4C430] flex items-center gap-2">
             <span>Fiche Pays & Zones · AFRI VOICE</span>
           </h3>
-          <p className="text-xs text-[#4B5563] mt-0.5">
+          <p className="text-xs text-[#374151] dark:text-[#D1D5DB] mt-0.5">
             {currentFiche.pays} ({currentFiche.indicatif}) · {currentFiche.sous_region}
           </p>
         </div>
         <span
           className={`text-xs font-semibold ${
-            isZoneSynchronized ? 'text-[#14532d]' : 'text-[#B45309]'
+            isZoneSynchronized ? 'text-[#1B4D3E] dark:text-[#34D399]' : 'text-[#B45309] dark:text-[#F4C430]'
           }`}
         >
           {isZoneSynchronized
@@ -2367,7 +2349,7 @@ function FichePaysZonesSection({
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
         <div className="min-w-0">
-          <label htmlFor="zone-country-select" className="block text-xs font-bold text-[#111827] mb-1">
+          <label htmlFor="zone-country-select" className="block text-xs font-bold text-[#111827] dark:text-[#F3F4F6] mb-1">
             1. Pays / Territoire :
           </label>
           <div className="relative w-full min-w-0">
@@ -2384,7 +2366,7 @@ function FichePaysZonesSection({
                   onSelectZoneLanguage?.(f.zones[0].langue_nom);
                 }
               }}
-              className="appearance-none w-full min-h-[42px] pl-3 pr-8 py-2 bg-[#F8FAFC] border border-[#DCE6E0] hover:border-[#14532d] focus:border-[#14532d] focus:outline-none focus:ring-2 focus:ring-[#14532d]/20 rounded-xl text-xs sm:text-sm font-medium text-[#111827] cursor-pointer transition-colors"
+              className="appearance-none w-full min-h-[42px] pl-3 pr-8 py-2 bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 hover:border-emerald-700/50 dark:hover:border-emerald-500/50 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs sm:text-sm font-medium text-[#111827] dark:text-[#F3F4F6] cursor-pointer transition-colors"
             >
               {VOICE_FICHES_DATA.map((f) => (
                 <option key={f.fiche_id} value={f.fiche_id}>
@@ -2393,14 +2375,14 @@ function FichePaysZonesSection({
               ))}
             </select>
             <ChevronDown
-              className="w-4 h-4 text-[#B45309] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#B45309] dark:text-[#F4C430] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
           </div>
         </div>
 
         <div className="min-w-0">
-          <label htmlFor="zone-area-select" className="block text-xs font-bold text-[#111827] mb-1">
+          <label htmlFor="zone-area-select" className="block text-xs font-bold text-[#111827] dark:text-[#F3F4F6] mb-1">
             2. Zone géographique :
           </label>
           <div className="relative w-full min-w-0">
@@ -2416,7 +2398,7 @@ function FichePaysZonesSection({
                   onSelectZoneLanguage?.(nextZone.langue_nom);
                 }
               }}
-              className="appearance-none w-full min-h-[42px] pl-3 pr-8 py-2 bg-[#F8FAFC] border border-[#DCE6E0] hover:border-[#14532d] focus:border-[#14532d] focus:outline-none focus:ring-2 focus:ring-[#14532d]/20 rounded-xl text-xs sm:text-sm font-medium text-[#111827] cursor-pointer transition-colors"
+              className="appearance-none w-full min-h-[42px] pl-3 pr-8 py-2 bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 hover:border-emerald-700/50 dark:hover:border-emerald-500/50 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs sm:text-sm font-medium text-[#111827] dark:text-[#F3F4F6] cursor-pointer transition-colors"
             >
               {currentFiche.zones.map((z) => (
                 <option key={z.zone_id} value={z.zone_id}>
@@ -2425,7 +2407,7 @@ function FichePaysZonesSection({
               ))}
             </select>
             <ChevronDown
-              className="w-4 h-4 text-[#B45309] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-4 h-4 text-[#B45309] dark:text-[#F4C430] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
           </div>
@@ -2433,19 +2415,19 @@ function FichePaysZonesSection({
       </div>
 
       {/* Langue dominante & expressions de la zone (pleine largeur + bouton Écouter dessous) */}
-      <div className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3.5 space-y-3 w-full min-w-0">
+      <div className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3.5 space-y-3 w-full min-w-0">
         <div className="flex justify-between items-center flex-wrap gap-2">
-          <span className="font-bold text-[#B45309] text-sm">
+          <span className="font-bold text-[#B45309] dark:text-[#F4C430] text-sm">
             Langue dominante : {currentZone.langue_nom}
           </span>
           {currentExprData.a_confirmer_terrain && (
-            <span className="text-xs font-semibold text-[#B45309]">
+            <span className="text-xs font-semibold text-[#B45309] dark:text-[#F4C430]">
               À confirmer sur le terrain
             </span>
           )}
         </div>
         {currentZoneLangMapped.isLocalAfrican && (
-          <p className="text-[11px] text-[#4B5563] leading-snug">
+          <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF] leading-snug">
             Pour les langues locales, la ligne « Prononciation » sert de repère principal.
           </p>
         )}
@@ -2459,17 +2441,17 @@ function FichePaysZonesSection({
             return (
               <div
                 key={usageKey}
-                className="bg-white border border-[#DCE6E0] rounded-xl p-3 space-y-2 w-full min-w-0"
+                className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 space-y-2 w-full min-w-0"
               >
                 <div className="space-y-1 w-full min-w-0">
-                  <span className="text-[11px] font-bold uppercase text-[#B45309] block">
+                  <span className="text-[11px] font-bold uppercase text-[#B45309] dark:text-[#F4C430] block">
                     {phraseContext}
                   </span>
-                  <p className="text-sm sm:text-base font-bold text-[#111827] w-full break-words">
+                  <p className="text-sm sm:text-base font-bold text-[#111827] dark:text-[#F3F4F6] w-full break-words">
                     {phrase}
                   </p>
                   {phonetic && (
-                    <p className="text-xs text-[#4B5563] italic w-full break-words">
+                    <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] italic w-full break-words">
                       Prononciation : {phonetic}
                     </p>
                   )}
@@ -2480,7 +2462,7 @@ function FichePaysZonesSection({
                     onClick={() => handleToggleZoneImprove(usageKey, phrase, effectivePhonetic)}
                     aria-expanded={openImproveKey === usageKey}
                     aria-label={`Améliorer ${phraseContext} en ${zoneCatalogLangName} (Fiche Pays)`}
-                    className="px-2.5 py-1.5 min-h-[38px] text-[#4B5563] hover:text-[#111827] hover:bg-[#F1F5F9] rounded-lg text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
+                    className="px-2.5 py-1.5 min-h-[38px] text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#111827] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#182126] rounded-lg text-xs font-medium inline-flex items-center gap-1 cursor-pointer transition-colors"
                   >
                     <span>✎ Améliorer</span>
                   </button>
@@ -2495,7 +2477,7 @@ function FichePaysZonesSection({
                       onSpeak(textForSpeech, currentZone.langue_nom);
                     }}
                     aria-label={`Écouter ${phrase}`}
-                    className="px-3 py-1.5 min-h-[38px] bg-[#065F46] hover:bg-[#047857] text-[#111827] text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-3 py-1.5 min-h-[38px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                   >
                     <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     <span>Écouter</span>
@@ -2507,16 +2489,16 @@ function FichePaysZonesSection({
                     onSubmit={(e) =>
                       handleSubmitZoneImprove(e, usageKey, phraseContext, phrase, effectivePhonetic)
                     }
-                    className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3.5 space-y-2.5 w-full min-w-0"
+                    className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3.5 space-y-2.5 w-full min-w-0"
                   >
-                    <p className="text-xs font-bold text-[#111827]">
+                    <p className="text-xs font-bold text-[#111827] dark:text-[#F3F4F6]">
                       Suggérer une meilleure tournure ({zoneCatalogLangName} · {phraseContext})
                     </p>
                     <div className="space-y-2">
                       <div>
                         <label
                           htmlFor={`zone-improve-expr-${usageKey}`}
-                          className="block text-[11px] font-semibold text-[#111827] mb-1"
+                          className="block text-[11px] font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1"
                         >
                           Expression locale authentique *
                         </label>
@@ -2526,13 +2508,13 @@ function FichePaysZonesSection({
                           value={improveExpression}
                           onChange={(e) => setImproveExpression(e.target.value)}
                           required
-                          className="w-full px-3 py-2 min-h-[38px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs text-[#111827]"
+                          className="w-full px-3 py-2 min-h-[38px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6]"
                         />
                       </div>
                       <div>
                         <label
                           htmlFor={`zone-improve-phon-${usageKey}`}
-                          className="block text-[11px] font-semibold text-[#111827] mb-1"
+                          className="block text-[11px] font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1"
                         >
                           Prononciation phonétique simple (aide à la lecture vocale)
                         </label>
@@ -2542,13 +2524,13 @@ function FichePaysZonesSection({
                           value={improvePhonetic}
                           onChange={(e) => setImprovePhonetic(e.target.value)}
                           placeholder="Ex. Mbo-té, san-go ni-ni ?"
-                          className="w-full px-3 py-2 min-h-[38px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs text-[#111827]"
+                          className="w-full px-3 py-2 min-h-[38px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6]"
                         />
                       </div>
                       <div>
                         <label
                           htmlFor={`zone-improve-city-${usageKey}`}
-                          className="block text-[11px] font-semibold text-[#111827] mb-1"
+                          className="block text-[11px] font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1"
                         >
                           Ville / Région du locuteur *
                         </label>
@@ -2559,13 +2541,13 @@ function FichePaysZonesSection({
                           onChange={(e) => setImproveCity(e.target.value)}
                           placeholder="Ex. Brazzaville, N'Djaména, Dakar..."
                           required
-                          className="w-full px-3 py-2 min-h-[38px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs text-[#111827]"
+                          className="w-full px-3 py-2 min-h-[38px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6]"
                         />
                       </div>
                     </div>
 
                     {improveError && (
-                      <p role="alert" className="text-[11px] font-semibold text-[#B91C1C]">
+                      <p role="alert" className="text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
                         {improveError}
                       </p>
                     )}
@@ -2577,13 +2559,13 @@ function FichePaysZonesSection({
                           setOpenImproveKey(null);
                           setImproveError(null);
                         }}
-                        className="px-3 py-1.5 min-h-[36px] bg-white border border-[#DCE6E0] text-[#4B5563] rounded-lg text-xs font-semibold cursor-pointer"
+                        className="px-3 py-1.5 min-h-[36px] bg-white dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 text-[#4B5563] dark:text-[#D1D5DB] rounded-lg text-xs font-semibold cursor-pointer"
                       >
                         Annuler
                       </button>
                       <button
                         type="submit"
-                        className="px-3.5 py-1.5 min-h-[36px] bg-[#14532d] hover:bg-[#0f3d22] text-white rounded-lg text-xs font-bold cursor-pointer transition-colors"
+                        className="px-3.5 py-1.5 min-h-[36px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-lg text-xs font-bold cursor-pointer transition-colors"
                       >
                         Envoyer à AFRI IA
                       </button>
@@ -2594,7 +2576,7 @@ function FichePaysZonesSection({
                 {confirmedImproveKey === usageKey && (
                   <div
                     role="status"
-                    className="bg-[#F8FAFC] border border-[#A7DFC0] text-[#065F46] rounded-xl px-3 py-2 text-xs font-semibold"
+                    className="bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#065F46] text-[#065F46] dark:text-[#34D399] rounded-xl px-3 py-2 text-xs font-semibold"
                   >
                     {SUGGESTION_CONFIRMATION_MESSAGE}
                   </div>
@@ -2606,19 +2588,19 @@ function FichePaysZonesSection({
       </div>
 
       {/* Exception commerce & langues internationales */}
-      <div className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3.5 space-y-3 w-full min-w-0">
+      <div className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3.5 space-y-3 w-full min-w-0">
         <div>
-          <span className="text-xs font-bold text-[#B45309]">Exception commerce & négociation :</span>
-          <p className="text-xs text-[#4B5563] mt-1 leading-relaxed break-words">
+          <span className="text-xs font-bold text-[#B45309] dark:text-[#F4C430]">Exception commerce & négociation :</span>
+          <p className="text-xs text-[#374151] dark:text-[#D1D5DB] mt-1 leading-relaxed break-words">
             {currentZone.exception_commerce}
           </p>
         </div>
 
-        <div className="border-t border-[#E5E7EB] pt-3">
+        <div className="border-t border-slate-200/80 dark:border-slate-800 pt-3">
           <button
             type="button"
             onClick={() => setShowIntl(!showIntl)}
-            className="w-full sm:w-auto px-4 py-2.5 min-h-[42px] bg-[#14532d] hover:bg-[#0f3d22] border border-[#14532d] text-white text-xs font-bold rounded-xl cursor-pointer transition-colors"
+            className="w-full sm:w-auto px-4 py-2.5 min-h-[42px] bg-[#1B4D3E] hover:bg-[#14532d] border border-[#1B4D3E] text-white text-xs font-bold rounded-xl cursor-pointer transition-colors"
           >
             {showIntl
               ? 'Masquer les 7 langues internationales'
@@ -2626,16 +2608,16 @@ function FichePaysZonesSection({
           </button>
 
           {showIntl && (
-            <div className="mt-3 space-y-3 pt-3 border-t border-[#E5E7EB]">
+            <div className="mt-3 space-y-3 pt-3 border-t border-slate-200/80 dark:border-slate-800">
               <div className="min-w-0">
-                <label htmlFor="intl-lang-select" className="block text-xs font-bold text-[#111827] mb-1">
+                <label htmlFor="intl-lang-select" className="block text-xs font-bold text-[#111827] dark:text-[#F3F4F6] mb-1">
                   Choisir une langue internationale :
                 </label>
                 <select
                   id="intl-lang-select"
                   value={selectedIntlCode}
                   onChange={(e) => setSelectedIntlCode(e.target.value)}
-                  className="w-full max-w-full min-w-0 px-3 py-2 min-h-[42px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs font-medium text-[#111827]"
+                  className="w-full max-w-full min-w-0 px-3 py-2 min-h-[42px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs font-medium text-[#111827] dark:text-[#F3F4F6]"
                 >
                   {Object.entries(VOICE_INTERNATIONAL_LANGS).map(([code, l]) => (
                     <option key={code} value={code}>
@@ -2645,7 +2627,7 @@ function FichePaysZonesSection({
                 </select>
               </div>
 
-              <div className="space-y-3 bg-white border border-[#DCE6E0] rounded-xl p-3.5 sm:p-4">
+              <div className="space-y-3 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3.5 sm:p-4">
                 {Object.entries(currentIntl.usages).map(([key, phrase]) => {
                   const refFr =
                     VOICE_INTERNATIONAL_LANGS.fr.usages[
@@ -2663,17 +2645,17 @@ function FichePaysZonesSection({
                   return (
                     <div
                       key={key}
-                      className="py-3 border-b border-[#E5E7EB] last:border-b-0 space-y-2 w-full min-w-0"
+                      className="py-3 border-b border-slate-200/80 dark:border-slate-800 last:border-b-0 space-y-2 w-full min-w-0"
                     >
                       <div className="space-y-1 w-full min-w-0">
-                        <span className="text-[11px] font-bold text-[#B45309] uppercase tracking-wider block">
+                        <span className="text-[11px] font-bold text-[#B45309] dark:text-[#F4C430] uppercase tracking-wider block">
                           {VOICE_USAGES_LABELS[key] || key}
                         </span>
-                        <p className="text-sm sm:text-base font-bold text-[#111827] w-full break-words">
+                        <p className="text-sm sm:text-base font-bold text-[#111827] dark:text-[#F3F4F6] w-full break-words">
                           {phrase}
                         </p>
                         {selectedIntlCode !== 'fr' && refFr && (
-                          <p className="text-xs text-[#4B5563] italic w-full break-words">
+                          <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] italic w-full break-words">
                             Sens en français : « {refFr} »
                           </p>
                         )}
@@ -2696,9 +2678,9 @@ function FichePaysZonesSection({
                             onSpeak(textForSpeech, langTarget);
                           }}
                           aria-label={`Écouter ${phrase}`}
-                          className="px-3 py-1.5 min-h-[38px] bg-[#F8FAFC] hover:bg-[#EBF7F0] border border-[#DCE6E0] text-[#111827] text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0 shadow-2xs transition-colors"
+                          className="px-3 py-1.5 min-h-[38px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] border border-slate-200/80 dark:border-slate-800 text-[#111827] dark:text-[#F3F4F6] text-xs font-semibold rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0 shadow-2xs transition-colors"
                         >
-                          <Volume2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                          <Volume2 className="w-3.5 h-3.5 shrink-0 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                           <span>Écouter</span>
                         </button>
                       </div>

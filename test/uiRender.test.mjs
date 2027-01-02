@@ -10,7 +10,13 @@ import { AfricaPayPanel } from '../src/components/modules/AfricaPayView.tsx';
 import { AfricaConnectPanel, AfricaCommunityPanel } from '../src/components/modules/SocialManagementView.tsx';
 import { AfricaManagementPanel } from '../src/components/modules/AfricaManagementView.tsx';
 import { AfricaVoiceView } from '../src/components/modules/AfricaVoiceView.tsx';
-import { AfricaCulturePanel } from '../src/components/modules/KnowledgeModulesView.tsx';
+import {
+  AfricaCulturePanel,
+  AfricaNewsPanel,
+  AfricaMapPanel,
+  AfricaLearnPanel,
+} from '../src/components/modules/KnowledgeModulesView.tsx';
+import { AfricaAiView } from '../src/components/modules/AfricaAiView.tsx';
 import { ModuleContainer } from '../src/components/ModuleContainer.tsx';
 import {
   ProfileView,
@@ -19,6 +25,7 @@ import {
 } from '../src/components/ProfileView.tsx';
 import { TopBar } from '../src/components/TopBar.tsx';
 import { UpcomingFeatureModal } from '../src/components/UpcomingFeatureModal.tsx';
+import { AboutRoadmapModal } from '../src/components/AboutRoadmapModal.tsx';
 import { AdminUnlockModal } from '../src/components/AdminUnlockModal.tsx';
 import { OFFICIAL_LOGO_ASSET } from '../src/components/OfficialLogo.tsx';
 import { BUSINESS_LISTINGS_STORAGE_KEY } from '../src/utils/businessHelpers.ts';
@@ -43,8 +50,64 @@ function withMockLocalStorage(seedMap, fn) {
   }
 }
 
-test('1. Rendu HomeHub : AFRI CALL et AFRI BUSINESS affichent Disponible, AFRI PAY reste En préparation', () => {
+test('1. Rendu HomeHub Super-App (accueil) : recherche rapide, Mode Eco-Data, grille 3/4 colonnes, points de statut et boutons Feuille de route & Vision / Profil', () => {
   const html = renderToStaticMarkup(
+    React.createElement(HomeHub, {
+      userCategory: 'Particulier',
+      onChangeCategory: () => {},
+      userName: 'Visiteur Brazzaville',
+      onChangeUserName: () => {},
+      ecoMode: true,
+      onToggleEcoMode: () => {},
+      statusOverrides: {},
+      onOpenModule: () => {},
+      showHero: true,
+    })
+  );
+
+  // En-tête officiel + recherche rapide + indicateur Mode Eco-Data + grille 3/4 colonnes
+  assert.match(html, /data-testid="home-superapp-hero"/);
+  assert.match(html, /data-testid="home-quick-search"/);
+  assert.match(html, /placeholder="Rechercher\.\.\."/);
+  assert.match(html, /data-testid="home-eco-indicator"/);
+  assert.match(html, /Mode Eco-Data : ON/);
+  assert.match(html, /grid-cols-3 sm:grid-cols-4/);
+  assert.match(html, /w-16 h-16/);
+  assert.match(html, /data-testid="open-about-roadmap-btn"/);
+  assert.match(html, /Feuille de route &amp; Vision/);
+  assert.match(html, /data-testid="open-profile-btn"/);
+  assert.match(html, /Profil/);
+  // Pastille verte (#10B981) uniquement sur 03 AFRI CALL, orange (#F59E0B) sur tous les autres + cadenas sur 12 AFRI MANAGEMENT
+  assert.match(html, /data-testid="module-status-dot-africa-call" data-status="disponible"[^>]*bg-\[#10B981\]/);
+  for (const modId of [
+    'africa-ai',
+    'africa-voice',
+    'africa-business',
+    'africa-pay',
+    'africa-culture',
+    'africa-news',
+    'africa-map',
+    'africa-learn',
+    'africa-community',
+    'africa-connect',
+    'africa-management',
+  ]) {
+    assert.match(html, new RegExp(`data-testid="module-status-dot-${modId}" data-status="en-test"[^>]*bg-\\[#F59E0B\\]`));
+  }
+  assert.match(html, /data-testid="admin-only-badge"/);
+  // La feuille de route et les formulaires de profil ne sont plus empilés sur l'accueil
+  assert.doesNotMatch(html, /data-testid="official-roadmap-section"/);
+  assert.doesNotMatch(html, /id="user-name-input"/);
+  assert.doesNotMatch(html, />Ouvrir</);
+
+  // Libellés accessibles alignés sur les pastilles de l'accueil
+  assert.match(html, /aria-label="03 AFRI CALL — Disponible"/);
+  assert.match(html, /aria-label="04 AFRI BUSINESS — En test"/);
+  assert.match(html, /aria-label="05 AFRI PAY — En test"/);
+  assert.match(html, /aria-label="12 AFRI MANAGEMENT — En test · Accès administrateur requis"/);
+
+  // Vérification de la vue catalogue détaillée (showHero: false)
+  const catalogHtml = renderToStaticMarkup(
     React.createElement(HomeHub, {
       userCategory: 'Particulier',
       onChangeCategory: () => {},
@@ -54,29 +117,17 @@ test('1. Rendu HomeHub : AFRI CALL et AFRI BUSINESS affichent Disponible, AFRI P
       onToggleEcoMode: () => {},
       statusOverrides: {},
       onOpenModule: () => {},
-      showHero: true,
+      showHero: false,
     })
   );
-
-  assert.match(html, /AFRI CALL/);
-  assert.match(html, /AFRI BUSINESS/);
-  assert.match(html, /AFRI PAY/);
-  // Vérifier que les cartes 03 AFRI CALL et 06 AFRI BUSINESS portent le libellé Disponible
-  const callIdx = html.indexOf('AFRI CALL');
-  const callEnd = html.indexOf('</button>', callIdx);
-  const callSlice = html.slice(callIdx, callEnd);
+  const callIdx = catalogHtml.indexOf('AFRI CALL');
+  const callSlice = catalogHtml.slice(callIdx, catalogHtml.indexOf('</button>', callIdx));
   assert.match(callSlice, /Disponible/);
-  assert.doesNotMatch(callSlice, /En test/);
-
-  const bizIdx = html.indexOf('AFRI BUSINESS');
-  const bizEnd = html.indexOf('</button>', bizIdx);
-  const bizSlice = html.slice(bizIdx, bizEnd);
+  const bizIdx = catalogHtml.indexOf('AFRI BUSINESS');
+  const bizSlice = catalogHtml.slice(bizIdx, catalogHtml.indexOf('</button>', bizIdx));
   assert.match(bizSlice, /Disponible/);
-  assert.doesNotMatch(bizSlice, /En test/);
-
-  const payIdx = html.indexOf('AFRI PAY');
-  const payEnd = html.indexOf('</button>', payIdx);
-  const paySlice = html.slice(payIdx, payEnd);
+  const payIdx = catalogHtml.indexOf('AFRI PAY');
+  const paySlice = catalogHtml.slice(payIdx, catalogHtml.indexOf('</button>', payIdx));
   assert.match(paySlice, /En préparation/);
 });
 
@@ -276,7 +327,7 @@ test('7. Rendu AFRI COMMUNITY : numérotation Module 10, passerelles Business/Vo
   assert.match(panelHtml, /Écouter la prononciation \(AFRI VOICE\)/);
 });
 
-test('8. Rendu HomeHub : ordre officiel Article 5 (01..12) et synchronisation Mode Eco-Data / Mode Standard', () => {
+test('8. Rendu HomeHub : ordre officiel Article 5 (01..12) sur accueil Super-App & catalogue détaillé, et modal À propos / Feuille de route', () => {
   const htmlPublic = renderToStaticMarkup(
     React.createElement(HomeHub, {
       userCategory: 'Particulier',
@@ -291,13 +342,34 @@ test('8. Rendu HomeHub : ordre officiel Article 5 (01..12) et synchronisation Mo
       showHero: true,
     })
   );
-  assert.match(htmlPublic, /Les 12 modules officiels/i);
-  assert.match(htmlPublic, /12 services interconnectés/i);
+  assert.match(htmlPublic, /data-testid="admin-only-badge"/);
   assert.match(htmlPublic, /AFRI MANAGEMENT/);
-  assert.match(htmlPublic, /🔒/);
-  assert.match(htmlPublic, /Déverrouiller/);
   assert.doesNotMatch(htmlPublic, /Réservé Admin/);
 
+  // Ordre strict 01..12 sur la grille compacte des médaillons
+  const compactGrid = htmlPublic.slice(htmlPublic.indexOf('data-testid="modules-grid"'));
+  const namesOrder = [
+    'AFRI IA',
+    'AFRI VOICE',
+    'AFRI CALL',
+    'AFRI BUSINESS',
+    'AFRI PAY',
+    'AFRI CULTURE',
+    'AFRI NEWS',
+    'AFRI MAP',
+    'AFRI LEARN',
+    'AFRI COMMUNITY',
+    'AFRI CONNECT',
+    'AFRI MANAGEMENT',
+  ];
+  let lastCompactIdx = -1;
+  for (const name of namesOrder) {
+    const idx = compactGrid.indexOf(`>${name}<`, lastCompactIdx + 1);
+    assert.ok(idx > lastCompactIdx, `Médaillon ${name} manquant ou mal ordonné sur l'accueil Super-App`);
+    lastCompactIdx = idx;
+  }
+
+  // Catalogue détaillé (showHero: false) : numéros, noms, statuts en ordre Article 5
   const htmlStandard = renderToStaticMarkup(
     React.createElement(HomeHub, {
       userCategory: 'Administrateur',
@@ -309,15 +381,11 @@ test('8. Rendu HomeHub : ordre officiel Article 5 (01..12) et synchronisation Mo
       onToggleEcoMode: () => {},
       statusOverrides: {},
       onOpenModule: () => {},
-      showHero: true,
+      showHero: false,
     })
   );
 
   assert.match(htmlStandard, /Les 12 modules officiels/i);
-  assert.match(htmlStandard, /12 services interconnectés/i);
-  assert.match(htmlStandard, /Mode standard actif/i);
-  assert.doesNotMatch(htmlStandard, /Mode Eco-Data actif/i);
-  assert.match(htmlStandard, /Mode Eco-Data : OFF/);
 
   const gridStart = htmlStandard.indexOf('data-testid="modules-grid"');
   assert.ok(gridStart > 0);
@@ -349,26 +417,37 @@ test('8. Rendu HomeHub : ordre officiel Article 5 (01..12) et synchronisation Mo
     prevIdx = statusIdx;
   }
 
-  assert.match(htmlStandard, /Démarrer avec AFRI IA/);
-  assert.match(htmlStandard, /Traduire avec AFRI VOICE/);
-
-  const htmlEco = renderToStaticMarkup(
-    React.createElement(HomeHub, {
-      userCategory: 'Particulier',
-      onChangeCategory: () => {},
-      userName: 'Visiteur Brazzaville',
-      onChangeUserName: () => {},
-      ecoMode: true,
+  // Modal À propos / Feuille de route : 4 étapes, fondateur, marché pilote et Mode Eco-Data
+  const htmlModalStd = renderToStaticMarkup(
+    React.createElement(AboutRoadmapModal, {
+      open: true,
+      ecoMode: false,
       onToggleEcoMode: () => {},
-      statusOverrides: {},
-      onOpenModule: () => {},
-      showHero: true,
+      onClose: () => {},
+      onOpenUpcomingStage: () => {},
     })
   );
+  assert.match(htmlModalStd, /Feuille de route &amp; Vision/);
+  assert.match(htmlModalStd, /Déploiement progressif depuis Brazzaville/);
+  assert.match(htmlModalStd, /12 services interconnectés/);
+  assert.match(htmlModalStd, /data-testid="official-roadmap-section"/);
+  assert.match(htmlModalStd, /4 étapes fixes/);
+  assert.match(htmlModalStd, /Ndolom Amine/);
+  assert.match(htmlModalStd, /Marché pilote : Brazzaville/);
+  assert.match(htmlModalStd, /Mode standard actif/i);
+  assert.match(htmlModalStd, /Mode Eco-Data : OFF/);
 
-  assert.match(htmlEco, /Mode Eco-Data actif/i);
-  assert.doesNotMatch(htmlEco, /Mode standard actif/i);
-  assert.match(htmlEco, /Mode Eco-Data : ON/);
+  const htmlModalEco = renderToStaticMarkup(
+    React.createElement(AboutRoadmapModal, {
+      open: true,
+      ecoMode: true,
+      onToggleEcoMode: () => {},
+      onClose: () => {},
+      onOpenUpcomingStage: () => {},
+    })
+  );
+  assert.match(htmlModalEco, /Mode Eco-Data actif/i);
+  assert.match(htmlModalEco, /Mode Eco-Data : ON/);
 });
 
 test('9. Rendu AFRI CONNECT : Module 11, fiches Association Congo Digital Solidaire et Clarisse Makaya, bouton Inviter à collaborer', () => {
@@ -1460,31 +1539,27 @@ test('22. Module 12 : Pilote Brazzaville — pastilles Budget prévisionnel (Pil
 });
 
 test('23. Feuille de route 4 étapes, Tableau de bord Admin à 0, modal Étape 3/4, En-tête & Paramètres', () => {
-  // 1) HomeHub : 4 étapes fixes visibles avec statuts Actif, En cours, Prochainement, Vision
-  const htmlHome = withMockLocalStorage({}, () =>
+  // 1) AboutRoadmapModal : 4 étapes fixes visibles avec statuts Actif, En cours, Prochainement, Vision
+  const htmlRoadmap = withMockLocalStorage({}, () =>
     renderToStaticMarkup(
-      React.createElement(HomeHub, {
-        userCategory: 'Particulier',
-        onChangeCategory: () => {},
-        userName: 'Visiteur',
-        onChangeUserName: () => {},
+      React.createElement(AboutRoadmapModal, {
+        open: true,
         ecoMode: false,
         onToggleEcoMode: () => {},
-        statusOverrides: {},
-        onOpenModule: () => {},
-        showHero: true,
+        onClose: () => {},
+        onOpenUpcomingStage: () => {},
       })
     )
   );
-  assert.match(htmlHome, /data-testid="official-roadmap-section"/);
-  assert.match(htmlHome, /Étape 1 — Lancement Pilote &amp; Écosystème Local/);
-  assert.match(htmlHome, /Étape 2 — Activation Complète des 12 Modules/);
-  assert.match(htmlHome, /Étape 3 — Paiements Mobile Money &amp; Couverture Nationale/);
-  assert.match(htmlHome, /Étape 4 — Expansion Régionale &amp; Internationale/);
-  assert.match(htmlHome, />Actif</);
-  assert.match(htmlHome, />En cours</);
-  assert.match(htmlHome, />Prochainement</);
-  assert.match(htmlHome, />Vision</);
+  assert.match(htmlRoadmap, /data-testid="official-roadmap-section"/);
+  assert.match(htmlRoadmap, /Étape 1 — Lancement Pilote &amp; Écosystème Local/);
+  assert.match(htmlRoadmap, /Étape 2 — Activation Complète des 12 Modules/);
+  assert.match(htmlRoadmap, /Étape 3 — Paiements Mobile Money &amp; Couverture Nationale/);
+  assert.match(htmlRoadmap, /Étape 4 — Expansion Régionale &amp; Internationale/);
+  assert.match(htmlRoadmap, />Actif</);
+  assert.match(htmlRoadmap, />En cours</);
+  assert.match(htmlRoadmap, />Prochainement</);
+  assert.match(htmlRoadmap, />Vision</);
 
   // 2) Tableau de bord Administrateur : masqué avant PIN, initialisé à 0 et cliquable après PIN
   const htmlLocked = withMockLocalStorage({ aa_founder_pin_v1: 'pinv1:configured' }, () =>
@@ -1788,7 +1863,7 @@ test('23. Activation des modules réservée à 12 AFRI MANAGEMENT (isAdminVerifi
   assert.doesNotMatch(htmlMgmtVerified, /data-testid="quick-activate-disponible-africa-ai"/);
   assert.doesNotMatch(htmlMgmtVerified, /data-testid="quick-activate-disponible-africa-pay"/);
 
-  // 5) Synchronisation immédiate sur l'accueil : badge de 11 AFRI CONNECT passe à "Disponible"
+  // 5) Synchronisation immédiate sur l'accueil Super-App (aria-label) et sur le catalogue détaillé (badge)
   const htmlHomeSynced = withMockLocalStorage({}, () =>
     renderToStaticMarkup(
       React.createElement(HomeHub, {
@@ -1805,8 +1880,26 @@ test('23. Activation des modules réservée à 12 AFRI MANAGEMENT (isAdminVerifi
       })
     )
   );
+  assert.match(htmlHomeSynced, /aria-label="11 AFRI CONNECT — Disponible"/);
+
+  const htmlCatalogSynced = withMockLocalStorage({}, () =>
+    renderToStaticMarkup(
+      React.createElement(HomeHub, {
+        userCategory: 'Particulier',
+        isAdminVerified: false,
+        onChangeCategory: () => {},
+        userName: 'Visiteur AFRINEXIA',
+        onChangeUserName: () => {},
+        ecoMode: false,
+        onToggleEcoMode: () => {},
+        statusOverrides: { 'africa-connect': 'disponible' },
+        onOpenModule: () => {},
+        showHero: false,
+      })
+    )
+  );
   assert.match(
-    htmlHomeSynced,
+    htmlCatalogSynced,
     /data-testid="module-status-badge-africa-connect"[^>]*>.*?Disponible/
   );
 });
@@ -1977,8 +2070,36 @@ test('24. Correctifs ciblés AFRI CALL : zéro <form>, zéro window.confirm, sta
   assert.match(htmlAllBlocked, /Aucun destinataire disponible pour une note vocale/);
 });
 
-test('25. Rendu HomeHub : mise en page mobile adaptée (barre de recherche w-full et boutons filtres en grid-cols-4)', () => {
+test('25. Rendu HomeHub catalogue détaillé : mise en page mobile adaptée (barre de recherche w-full et boutons filtres en grid-cols-4)', () => {
   const html = withMockLocalStorage({}, () =>
+    renderToStaticMarkup(
+      React.createElement(HomeHub, {
+        userCategory: 'Particulier',
+        onChangeCategory: () => {},
+        userName: 'Visiteur AFRINEXIA',
+        onChangeUserName: () => {},
+        ecoMode: false,
+        onToggleEcoMode: () => {},
+        statusOverrides: {},
+        onOpenModule: () => {},
+        showHero: false,
+        customLogo: null,
+      })
+    )
+  );
+
+  // Recherche sur sa propre ligne w-full
+  assert.match(html, /placeholder="Rechercher un module\.\.\."[^>]*class="[^"]*w-full/);
+  // Groupe des 4 filtres en grille mobile grid-cols-4 gap-2 w-full
+  assert.match(html, /role="group"[^>]*class="[^"]*grid grid-cols-4 gap-2 w-full/);
+  assert.match(html, /data-testid="home-filter-tous"/);
+  assert.match(html, /data-testid="home-filter-disponible"/);
+  assert.match(html, /data-testid="home-filter-en-test"/);
+  assert.match(html, /data-testid="home-filter-en-preparation"/);
+});
+
+test('26. Confort visuel (fond blanc doux / mode noir) : bannière dorée neutre et bouton Soleil/Lune dans TopBar', () => {
+  const htmlHero = withMockLocalStorage({}, () =>
     renderToStaticMarkup(
       React.createElement(HomeHub, {
         userCategory: 'Particulier',
@@ -1995,13 +2116,223 @@ test('25. Rendu HomeHub : mise en page mobile adaptée (barre de recherche w-ful
     )
   );
 
-  // Recherche sur sa propre ligne w-full
-  assert.match(html, /placeholder="Rechercher un module\.\.\."[^>]*class="[^"]*w-full/);
-  // Groupe des 4 filtres en grille mobile grid-cols-4 gap-2 w-full
-  assert.match(html, /role="group"[^>]*class="[^"]*grid grid-cols-4 gap-2 w-full/);
-  assert.match(html, /data-testid="home-filter-tous"/);
-  assert.match(html, /data-testid="home-filter-disponible"/);
-  assert.match(html, /data-testid="home-filter-en-test"/);
-  assert.match(html, /data-testid="home-filter-en-preparation"/);
+  // Hero card: pure white in light mode, charcoal black in dark mode, gold border
+  assert.match(htmlHero, /data-testid="home-superapp-hero"[^>]*bg-white/);
+  assert.match(htmlHero, /data-testid="home-superapp-hero"[^>]*dark:bg-\[#12181B\]/);
+  assert.match(htmlHero, /data-testid="home-superapp-hero"[^>]*border-\[#D4AF37\]/);
+  assert.doesNotMatch(htmlHero, /bg-gradient-to-br from-\[#0E4826\]/);
+  // Title & motto dual-theme contrast
+  assert.match(htmlHero, /text-\[#1B4D3E\]/);
+  assert.match(htmlHero, /dark:text-\[#F4C430\]/);
+  assert.match(htmlHero, /text-\[#374151\]/);
+  assert.match(htmlHero, /dark:text-\[#D1D5DB\]/);
+  // Placeholder & status dots preserved
+  assert.match(htmlHero, /placeholder="Rechercher\.\.\."/);
+  assert.match(htmlHero, /data-testid="module-status-dot-africa-call"[^>]*data-status="disponible"/);
+  assert.match(htmlHero, /data-testid="module-status-dot-africa-ai"[^>]*data-status="en-test"/);
+  assert.match(htmlHero, /data-testid="admin-only-badge"/);
+
+  // TopBar toggle light -> dark label
+  const htmlTopLight = renderToStaticMarkup(
+    React.createElement(TopBar, {
+      activeTab: 'accueil',
+      activeModule: null,
+      onSelectTab: () => {},
+      onOpenModule: () => {},
+      themeMode: 'light',
+      onToggleTheme: () => {},
+    })
+  );
+  assert.match(htmlTopLight, /data-testid="theme-toggle-btn"/);
+  assert.match(htmlTopLight, /aria-pressed="false"/);
+  assert.match(htmlTopLight, /aria-label="Activer le mode sombre"/);
+
+  // TopBar toggle dark -> light label
+  const htmlTopDark = renderToStaticMarkup(
+    React.createElement(TopBar, {
+      activeTab: 'accueil',
+      activeModule: null,
+      onSelectTab: () => {},
+      onOpenModule: () => {},
+      themeMode: 'dark',
+      onToggleTheme: () => {},
+    })
+  );
+  assert.match(htmlTopDark, /data-testid="theme-toggle-btn"/);
+  assert.match(htmlTopDark, /aria-pressed="true"/);
+  assert.match(htmlTopDark, /aria-label="Activer le mode clair"/);
+});
+
+test('27. Harmonisation visuelle Blanc doux / Noir profond dans tous les 12 modules, Voix et Profil : aucun grand bloc vert foncé massif', () => {
+  const forbiddenDarkGreenBlocks = /bg-gradient-to-br from-\[#0B5D3B\]|bg-\[#091f16\]/;
+
+  const panels = [
+    [
+      'ModuleContainer (01 AFRI IA)',
+      () =>
+        renderToStaticMarkup(
+          React.createElement(ModuleContainer, {
+            moduleId: 'africa-ai',
+            userCategory: 'Particulier',
+            userName: 'Visiteur Brazzaville',
+            ecoMode: false,
+            isOffline: false,
+            statusOverrides: {},
+            onChangeModuleStatus: () => {},
+            reports: [],
+            onAddReport: () => {},
+            onResolveReport: () => {},
+            onBack: () => {},
+            onOpenModule: () => {},
+          })
+        ),
+    ],
+    [
+      '01 AFRI IA',
+      () =>
+        renderToStaticMarkup(
+          React.createElement(AfricaAiView, {
+            userCategory: 'Particulier',
+            isAdminAuthenticated: false,
+            userName: 'Visiteur Brazzaville',
+            ecoMode: false,
+            isOffline: false,
+            onOpenModule: () => {},
+          })
+        ),
+    ],
+    [
+      '02 AFRI VOICE',
+      () =>
+        renderToStaticMarkup(
+          React.createElement(AfricaVoiceView, {
+            onOpenModule: () => {},
+          })
+        ),
+    ],
+    [
+      '03 AFRI CALL',
+      () =>
+        renderToStaticMarkup(
+          React.createElement(AfricaCallPanel, {
+            onReport: () => {},
+          })
+        ),
+    ],
+    [
+      '04 AFRI BUSINESS',
+      () =>
+        renderToStaticMarkup(
+          React.createElement(AfricaBusinessPanel, {
+            ecoMode: false,
+            isOffline: false,
+          })
+        ),
+    ],
+    ['05 AFRI PAY', () => renderToStaticMarkup(React.createElement(AfricaPayPanel))],
+    [
+      '06 AFRI CULTURE',
+      () =>
+        renderToStaticMarkup(
+          React.createElement(AfricaCulturePanel, {
+            ecoMode: false,
+            isOffline: false,
+          })
+        ),
+    ],
+    [
+      '07 AFRI NEWS',
+      () =>
+        renderToStaticMarkup(
+          React.createElement(AfricaNewsPanel, {
+            ecoMode: false,
+            isOffline: false,
+          })
+        ),
+    ],
+    ['08 AFRI MAP', () => renderToStaticMarkup(React.createElement(AfricaMapPanel))],
+    [
+      '09 AFRI LEARN',
+      () =>
+        renderToStaticMarkup(
+          React.createElement(AfricaLearnPanel, {
+            ecoMode: false,
+          })
+        ),
+    ],
+    [
+      '10 AFRI COMMUNITY',
+      () =>
+        renderToStaticMarkup(
+          React.createElement(AfricaCommunityPanel, {
+            userName: 'Visiteur Brazzaville',
+            userCategory: 'Particulier',
+            onReport: () => {},
+            onOpenModule: () => {},
+          })
+        ),
+    ],
+    ['11 AFRI CONNECT', () => renderToStaticMarkup(React.createElement(AfricaConnectPanel))],
+    [
+      '12 AFRI MANAGEMENT (verrouillé)',
+      () =>
+        renderToStaticMarkup(
+          React.createElement(AfricaManagementPanel, {
+            userCategory: 'Particulier',
+            statusOverrides: {},
+            onChangeModuleStatus: () => {},
+            reports: [],
+            onResolveReport: () => {},
+          })
+        ),
+    ],
+    [
+      '12 AFRI MANAGEMENT (déverrouillé)',
+      () =>
+        renderToStaticMarkup(
+          React.createElement(AfricaManagementPanel, {
+            userCategory: 'Particulier',
+            statusOverrides: {},
+            onChangeModuleStatus: () => {},
+            reports: [],
+            onResolveReport: () => {},
+            initialUnlocked: true,
+          })
+        ),
+    ],
+    [
+      'Profil',
+      () =>
+        renderToStaticMarkup(
+          React.createElement(ProfileView, {
+            userName: 'Visiteur AFRINEXIA',
+            onChangeUserName: () => {},
+            userCategory: 'Particulier',
+            isAdminVerified: false,
+            isAdminAuthenticated: false,
+            onChangeCategory: () => {},
+            preferredLang: 'Français',
+            onChangePreferredLang: () => {},
+            ecoMode: false,
+            onToggleEcoMode: () => {},
+            onOpenModule: () => {},
+            onLogout: () => {},
+            customLogo: null,
+            onUpdateLogo: () => {},
+          })
+        ),
+    ],
+  ];
+
+  withMockLocalStorage({}, () => {
+    for (const [label, renderFn] of panels) {
+      const html = renderFn();
+      assert.doesNotMatch(html, forbiddenDarkGreenBlocks, `${label} ne doit plus contenir de grand bloc vert foncé massif`);
+      assert.match(html, /bg-white/, `${label} doit utiliser un fond blanc pur en mode clair`);
+      assert.match(html, /dark:bg-\[#12181B\]/, `${label} doit supporter le fond noir charbon en mode sombre`);
+      assert.match(html, /border-\[#D4AF37\]|border-\[#E2E8F0\]/, `${label} doit utiliser les bordures or ou gris doux`);
+      assert.match(html, /text-\[#1B4D3E\]|dark:text-\[#F4C430\]/, `${label} doit conserver des titres vert émeraude / doré lisibles`);
+    }
+  });
 });
 

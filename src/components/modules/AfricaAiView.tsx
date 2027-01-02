@@ -553,22 +553,22 @@ export function AfricaAiView({
   const quickPrompts = getStarterPromptsForCategory(userCategory);
 
   return (
-    <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 sm:p-6 space-y-4">
+    <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4 shadow-xs transition-colors">
       {/* Notice de transparence */}
-      <div className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3.5 flex items-start justify-between gap-3">
-        <div className="flex items-start gap-2.5 text-xs text-[#111827] leading-relaxed">
-          <Info className="w-4 h-4 text-[#111827] shrink-0 mt-0.5" aria-hidden="true" />
+      <div className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3.5 flex items-start justify-between gap-3">
+        <div className="flex items-start gap-2.5 text-xs text-[#374151] dark:text-[#D1D5DB] leading-relaxed">
+          <Info className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430] shrink-0 mt-0.5" aria-hidden="true" />
           <p>
-            <strong>Transparence AFRI IA :</strong> l’assistant distingue les faits vérifiés des
+            <strong className="text-[#1B4D3E] dark:text-[#F4C430]">Transparence AFRI IA :</strong> l’assistant distingue les faits vérifiés des
             informations non confirmées. Profil actif :{' '}
-            <span className="font-semibold text-[#111827]">{userCategory}</span>
+            <span className="font-semibold text-[#111827] dark:text-[#F3F4F6]">{userCategory}</span>
             {ecoMode ? ' · Mode Eco-Data' : ''}.
           </p>
         </div>
         <button
           type="button"
           onClick={resetChat}
-          className="px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[#4B5563] hover:text-[#111827] bg-white border border-[#DCE6E0] rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+          className="px-3 py-1.5 min-h-[36px] text-xs font-semibold text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#111827] dark:hover:text-white bg-white dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 rounded-lg inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors"
         >
           <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
           <span>Effacer</span>
@@ -582,7 +582,7 @@ export function AfricaAiView({
             key={action.label}
             type="button"
             onClick={() => preparerActionRapide(action.type)}
-            className="px-3 py-2 bg-[#F8FAFC] hover:bg-[#EBF7F0] border border-[#DCE6E0] rounded-xl text-xs font-semibold text-[#111827] transition-colors cursor-pointer text-center truncate"
+            className="px-3 py-2 bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs font-semibold text-[#1B4D3E] dark:text-[#F4C430] transition-colors cursor-pointer text-center truncate"
           >
             {action.label}
           </button>
@@ -596,7 +596,7 @@ export function AfricaAiView({
             key={prompt}
             type="button"
             onClick={() => sendMessage(prompt)}
-            className="text-left text-xs font-medium px-3 py-2 bg-white hover:bg-[#F1F5F9] border border-[#DCE6E0] rounded-xl text-[#111827] transition-colors cursor-pointer"
+            className="text-left text-xs font-medium px-3 py-2 bg-white dark:bg-[#182126] hover:bg-[#F1F5F9] dark:hover:bg-[#1F2A30] border border-slate-200/80 dark:border-slate-800 rounded-xl text-[#374151] dark:text-[#D1D5DB] transition-colors cursor-pointer"
           >
             {prompt}
           </button>
@@ -606,7 +606,7 @@ export function AfricaAiView({
       {/* Zone de discussion */}
       <div
         data-testid="ai-chat-log"
-        className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-2xl p-4 min-h-[320px] max-h-[460px] overflow-y-auto space-y-3"
+        className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 min-h-[320px] max-h-[460px] overflow-y-auto space-y-3"
       >
         {messages.map((msg) => {
           const isModel = msg.role === 'model';
@@ -620,15 +620,15 @@ export function AfricaAiView({
               <div
                 className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap relative group ${
                   isModel
-                    ? 'bg-[#14532d] text-white border border-[#14532d] rounded-bl-sm'
-                    : 'bg-white text-[#111827] rounded-br-sm'
+                    ? 'bg-white dark:bg-[#182126] text-[#111827] dark:text-[#F3F4F6] border border-slate-200/80 dark:border-slate-800 rounded-bl-sm shadow-xs'
+                    : 'bg-[#EBF7F0] dark:bg-[#142920] text-[#111827] dark:text-[#F3F4F6] border border-emerald-700/20 dark:border-emerald-700/40 rounded-br-sm shadow-xs'
                 }`}
               >
                 {displayText}
                 {isModel && msg.sources && msg.sources.length > 0 && (
-                  <div className="mt-2.5 pt-2 border-t border-[#DCE6E0] text-xs">
-                    <p className="font-semibold text-white inline-flex items-center gap-1.5 mb-1.5">
-                      <Globe className="w-3.5 h-3.5 text-white shrink-0" aria-hidden="true" />
+                  <div className="mt-2.5 pt-2 border-t border-slate-200/80 dark:border-slate-800 text-xs">
+                    <p className="font-semibold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-1.5 mb-1.5">
+                      <Globe className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                       <span>Sources vérifiées en ligne :</span>
                     </p>
                     <div className="flex flex-wrap gap-1.5">
@@ -638,7 +638,7 @@ export function AfricaAiView({
                           href={s.uri}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F8FAFC] hover:bg-[#EBF7F0] border border-[#DCE6E0] rounded-lg text-[11px] font-medium text-[#111827] transition-colors truncate max-w-[260px]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#F8FAFC] dark:bg-[#0A0F12] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] border border-slate-200/80 dark:border-slate-800 rounded-lg text-[11px] font-medium text-[#111827] dark:text-[#F3F4F6] transition-colors truncate max-w-[260px]"
                         >
                           <ExternalLink className="w-3 h-3 shrink-0" aria-hidden="true" />
                           <span className="truncate">{s.title || s.uri}</span>
@@ -648,9 +648,9 @@ export function AfricaAiView({
                   </div>
                 )}
                 {isModel && displayText && (
-                  <div className="mt-2 pt-2 border-t border-[#DCE6E0] flex flex-wrap items-center justify-between gap-2">
+                  <div className="mt-2 pt-2 border-t border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">
                     {msg.domainLabel ? (
-                      <span className="text-[11px] text-emerald-100/90 font-medium leading-snug break-words">
+                      <span className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF] font-medium leading-snug break-words">
                         {msg.domainLabel}
                         {msg.singleBlock ? ' · Rapport 1 bloc' : ''}
                       </span>
@@ -660,12 +660,12 @@ export function AfricaAiView({
                     <button
                       type="button"
                       onClick={() => void handleCopyText(displayText, msg.id)}
-                      className="px-2.5 py-1 min-h-[30px] bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#111827] rounded text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
+                      className="px-2.5 py-1 min-h-[30px] bg-[#F8FAFC] dark:bg-[#0A0F12] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 rounded text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors shrink-0"
                       title={msg.singleBlock ? 'Copier le rapport complet' : 'Copier le texte'}
                     >
                       {copiedId === msg.id ? (
                         <>
-                          <Check className="w-3 h-3 text-[#111827]" />
+                          <Check className="w-3 h-3" />
                           <span>Copié</span>
                         </>
                       ) : (
@@ -678,7 +678,7 @@ export function AfricaAiView({
                   </div>
                 )}
               </div>
-              <span className="text-[11px] text-[#4B5563] mt-1 px-1 font-mono-num">
+              <span className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF] mt-1 px-1 font-mono-num">
                 {isModel ? 'AFRI IA' : userName || 'Vous'} · {msg.timestamp}
               </span>
             </div>
@@ -688,8 +688,8 @@ export function AfricaAiView({
         {/* Indicateur de réflexion discret avec animation */}
         {loading && (
           <div className="flex items-start">
-            <div className="bg-white border border-[#DCE6E0] rounded-2xl rounded-bl-sm px-4 py-3 text-xs text-[#111827] inline-flex items-center gap-2 shadow-2xs">
-              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#111827]" aria-hidden="true" />
+            <div className="bg-white dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 rounded-2xl rounded-bl-sm px-4 py-3 text-xs text-[#111827] dark:text-[#F3F4F6] inline-flex items-center gap-2 shadow-2xs">
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
               <span className="font-medium">AFRI IA réfléchit...</span>
             </div>
           </div>
@@ -700,7 +700,7 @@ export function AfricaAiView({
       {errorMsg && (
         <div
           role="alert"
-          className="bg-[#F8FAFC] border border-[#DCE6E0] text-[#B45309] rounded-xl px-4 py-3 text-xs font-medium"
+          className="bg-[#FFFBEB] dark:bg-[#231E12] border border-slate-200/80 dark:border-slate-800 text-[#B45309] dark:text-[#FDE68A] rounded-xl px-4 py-3 text-xs font-medium"
         >
           {errorMsg}
         </div>
@@ -711,7 +711,7 @@ export function AfricaAiView({
         <div>
           <label
             htmlFor="ai-langue-redaction"
-            className="block w-full box-border text-xs sm:text-sm font-semibold text-[#111827] mb-1"
+            className="block w-full box-border text-xs sm:text-sm font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1"
           >
             Langue de rédaction :
           </label>
@@ -719,7 +719,7 @@ export function AfricaAiView({
             id="ai-langue-redaction"
             value={redactionLang}
             onChange={(e) => setRedactionLang(e.target.value)}
-            className="block w-full max-w-full box-border px-3 py-2.5 min-h-[42px] rounded-xl border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 bg-white text-[#111827] text-sm leading-snug"
+            className="block w-full max-w-full box-border px-3 py-2.5 min-h-[42px] rounded-xl border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 bg-white dark:bg-[#0A0F12] text-[#111827] dark:text-[#F3F4F6] text-sm leading-snug"
           >
             <option value="Français">Français (par défaut)</option>
             <option value="Anglais">Anglais (English)</option>
@@ -741,8 +741,8 @@ export function AfricaAiView({
             onClick={() => setSingleBlockReport((prev) => !prev)}
             className={`w-full min-h-[42px] px-2.5 sm:px-3 py-2 rounded-xl border text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer box-border ${
               singleBlockReport
-                ? 'bg-[#14532d] text-white border-[#14532d] ring-2 ring-emerald-500/30'
-                : 'bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#111827] border-[#DCE6E0]'
+                ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                : 'bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#111827] dark:text-[#F3F4F6] border-slate-200/80 dark:border-slate-800'
             }`}
           >
             <FileText className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" aria-hidden="true" />
@@ -774,11 +774,11 @@ export function AfricaAiView({
             }}
             className={`w-full min-h-[42px] px-2.5 sm:px-3 py-2 rounded-xl border text-[11px] sm:text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer box-border ${
               isPrivateSession
-                ? 'bg-[#1b4332] text-amber-300 border-amber-400/60 ring-2 ring-amber-400/30'
-                : 'bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#111827] border-[#DCE6E0]'
+                ? 'bg-[#1B4D3E] text-[#F4C430] border-[#1B4D3E]'
+                : 'bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#111827] dark:text-[#F3F4F6] border-slate-200/80 dark:border-slate-800'
             }`}
           >
-            <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-amber-400" aria-hidden="true" />
+            <ShieldCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 text-[#D4AF37]" aria-hidden="true" />
             <span className="whitespace-nowrap">
               {isPrivateSession
                 ? 'Session privée active'
@@ -791,9 +791,9 @@ export function AfricaAiView({
       {isPrivateSession && (
         <div
           role="status"
-          className="bg-[#1b4332]/10 border border-[#1b4332]/30 text-[#14532d] rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-center gap-2"
+          className="bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1F4A37] text-[#1B4D3E] dark:text-[#6EE7B7] rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-center gap-2"
         >
-          <ShieldCheck className="w-4 h-4 text-[#14532d] shrink-0" aria-hidden="true" />
+          <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
           <span>
             <strong>Sécurité active :</strong> Vos échanges en session privée ne sont ni enregistrés dans l’historique persistant (localStorage) ni partagés dans le cache serveur.
           </span>
@@ -817,7 +817,7 @@ export function AfricaAiView({
             }
           }}
           placeholder="Posez votre question à AFRI IA..."
-          className="w-full min-h-[84px] max-h-[160px] px-3.5 py-3 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-sm text-[#111827] resize-none whitespace-pre-wrap break-words box-border"
+          className="w-full min-h-[84px] max-h-[160px] px-3.5 py-3 bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-sm text-[#111827] dark:text-[#F3F4F6] resize-none whitespace-pre-wrap break-words box-border"
         />
 
         <div className="flex flex-row items-center justify-end gap-2 w-full max-w-full box-border">
@@ -825,7 +825,7 @@ export function AfricaAiView({
             <button
               type="button"
               onClick={cancelRecording}
-              className="mr-auto px-3 py-2 min-h-[44px] bg-[#14532d] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors box-border"
+              className="mr-auto px-3 py-2 min-h-[44px] bg-[#FEF2F2] dark:bg-[#2C1414] hover:bg-[#FEE2E2] dark:hover:bg-[#3B1919] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D] text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition-colors box-border"
               title="Interrompre la dictée"
             >
               <X className="w-4 h-4" aria-hidden="true" />
@@ -834,7 +834,7 @@ export function AfricaAiView({
           )}
 
           {transcribing && (
-            <div className="mr-auto text-xs font-semibold text-[#065F46] animate-pulse inline-flex items-center gap-1.5 truncate">
+            <div className="mr-auto text-xs font-semibold text-[#1B4D3E] dark:text-[#6EE7B7] animate-pulse inline-flex items-center gap-1.5 truncate">
               <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />
               <span>Transcription audio...</span>
             </div>
@@ -847,8 +847,8 @@ export function AfricaAiView({
             aria-label="Dicter la question au micro"
             className={`px-3.5 py-2.5 min-h-[44px] border rounded-xl inline-flex items-center justify-center cursor-pointer transition-colors shrink-0 box-border ${
               recording
-                ? 'bg-[#B7791F] text-white border-[#B7791F] animate-pulse'
-                : 'bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#111827] border-[#DCE6E0]'
+                ? 'bg-[#D97706] text-white border-[#D97706] animate-pulse'
+                : 'bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border-slate-200/80 dark:border-slate-800'
             }`}
             title={recording ? 'Arrêter la dictée' : 'Dicter au micro'}
           >
@@ -859,7 +859,7 @@ export function AfricaAiView({
             type="button"
             onClick={() => void sendMessage()}
             disabled={loading || !input.trim()}
-            className="px-4 py-2.5 min-h-[44px] bg-[#14532d] hover:bg-[#0f3d22] disabled:opacity-50 text-white font-semibold text-xs sm:text-sm rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 box-border"
+            className="px-4 py-2.5 min-h-[44px] bg-[#1B4D3E] hover:bg-[#14532d] disabled:opacity-50 text-white border border-[#1B4D3E] font-semibold text-xs sm:text-sm rounded-xl inline-flex items-center gap-1.5 transition-colors cursor-pointer shrink-0 box-border"
           >
             <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Envoyer</span>
@@ -868,12 +868,12 @@ export function AfricaAiView({
       </div>
 
       {/* Orientation rapide vers d'autres modules */}
-      <div className="pt-2 flex flex-wrap items-center gap-3 text-xs text-[#4B5563]">
+      <div className="pt-2 flex flex-wrap items-center gap-3 text-xs text-[#4B5563] dark:text-[#9CA3AF]">
         <span>Passerelles directes :</span>
         <button
           type="button"
           onClick={() => onOpenModule('africa-voice')}
-          className="inline-flex items-center gap-1 font-semibold text-[#111827] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1 font-semibold text-[#1B4D3E] dark:text-[#F4C430] hover:underline cursor-pointer"
         >
           <span>AFRI VOICE</span>
           <ArrowRight className="w-3 h-3" aria-hidden="true" />
@@ -881,7 +881,7 @@ export function AfricaAiView({
         <button
           type="button"
           onClick={() => onOpenModule('africa-business')}
-          className="inline-flex items-center gap-1 font-semibold text-[#111827] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1 font-semibold text-[#1B4D3E] dark:text-[#F4C430] hover:underline cursor-pointer"
         >
           <span>AFRI BUSINESS</span>
           <ArrowRight className="w-3 h-3" aria-hidden="true" />
@@ -889,7 +889,7 @@ export function AfricaAiView({
         <button
           type="button"
           onClick={() => onOpenModule('africa-learn')}
-          className="inline-flex items-center gap-1 font-semibold text-[#111827] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-1 font-semibold text-[#1B4D3E] dark:text-[#F4C430] hover:underline cursor-pointer"
         >
           <span>AFRI LEARN</span>
           <ArrowRight className="w-3 h-3" aria-hidden="true" />

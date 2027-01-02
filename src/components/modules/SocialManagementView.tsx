@@ -125,10 +125,10 @@ export function AfricaCommunityPanel({
       {reportNotification && (
         <div
           role="status"
-          className="bg-[#F8FAFC] border border-[#A7DFC0] text-[#111827] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
+          className="bg-[#EBF7F0] dark:bg-[#142920] border border-emerald-700/50 dark:border-emerald-500/50 text-[#1B4D3E] dark:text-[#F3F4F6] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
         >
           <span className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-[#111827] shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430] shrink-0" aria-hidden="true" />
             <span>{reportNotification}</span>
           </span>
           <button
@@ -144,7 +144,7 @@ export function AfricaCommunityPanel({
       {voiceFeedback && (
         <div
           role="status"
-          className="bg-[#F8FAFC] border border-[#DCE6E0] text-[#B45309] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
+          className="bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#F4C430] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
         >
           <span className="inline-flex items-center gap-1.5">
             <Volume2 className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -164,17 +164,17 @@ export function AfricaCommunityPanel({
 
       <form
         onSubmit={handlePublish}
-        className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-2xl p-4 space-y-3"
+        className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-xs transition-colors"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <label htmlFor="community-group-select" className="text-xs font-bold text-[#111827]">
+          <label htmlFor="community-group-select" className="text-xs font-bold text-[#1B4D3E] dark:text-[#F4C430]">
             Nouvelle publication communautaire
           </label>
           <select
             id="community-group-select"
             value={newGroup}
             onChange={(e) => setNewGroup(e.target.value)}
-            className="px-3 py-1.5 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs font-medium"
+            className="px-3 py-1.5 bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs font-medium text-[#111827] dark:text-[#F3F4F6]"
           >
             <option value="Commerçants de Brazzaville">Commerçants de Brazzaville</option>
             <option value="Entraide Étudiants & Langues">Entraide Étudiants & Langues</option>
@@ -187,11 +187,11 @@ export function AfricaCommunityPanel({
           onChange={(e) => setNewContent(e.target.value)}
           placeholder="Partagez un conseil, un événement ou posez une question à la communauté..."
           required
-          className="w-full px-3 py-2 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs"
+          className="w-full px-3 py-2 bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs text-[#111827] dark:text-[#F3F4F6]"
         />
         <button
           type="submit"
-          className="px-4 py-2 min-h-[40px] bg-[#14532d] text-white text-xs font-semibold rounded-lg cursor-pointer"
+          className="px-4 py-2 min-h-[40px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-semibold rounded-lg cursor-pointer transition-colors"
         >
           Publier dans le groupe
         </button>
@@ -208,10 +208,10 @@ export function AfricaCommunityPanel({
             key={g}
             type="button"
             onClick={() => setGroupFilter(g)}
-            className={`px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg border cursor-pointer ${
+            className={`px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg border cursor-pointer transition-colors ${
               groupFilter === g
-                ? 'bg-[#14532d] text-white border-[#14532d]'
-                : 'bg-white text-[#4B5563] border-[#DCE6E0]'
+                ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                : 'bg-[#F8FAFC] dark:bg-[#182126] text-[#374151] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800 hover:bg-[#EBF7F0] dark:hover:bg-[#142920]'
             }`}
           >
             {g}
@@ -223,25 +223,25 @@ export function AfricaCommunityPanel({
         {visiblePosts.map((post) => (
           <article
             key={post.id}
-            className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-3"
+            className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-xs transition-colors"
           >
             <div className="flex items-start justify-between gap-2 text-xs">
               <div>
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <p className="font-bold text-[#111827]">
-                    {post.author} · <span className="font-medium text-[#4B5563]">{post.authorCategory}</span>
+                  <p className="font-bold text-[#1B4D3E] dark:text-[#F4C430]">
+                    {post.author} · <span className="font-medium text-[#4B5563] dark:text-[#9CA3AF]">{post.authorCategory}</span>
                   </p>
                   {communityModState.approvedIds.includes(post.id) ? (
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#14532d] text-white border border-[#14532d]">
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#1B4D3E] text-white border border-[#1B4D3E]">
                       Vérifié
                     </span>
                   ) : communityModState.infoVerifiedIds.includes(post.id) ? (
-                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FFFBEB] text-[#92400E] border border-[#F59E0B]">
+                    <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60">
                       Informations vérifiées
                     </span>
                   ) : null}
                 </div>
-                <p className="text-[11px] text-[#4B5563]">
+                <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                   {post.group} · {post.createdAt}
                 </p>
               </div>
@@ -263,26 +263,26 @@ export function AfricaCommunityPanel({
                     `Signalement enregistré dans la file d’attente du Module 12 (AFRI MANAGEMENT) pour la publication de ${post.author}.`
                   );
                 }}
-                className="text-xs text-[#B45309] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                className="text-xs text-[#B45309] dark:text-[#F4C430] inline-flex items-center gap-1 cursor-pointer disabled:opacity-50"
               >
                 <Flag className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{post.reported ? 'Signalé' : 'Signaler'}</span>
               </button>
             </div>
 
-            <p className="text-xs sm:text-sm text-[#111827] leading-relaxed">{post.content}</p>
+            <p className="text-xs sm:text-sm text-[#374151] dark:text-[#D1D5DB] leading-relaxed">{post.content}</p>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#DCE6E0] text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-200/80 dark:border-slate-800 text-xs">
               <div className="flex items-center gap-4">
                 <button
                   type="button"
                   onClick={() => handleLike(post.id)}
-                  className="inline-flex items-center gap-1.5 font-semibold text-[#111827] cursor-pointer"
+                  className="inline-flex items-center gap-1.5 font-semibold text-[#111827] dark:text-[#F3F4F6] cursor-pointer"
                 >
-                  <ThumbsUp className="w-3.5 h-3.5" aria-hidden="true" />
+                  <ThumbsUp className="w-3.5 h-3.5 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                   <span className="font-mono-num">Utile ({post.likes})</span>
                 </button>
-                <span className="inline-flex items-center gap-1.5 text-[#4B5563] font-mono-num">
+                <span className="inline-flex items-center gap-1.5 text-[#4B5563] dark:text-[#9CA3AF] font-mono-num">
                   <MessageSquare className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>{post.comments.length} réponse(s)</span>
                 </span>
@@ -292,34 +292,34 @@ export function AfricaCommunityPanel({
                 <button
                   type="button"
                   onClick={() => onOpenModule?.('africa-business')}
-                  className="px-2.5 py-1 rounded-lg bg-[#F8FAFC] hover:bg-[#EBF7F0] border border-[#DCE6E0] text-[#111827] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-2.5 py-1 rounded-lg bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] border border-slate-200/80 dark:border-slate-800 text-[#111827] dark:text-[#F3F4F6] text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
-                  <Store className="w-3.5 h-3.5 text-[#111827]" aria-hidden="true" />
+                  <Store className="w-3.5 h-3.5 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                   <span>Voir sur AFRI BUSINESS</span>
                 </button>
               )}
             </div>
 
             {post.comments.length > 0 && (
-              <div className="bg-[#F8FAFC] rounded-xl p-3 space-y-2">
+              <div className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 space-y-2">
                 {post.comments.map((c) => {
                   const isGracesKitubaReply =
                     c.author === 'Grâce L.' && /Mbote na beno/i.test(c.text);
                   return (
                     <div
                       key={c.id}
-                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#111827]"
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-[#374151] dark:text-[#D1D5DB]"
                     >
                       <p>
-                        <strong className="text-[#111827]">{c.author} :</strong> {c.text}
+                        <strong className="text-[#111827] dark:text-[#F3F4F6]">{c.author} :</strong> {c.text}
                       </p>
                       {isGracesKitubaReply && (
                         <button
                           type="button"
                           onClick={() => handlePlayKitubaPronunciation(c.text)}
-                          className="px-2.5 py-1 rounded-lg bg-[#14532d] hover:bg-[#0f3d22] border border-[#14532d] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
+                          className="px-2.5 py-1 rounded-lg bg-[#1B4D3E] hover:bg-[#14532d] border border-[#1B4D3E] text-white text-[11px] font-semibold inline-flex items-center gap-1.5 cursor-pointer shrink-0 self-start sm:self-auto"
                         >
-                          <Volume2 className="w-3.5 h-3.5 text-[#111827]" aria-hidden="true" />
+                          <Volume2 className="w-3.5 h-3.5 text-white" aria-hidden="true" />
                           <span>Écouter la prononciation (AFRI VOICE)</span>
                         </button>
                       )}
@@ -337,12 +337,12 @@ export function AfricaCommunityPanel({
                   setCommentDrafts((prev) => ({ ...prev, [post.id]: e.target.value }))
                 }
                 placeholder="Écrire un commentaire constructif..."
-                className="flex-1 px-3 py-2 min-h-[38px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
+                className="flex-1 px-3 py-2 min-h-[38px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6]"
               />
               <button
                 type="button"
                 onClick={() => handleAddComment(post.id)}
-                className="px-3 py-2 min-h-[38px] bg-[#14532d] text-white text-xs font-semibold rounded-lg cursor-pointer"
+                className="px-3 py-2 min-h-[38px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-semibold rounded-lg cursor-pointer"
               >
                 Répondre
               </button>
@@ -407,10 +407,10 @@ export function AfricaConnectPanel() {
       {confirmationMsg && (
         <div
           role="status"
-          className="bg-[#F8FAFC] border border-[#A7DFC0] text-[#111827] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
+          className="bg-[#EBF7F0] dark:bg-[#142920] border border-[#1B4D3E]/40 dark:border-[#1B4D3E] text-[#1B4D3E] dark:text-[#F3F4F6] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
         >
           <span className="inline-flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-[#111827] shrink-0" aria-hidden="true" />
+            <CheckCircle2 className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430] shrink-0" aria-hidden="true" />
             <span>{confirmationMsg}</span>
           </span>
           <button
@@ -430,22 +430,22 @@ export function AfricaConnectPanel() {
               key={t}
               type="button"
               onClick={() => setTypeFilter(t)}
-              className={`px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg border cursor-pointer ${
+              className={`px-3 py-1.5 min-h-[36px] text-xs font-semibold rounded-lg border cursor-pointer transition-colors ${
                 typeFilter === t
-                  ? 'bg-[#14532d] text-white border-[#14532d]'
-                  : 'bg-white text-[#4B5563] border-[#DCE6E0]'
+                  ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                  : 'bg-[#F8FAFC] dark:bg-[#182126] text-[#374151] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800 hover:bg-[#EBF7F0] dark:hover:bg-[#142920]'
               }`}
             >
               {t}
             </button>
           ))}
         </div>
-        <span className="text-xs text-[#4B5563]">
+        <span className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">
           Réseaux locaux Brazzaville, Pointe-Noire & Diaspora
         </span>
       </div>
 
-      <div className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl px-4 py-2.5 text-xs text-[#B45309] leading-relaxed">
+      <div className="bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 rounded-xl px-4 py-2.5 text-xs text-[#92400E] dark:text-[#F4C430] leading-relaxed">
         Les fiches marquées <strong>Exemple Démo</strong> illustrent le fonctionnement du catalogue en attendant l’enregistrement des commerçants partenaires.
       </div>
 
@@ -463,37 +463,37 @@ export function AfricaConnectPanel() {
           return (
             <div
               key={prof.id}
-              className="bg-white border border-[#DCE6E0] rounded-xl p-4 flex flex-col justify-between gap-3"
+              className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 flex flex-col justify-between gap-3 shadow-xs transition-colors"
             >
               <div>
                 <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
-                  <p className="text-xs text-[#111827] font-semibold">
+                  <p className="text-xs text-[#1B4D3E] dark:text-[#F4C430] font-semibold">
                     {prof.type} · {prof.sector}
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5">
                     <span
                       className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
                         isVerified
-                          ? 'bg-[#14532d] text-white border-[#14532d]'
+                          ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
                           : prof.isUserAdded
-                          ? 'bg-[#F8FAFC] text-[#065F46] border-[#DCE6E0]'
-                          : 'bg-[#F8FAFC] text-[#B45309] border-[#DCE6E0]'
+                          ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border-[#1B4D3E]/30 dark:border-[#34D399]/30'
+                          : 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border-amber-300/80 dark:border-amber-700/60'
                       }`}
                     >
                       {badgeLabel}
                     </span>
                     {isInfoVerified && !isVerified && (
-                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FFFBEB] text-[#92400E] border border-[#F59E0B]">
+                      <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60">
                         Informations vérifiées
                       </span>
                     )}
                   </div>
                 </div>
-                <h4 className="font-display text-sm font-bold text-[#111827] mt-1">
+                <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] mt-1">
                   {displayTitle}
                 </h4>
-                <p className="text-xs text-[#4B5563] mt-0.5">{prof.location}</p>
-                <p className="text-xs text-[#111827] mt-2 leading-relaxed">{prof.offer}</p>
+                <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">{prof.location}</p>
+                <p className="text-xs text-[#374151] dark:text-[#D1D5DB] mt-2 leading-relaxed">{prof.offer}</p>
               </div>
 
               <button
@@ -501,10 +501,10 @@ export function AfricaConnectPanel() {
                 onClick={() =>
                   prof.connected ? disconnectProfile(prof.id) : openInviteModal(prof)
                 }
-                className={`px-4 py-2 min-h-[40px] rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer border ${
+                className={`px-4 py-2 min-h-[40px] rounded-lg text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer border transition-colors ${
                   prof.connected
-                    ? 'bg-[#F8FAFC] text-[#111827] border-[#DCE6E0]'
-                    : 'bg-[#14532d] text-white border-[#14532d]'
+                    ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border-emerald-700/50 dark:border-emerald-500/50'
+                    : 'bg-[#1B4D3E] hover:bg-[#14532d] text-white border-[#1B4D3E]'
                 }`}
               >
                 {prof.connected ? (
@@ -529,18 +529,18 @@ export function AfricaConnectPanel() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="connect-invite-modal-title"
-          className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
         >
-          <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl">
-            <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#DCE6E0]">
+          <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 space-y-4 shadow-xl transition-colors">
+            <div className="flex items-start justify-between gap-3 pb-3 border-b border-slate-200/80 dark:border-slate-800">
               <div>
                 <h3
                   id="connect-invite-modal-title"
-                  className="font-display text-base font-bold text-[#111827]"
+                  className="font-display text-base font-bold text-[#1B4D3E] dark:text-[#F4C430]"
                 >
                   Envoyer une proposition de partenariat
                 </h3>
-                <p className="text-xs text-[#4B5563] mt-0.5">
+                <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
                   {formatProfileDisplayName(inviteTarget)} · {inviteTarget.location}
                 </p>
               </div>
@@ -548,7 +548,7 @@ export function AfricaConnectPanel() {
                 type="button"
                 onClick={() => setInviteTarget(null)}
                 aria-label="Fermer la fenêtre de partenariat"
-                className="p-1.5 rounded-lg text-[#4B5563] hover:bg-[#F1F5F9] cursor-pointer"
+                className="p-1.5 rounded-lg text-[#4B5563] dark:text-[#9CA3AF] hover:bg-[#F1F5F9] dark:hover:bg-[#182126] cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
@@ -558,7 +558,7 @@ export function AfricaConnectPanel() {
               <div>
                 <label
                   htmlFor="connect-proposal-topic"
-                  className="block text-xs font-semibold text-[#111827] mb-1"
+                  className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1"
                 >
                   Objet du partenariat
                 </label>
@@ -566,7 +566,7 @@ export function AfricaConnectPanel() {
                   id="connect-proposal-topic"
                   value={proposalTopic}
                   onChange={(e) => setProposalTopic(e.target.value)}
-                  className="w-full px-3 py-2 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs font-medium text-[#111827]"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs font-medium text-[#111827] dark:text-[#F3F4F6]"
                 >
                   <option value="Partenariat commercial & distribution">
                     Partenariat commercial & distribution
@@ -586,7 +586,7 @@ export function AfricaConnectPanel() {
               <div>
                 <label
                   htmlFor="connect-proposal-message"
-                  className="block text-xs font-semibold text-[#111827] mb-1"
+                  className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1"
                 >
                   Votre message de collaboration
                 </label>
@@ -597,7 +597,7 @@ export function AfricaConnectPanel() {
                   value={proposalMessage}
                   onChange={(e) => setProposalMessage(e.target.value)}
                   placeholder="Présentez brièvement votre projet, votre ville et les modalités de collaboration souhaitées..."
-                  className="w-full px-3 py-2 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs text-[#111827]"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs text-[#111827] dark:text-[#F3F4F6]"
                 />
               </div>
 
@@ -605,13 +605,13 @@ export function AfricaConnectPanel() {
                 <button
                   type="button"
                   onClick={() => setInviteTarget(null)}
-                  className="px-3.5 py-2 min-h-[38px] rounded-lg border border-[#DCE6E0] bg-white text-xs font-semibold text-[#4B5563] cursor-pointer"
+                  className="px-3.5 py-2 min-h-[38px] rounded-lg border border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#182126] text-xs font-semibold text-[#374151] dark:text-[#D1D5DB] cursor-pointer"
                 >
                   Annuler
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 min-h-[38px] rounded-lg bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-2 min-h-[38px] rounded-lg bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Send className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Envoyer la proposition</span>

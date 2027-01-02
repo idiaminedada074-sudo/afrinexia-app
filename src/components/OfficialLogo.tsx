@@ -86,6 +86,7 @@ interface OfficialLogoProps {
   size?: number;
   theme?: 'light' | 'dark';
   asHeading?: boolean;
+  frameless?: boolean;
 }
 
 export function OfficialLogo({
@@ -96,6 +97,7 @@ export function OfficialLogo({
   size = 40,
   theme = 'light',
   asHeading = false,
+  frameless = false,
 }: OfficialLogoProps) {
   if (variant === 'symbol') {
     return <OfficialLogoSymbol customLogo={customLogo} size={size} className={className} />;
@@ -104,20 +106,22 @@ export function OfficialLogo({
   const isDark = theme === 'dark';
   const TitleTag = asHeading ? 'h1' : 'span';
 
+  const containerStyle = frameless
+    ? 'bg-transparent border-0 shadow-none p-1 sm:p-2'
+    : isDark
+      ? 'bg-white/5 border border-[#d97706]/60 rounded-2xl p-3 sm:px-5 sm:py-4 shadow-xs'
+      : 'bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-3 sm:px-5 sm:py-4 shadow-xs';
+
   return (
     <div
-      className={`${
-        isDark
-          ? 'bg-white/5 border border-[#d97706]/60'
-          : 'bg-white border border-[#DCE6E0]'
-      } rounded-2xl p-3 sm:px-5 sm:py-4 flex flex-col max-w-full min-w-0 overflow-hidden shadow-xs ${className}`}
+      className={`${containerStyle} flex flex-col max-w-full min-w-0 overflow-hidden ${className}`}
     >
       <div className="flex items-center gap-2.5 sm:gap-3 w-full min-w-0">
         <OfficialLogoSymbol
           customLogo={customLogo}
           size={size}
           sizeClassName={asHeading ? 'w-12 h-12 min-[380px]:w-14 min-[380px]:h-14 sm:w-20 sm:h-20' : undefined}
-          className={isDark ? 'border-[#d97706]' : 'border-[#d97706]/70'}
+          className={isDark ? 'border-[#d97706]' : 'border-[#D4AF37]'}
         />
         {!compact && (
           <TitleTag
@@ -125,7 +129,7 @@ export function OfficialLogo({
               asHeading
                 ? 'text-[clamp(15px,5vw,20px)] sm:text-2xl font-bold'
                 : 'text-[clamp(15px,4.8vw,20px)] sm:text-xl font-bold'
-            } ${isDark ? 'text-white' : 'text-[#14532d]'}`}
+            } ${isDark ? 'text-white' : 'text-[#1B4D3E] dark:text-[#F4C430]'}`}
           >
             AFRINEXIA
           </TitleTag>
@@ -133,8 +137,8 @@ export function OfficialLogo({
       </div>
       {!compact && (
         <span
-          className={`w-full mt-3 text-xs sm:text-sm font-normal block leading-relaxed break-words ${
-            isDark ? 'text-[#fcd34d]' : 'text-[#4B5563]'
+          className={`w-full mt-2.5 text-xs sm:text-sm font-normal block leading-relaxed break-words ${
+            isDark ? 'text-[#fcd34d]' : 'text-[#374151] dark:text-[#D1D5DB]'
           }`}
         >
           L’intelligence qui relie l’Afrique et le monde — Ensemble vers la réussite

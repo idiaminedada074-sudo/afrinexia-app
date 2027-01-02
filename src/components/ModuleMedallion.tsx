@@ -9,6 +9,7 @@ import { OFFICIAL_LOGO_ASSET } from './OfficialLogo';
 interface ModuleMedallionProps {
   id: ModuleId;
   size?: number;
+  sizeClassName?: string;
   className?: string;
 }
 
@@ -25,7 +26,7 @@ export const AFRI_COMMUNITY_MEDALLION_ASSET = '/assets/aistudio/image_2e88c8b7-1
 export const AFRI_MAP_MEDALLION_ASSET = '/assets/aistudio/image_9784e94e_3bd64d51.jpg';
 export const AFRI_MANAGEMENT_MEDALLION_ASSET = '/assets/aistudio/image_da8b1304_a36ca9bb.jpg';
 
-export function ModuleMedallion({ id, size = 96, className = '' }: ModuleMedallionProps) {
+export function ModuleMedallion({ id, size = 96, sizeClassName, className = '' }: ModuleMedallionProps) {
   let imgSrc = OFFICIAL_LOGO_ASSET;
   if (id === 'africa-ai') {
     imgSrc = AFRI_AI_MEDALLION_ASSET;
@@ -60,8 +61,8 @@ export function ModuleMedallion({ id, size = 96, className = '' }: ModuleMedalli
 
   return (
     <div
-      style={size === 96 ? undefined : { width: size, height: size }}
-      className={`official-logo-always-visible ${size === 96 ? 'w-24 h-24' : ''} rounded-full relative overflow-hidden border-2 border-[#F4C430] shadow-md bg-[#14532d] shrink-0 flex items-center justify-center ${className}`}
+      style={sizeClassName || size === 96 ? undefined : { width: size, height: size }}
+      className={`official-logo-always-visible ${sizeClassName ? sizeClassName : size === 96 ? 'w-24 h-24' : ''} rounded-full relative overflow-hidden border-2 border-[#F4C430] shadow-md bg-[#14532d] shrink-0 flex items-center justify-center ${className}`}
     >
       <img
         src={imgSrc}

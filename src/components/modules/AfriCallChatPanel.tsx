@@ -711,20 +711,20 @@ export function AfriCallChatPanel({
     <section
       aria-labelledby="afri-call-chat-heading"
       data-testid="afri-call-chat-panel"
-      className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-4 shadow-sm min-w-0 overflow-hidden"
+      className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-4 shadow-xs min-w-0 overflow-hidden transition-colors"
     >
       <div className="flex flex-wrap items-center justify-between gap-2.5 min-w-0">
         <div className="flex items-center gap-2 min-w-0">
-          <MessageSquare className="w-5 h-5 text-[#14532d] shrink-0" aria-hidden="true" />
+          <MessageSquare className="w-5 h-5 text-[#1B4D3E] dark:text-[#F4C430] shrink-0" aria-hidden="true" />
           <h3
             id="afri-call-chat-heading"
-            className="font-sans text-lg font-bold text-[#111827] leading-snug break-words min-w-0"
+            className="font-sans text-lg font-bold text-[#1B4D3E] dark:text-[#F4C430] leading-snug break-words min-w-0"
           >
             Messagerie instantanée AFRI CALL
           </h3>
         </div>
         <div className="flex flex-wrap items-center gap-2 min-w-0 max-w-full">
-          <span className="inline-flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EBF7F0] border border-[#0B5D3B]/30 text-[#14532d] text-xs font-semibold leading-tight max-w-full break-words">
+          <span className="inline-flex flex-wrap items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1F4A37] text-[#1B4D3E] dark:text-[#6EE7B7] text-xs font-semibold leading-tight max-w-full break-words">
             <ShieldCheck className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
             <span>Sécurisé · Base PostgreSQL</span>
           </span>
@@ -733,7 +733,7 @@ export function AfriCallChatPanel({
               type="button"
               data-testid="clear-chat-btn"
               onClick={() => setConfirmClearChat(true)}
-              className="px-3 py-1.5 min-h-[36px] rounded-lg bg-white hover:bg-[#FEF2F2] text-[#4B5563] hover:text-[#B91C1C] border border-[#DCE6E0] text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer touch-manipulation transition-colors"
+              className="px-3 py-1.5 min-h-[36px] rounded-lg bg-white dark:bg-[#182126] hover:bg-[#FEF2F2] dark:hover:bg-[#2C1414] text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#B91C1C] dark:hover:text-[#FCA5A5] border border-slate-200/80 dark:border-slate-800 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer touch-manipulation transition-colors"
             >
               <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
               <span>
@@ -755,7 +755,7 @@ export function AfriCallChatPanel({
                 type="button"
                 data-testid="cancel-clear-chat-btn"
                 onClick={() => setConfirmClearChat(false)}
-                className="px-3 py-1.5 min-h-[36px] rounded-lg bg-white text-[#4B5563] border border-[#DCE6E0] text-xs font-semibold cursor-pointer touch-manipulation"
+                className="px-3 py-1.5 min-h-[36px] rounded-lg bg-white dark:bg-[#182126] text-[#4B5563] dark:text-[#D1D5DB] border border-slate-200/80 dark:border-slate-800 text-xs font-semibold cursor-pointer touch-manipulation"
               >
                 Annuler
               </button>
@@ -767,20 +767,20 @@ export function AfriCallChatPanel({
       {/* Recherche rapide puis sélecteur enrichi du destinataire */}
       <div
         ref={pickerContainerRef}
-        className="space-y-2.5 bg-[#F8FAFC] p-3 rounded-xl border border-[#DCE6E0]"
+        className="space-y-2.5 bg-[#F8FAFC] dark:bg-[#0A0F12] p-3 rounded-xl border border-slate-200/80 dark:border-slate-800"
       >
         <div>
           <div className="flex items-center justify-between gap-2 mb-1">
-            <label htmlFor="recipient-search" className="block text-xs font-bold text-[#14532d]">
+            <label htmlFor="recipient-search" className="block text-xs font-bold text-[#1B4D3E] dark:text-[#F4C430]">
               Recherche rapide (nom ou ID AFRI-XXXXXX)
             </label>
-            <span className="text-[11px] font-semibold text-[#14532d] shrink-0 whitespace-nowrap">
+            <span className="text-[11px] font-semibold text-[#1B4D3E] dark:text-[#6EE7B7] shrink-0 whitespace-nowrap">
               {filteredRecipients.length} / {availableRecipients.length}
             </span>
           </div>
           <div className="relative">
             <Search
-              className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              className="w-3.5 h-3.5 text-[#4B5563] dark:text-[#9CA3AF] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
               aria-hidden="true"
             />
             <input
@@ -795,13 +795,13 @@ export function AfriCallChatPanel({
                 setRecipientMenuOpen(true);
               }}
               placeholder="Nom ou ID AFRI..."
-              className="w-full pl-8 pr-16 py-2 min-h-[38px] text-xs bg-white border border-[#0B5D3B]/30 rounded-lg text-[#111827] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-amber-400"
+              className="w-full pl-8 pr-16 py-2 min-h-[38px] text-xs bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 rounded-lg text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20"
             />
             {recipientSearch && (
               <button
                 type="button"
                 onClick={() => setRecipientSearch('')}
-                className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#14532d] hover:underline px-1 cursor-pointer"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#1B4D3E] dark:text-[#F4C430] hover:underline px-1 cursor-pointer"
               >
                 Effacer
               </button>
@@ -810,7 +810,7 @@ export function AfriCallChatPanel({
         </div>
 
         <div className="space-y-1.5">
-          <label htmlFor="recipient-select" className="block text-xs font-bold text-[#14532d]">
+          <label htmlFor="recipient-select" className="block text-xs font-bold text-[#1B4D3E] dark:text-[#F4C430]">
             Destinataire ou Canal
           </label>
           <button
@@ -820,24 +820,24 @@ export function AfriCallChatPanel({
             aria-expanded={recipientMenuOpen}
             aria-haspopup="listbox"
             onClick={() => setRecipientMenuOpen((prev) => !prev)}
-            className="w-full px-3 py-2 min-h-[46px] bg-white border border-[#0B5D3B]/30 hover:border-[#0B5D3B] rounded-xl flex items-center justify-between gap-2 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-400 touch-manipulation transition-colors"
+            className="w-full px-3 py-2 min-h-[46px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 rounded-xl flex items-center justify-between gap-2 text-left cursor-pointer focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 touch-manipulation transition-colors"
           >
             <div className="flex items-center gap-2 min-w-0 flex-1">
               {selectedRecipient.id === 'general' ? (
                 <>
-                  <span className="w-7 h-7 rounded-lg bg-[#EBF7F0] border border-[#0B5D3B]/20 inline-flex items-center justify-center shrink-0">
-                    <Globe className="w-4 h-4 text-[#14532d]" aria-hidden="true" />
+                  <span className="w-7 h-7 rounded-lg bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1F4A37] inline-flex items-center justify-center shrink-0">
+                    <Globe className="w-4 h-4 text-[#1B4D3E] dark:text-[#6EE7B7]" aria-hidden="true" />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-xs font-bold text-[#111827] whitespace-nowrap">
+                      <span className="text-xs font-bold text-[#111827] dark:text-[#F3F4F6] whitespace-nowrap">
                         Canal général
                       </span>
-                      <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-bold whitespace-nowrap">
+                      <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-[#142920] border border-emerald-300 dark:border-[#1F4A37] text-emerald-900 dark:text-[#6EE7B7] text-[10px] font-bold whitespace-nowrap">
                         Salon public
                       </span>
                     </div>
-                    <p className="text-[11px] font-medium text-[#4B5563] leading-tight mt-0.5 inline-flex items-center gap-1 whitespace-nowrap">
+                    <p className="text-[11px] font-medium text-[#4B5563] dark:text-[#9CA3AF] leading-tight mt-0.5 inline-flex items-center gap-1 whitespace-nowrap">
                       <span
                         className="w-1.5 h-1.5 rounded-full shrink-0 bg-emerald-500"
                         aria-hidden="true"
@@ -850,22 +850,22 @@ export function AfriCallChatPanel({
                 <>
                   <span
                     className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                      selectedRecipient.online ? 'bg-emerald-500' : 'bg-gray-300'
+                      selectedRecipient.online ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'
                     }`}
                     aria-hidden="true"
                   />
                   <div className="min-w-0 flex-1">
-                    <p className="text-xs font-bold text-[#111827] truncate">
+                    <p className="text-xs font-bold text-[#111827] dark:text-[#F3F4F6] truncate">
                       {selectedRecipient.displayTitle}
                     </p>
-                    <p className="text-[10px] font-mono-num text-[#6B7280] truncate">
+                    <p className="text-[10px] font-mono-num text-[#6B7280] dark:text-[#9CA3AF] truncate">
                       {selectedRecipient.subLabel}
                     </p>
                   </div>
                 </>
               )}
             </div>
-            <span className="shrink-0 text-[#14532d]" aria-hidden="true">
+            <span className="shrink-0 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true">
               {recipientMenuOpen ? (
                 <ChevronUp className="w-4 h-4" />
               ) : (
@@ -879,17 +879,17 @@ export function AfriCallChatPanel({
               role="listbox"
               aria-label="Choisir un destinataire ou un salon"
               data-testid="recipient-menu"
-              className="w-full max-h-72 overflow-y-auto bg-white border border-[#DCE6E0] rounded-xl shadow-sm divide-y divide-[#E5EDE8]"
+              className="w-full max-h-72 overflow-y-auto bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-xl shadow-xs divide-y divide-slate-200/80 dark:divide-slate-800"
             >
               {filteredRecipients.length === 0 ? (
-                <p className="px-3 py-4 text-center text-xs text-[#6B7280]">
+                <p className="px-3 py-4 text-center text-xs text-[#6B7280] dark:text-[#9CA3AF]">
                   Aucun résultat pour « {recipientSearch} »
                 </p>
               ) : (
                 <>
                   {showGeneralChannel && (
                     <div data-testid="recipient-section-public" className="p-2 space-y-1">
-                      <p className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
+                      <p className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#6B7280] dark:text-[#9CA3AF]">
                         Salons publics
                       </p>
                       <button
@@ -904,24 +904,24 @@ export function AfriCallChatPanel({
                         }}
                         className={`w-full px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-left cursor-pointer touch-manipulation transition-colors ${
                           effectiveRecipientId === 'general'
-                            ? 'bg-[#EBF7F0] border border-[#0B5D3B]/30'
-                            : 'hover:bg-[#F8FAFC] border border-transparent'
+                            ? 'bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1F4A37]'
+                            : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182126] border border-transparent'
                         }`}
                       >
                         <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
-                          <span className="w-8 h-8 rounded-lg bg-[#EBF7F0] border border-[#0B5D3B]/20 inline-flex items-center justify-center shrink-0">
-                            <Globe className="w-4 h-4 text-[#14532d]" aria-hidden="true" />
+                          <span className="w-8 h-8 rounded-lg bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1F4A37] inline-flex items-center justify-center shrink-0">
+                            <Globe className="w-4 h-4 text-[#1B4D3E] dark:text-[#6EE7B7]" aria-hidden="true" />
                           </span>
                           <div className="flex-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-                              <span className="text-xs font-bold text-[#111827] truncate">
+                              <span className="text-xs font-bold text-[#111827] dark:text-[#F3F4F6] truncate">
                                 Canal général
                               </span>
-                              <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 text-[10px] font-bold whitespace-nowrap shrink-0">
+                              <span className="px-1.5 py-0.5 rounded-full bg-emerald-100 dark:bg-[#142920] border border-emerald-300 dark:border-[#1F4A37] text-emerald-900 dark:text-[#6EE7B7] text-[10px] font-bold whitespace-nowrap shrink-0">
                                 Salon public
                               </span>
                             </div>
-                            <p className="text-[11px] font-medium text-[#4B5563] leading-tight mt-0.5 inline-flex items-center gap-1 whitespace-nowrap">
+                            <p className="text-[11px] font-medium text-[#4B5563] dark:text-[#9CA3AF] leading-tight mt-0.5 inline-flex items-center gap-1 whitespace-nowrap">
                               <span
                                 className="w-1.5 h-1.5 rounded-full shrink-0 bg-emerald-500"
                                 aria-hidden="true"
@@ -933,15 +933,15 @@ export function AfriCallChatPanel({
 
                         <div className="flex items-center shrink-0 ml-auto">
                           <span
-                            className={`w-4 h-4 rounded-full border-2 inline-flex items-center justify-center shrink-0 ${
+                            className={`w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 ${
                               effectiveRecipientId === 'general'
-                                ? 'border-[#14532d]'
-                                : 'border-gray-300'
+                                ? 'border-[#1B4D3E] dark:border-emerald-400'
+                                : 'border-slate-300 dark:border-slate-600'
                             }`}
                             aria-hidden="true"
                           >
                             {effectiveRecipientId === 'general' && (
-                              <span className="w-2 h-2 rounded-full bg-[#14532d]" />
+                              <span className="w-2 h-2 rounded-full bg-[#1B4D3E] dark:bg-emerald-400" />
                             )}
                           </span>
                         </div>
@@ -951,7 +951,7 @@ export function AfriCallChatPanel({
 
                   {filteredDirectContacts.length > 0 && (
                     <div data-testid="recipient-section-direct" className="p-2 space-y-1">
-                      <p className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#6B7280]">
+                      <p className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#6B7280] dark:text-[#9CA3AF]">
                         Contacts directs
                       </p>
                       {filteredDirectContacts.map((r) => {
@@ -970,15 +970,15 @@ export function AfriCallChatPanel({
                             }}
                             className={`w-full px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-left cursor-pointer touch-manipulation transition-colors ${
                               isSelected
-                                ? 'bg-[#EBF7F0] border border-[#0B5D3B]/30'
-                                : 'hover:bg-[#F8FAFC] border border-transparent'
+                                ? 'bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1F4A37]'
+                                : 'hover:bg-[#F8FAFC] dark:hover:bg-[#182126] border border-transparent'
                             }`}
                           >
                             <div className="min-w-0 flex-1">
-                              <p className="text-xs font-semibold text-[#111827] truncate">
+                              <p className="text-xs font-semibold text-[#111827] dark:text-[#F3F4F6] truncate">
                                 {r.displayTitle}
                               </p>
-                              <p className="text-[10px] font-mono-num text-[#6B7280] truncate">
+                              <p className="text-[10px] font-mono-num text-[#6B7280] dark:text-[#9CA3AF] truncate">
                                 {r.subLabel}
                               </p>
                             </div>
@@ -986,19 +986,19 @@ export function AfriCallChatPanel({
                             <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
                               <span
                                 className={`w-2.5 h-2.5 rounded-full shrink-0 ${
-                                  r.online ? 'bg-emerald-500' : 'bg-gray-300'
+                                  r.online ? 'bg-emerald-500' : 'bg-gray-300 dark:bg-gray-600'
                                 }`}
                                 title={r.online ? 'En ligne' : 'Hors ligne'}
                                 aria-label={r.online ? 'En ligne' : 'Hors ligne'}
                               />
                               <span
-                                className={`w-4 h-4 rounded-full border-2 inline-flex items-center justify-center shrink-0 ${
-                                  isSelected ? 'border-[#14532d]' : 'border-gray-300'
+                                className={`w-4 h-4 rounded-full border inline-flex items-center justify-center shrink-0 ${
+                                  isSelected ? 'border-[#1B4D3E] dark:border-emerald-400' : 'border-slate-300 dark:border-slate-600'
                                 }`}
                                 aria-hidden="true"
                               >
                                 {isSelected && (
-                                  <span className="w-2 h-2 rounded-full bg-[#14532d]" />
+                                  <span className="w-2 h-2 rounded-full bg-[#1B4D3E] dark:bg-emerald-400" />
                                 )}
                               </span>
                             </div>
@@ -1018,17 +1018,17 @@ export function AfriCallChatPanel({
       <div
         data-testid="afri-call-chat-messages"
         aria-label="Zone d’affichage des messages"
-        className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3 min-h-[220px] max-h-80 overflow-y-auto space-y-3 flex flex-col"
+        className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 min-h-[220px] max-h-80 overflow-y-auto space-y-3 flex flex-col"
       >
         {isLoading && messages.length === 0 ? (
           <div className="text-center py-8">
-            <p className="text-xs text-[#4B5563]">Chargement des messages...</p>
+            <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">Chargement des messages...</p>
           </div>
         ) : messages.length === 0 ? (
           <div className="text-center py-10 my-auto">
-            <Users className="w-8 h-8 text-[#14532d]/40 mx-auto mb-2" aria-hidden="true" />
-            <p className="text-xs font-semibold text-[#111827]">Aucun message dans cette conversation</p>
-            <p className="text-[11px] text-[#4B5563] max-w-sm mx-auto mt-1">
+            <Users className="w-8 h-8 text-[#1B4D3E]/40 dark:text-[#F4C430]/40 mx-auto mb-2" aria-hidden="true" />
+            <p className="text-xs font-semibold text-[#111827] dark:text-[#F3F4F6]">Aucun message dans cette conversation</p>
+            <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF] max-w-sm mx-auto mt-1">
               Envoyez un message texte pour lancer la discussion instantanée avec {currentRecipientLabel}.
             </p>
           </div>
@@ -1063,21 +1063,21 @@ export function AfriCallChatPanel({
                 }`}
               >
                 {!isMe && (
-                  <span className="text-[10px] font-bold text-[#14532d] mb-0.5 px-1">
+                  <span className="text-[10px] font-bold text-[#1B4D3E] dark:text-[#F4C430] mb-0.5 px-1">
                     {resolvedSenderName} ({m.senderId})
                   </span>
                 )}
                 <div
-                  className={`px-3.5 py-2.5 rounded-2xl shadow-sm space-y-1 ${
+                  className={`px-3.5 py-2.5 rounded-2xl shadow-xs space-y-1 ${
                     isMe
-                      ? 'bg-[#14532d] text-white rounded-tr-none'
-                      : 'bg-white border border-[#DCE6E0] text-[#111827] rounded-tl-none'
+                      ? 'bg-[#1B4D3E] text-white border border-[#1B4D3E] rounded-tr-none'
+                      : 'bg-white dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 text-[#111827] dark:text-[#F3F4F6] rounded-tl-none'
                   }`}
                 >
                   <p className="text-xs break-words leading-relaxed">{m.text}</p>
                   <div
                     className={`flex items-center gap-1.5 text-[10px] font-mono-num ${
-                      isMe ? 'text-emerald-200 justify-end' : 'text-[#4B5563] justify-start'
+                      isMe ? 'text-emerald-200 justify-end' : 'text-[#4B5563] dark:text-[#9CA3AF] justify-start'
                     }`}
                   >
                     <span>{m.timeLabel}</span>
@@ -1118,7 +1118,7 @@ export function AfriCallChatPanel({
                         className={`ml-1 p-1.5 min-w-[30px] min-h-[30px] inline-flex items-center justify-center rounded-lg cursor-pointer touch-manipulation transition-colors disabled:opacity-50 ${
                           isMe
                             ? 'text-emerald-100 hover:text-amber-200 hover:bg-white/10 active:bg-white/20'
-                            : 'text-[#4B5563] hover:text-[#B91C1C] hover:bg-red-50 active:bg-red-100'
+                            : 'text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#B91C1C] dark:hover:text-[#FCA5A5] hover:bg-red-50 dark:hover:bg-[#2C1414]'
                         }`}
                       >
                         <Trash2 className="w-3.5 h-3.5" aria-hidden="true" />
@@ -1157,14 +1157,14 @@ export function AfriCallChatPanel({
           autoComplete="off"
           enterKeyHint="send"
           maxLength={2000}
-          className="flex-1 w-full px-3.5 py-3 min-h-[48px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-base sm:text-sm text-[#111827] placeholder:text-[#6B7280]"
+          className="flex-1 w-full px-3.5 py-3 min-h-[48px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-base sm:text-sm text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280]"
         />
 
         <button
           type="button"
           data-testid="afri-call-chat-send-btn"
           onClick={() => void handleSendMessage()}
-          className="px-5 py-3 min-h-[48px] bg-[#14532d] hover:bg-[#0f3d22] text-white border border-[#14532d] text-sm sm:text-xs font-bold rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-colors shadow-sm"
+          className="px-5 py-3 min-h-[48px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-sm sm:text-xs font-bold rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-colors shadow-xs"
         >
           <Send className="w-4 h-4" aria-hidden="true" />
           <span>Envoyer</span>
@@ -1175,7 +1175,7 @@ export function AfriCallChatPanel({
         <p
           role="status"
           data-testid="afri-call-chat-notice"
-          className="text-[11px] font-semibold text-[#14532d] bg-[#EBF7F0] border border-[#0B5D3B]/30 rounded-lg px-3 py-2"
+          className="text-[11px] font-semibold text-[#1B4D3E] dark:text-[#6EE7B7] bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1F4A37] rounded-lg px-3 py-2"
         >
           {notice}
         </p>

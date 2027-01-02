@@ -1,8 +1,16 @@
 import { useState } from 'react';
-import { Search, ArrowRight, Zap, CheckCircle2, FlaskConical, Clock, Lock } from 'lucide-react';
+import {
+  Search,
+  ArrowRight,
+  CheckCircle2,
+  FlaskConical,
+  Clock,
+  Lock,
+  Info,
+  User,
+} from 'lucide-react';
 import {
   OFFICIAL_MODULES,
-  PUBLIC_USER_CATEGORIES,
   filterModules,
   formatModuleStatusLabel,
   getCategoryCapabilities,
@@ -10,11 +18,11 @@ import {
   type ModuleStatus,
   type UserCategory,
 } from '../utils/ecosystem';
-import { AFRINEXIA_OFFICIAL_V23, ARTICLE_5_OFFICIAL_MODULES } from '../utils/managementHelpers';
-import { ModuleIcon } from './ModuleIcon';
+import { ARTICLE_5_OFFICIAL_MODULES } from '../utils/managementHelpers';
 import { ModuleMedallion } from './ModuleMedallion';
 import { OfficialLogo } from './OfficialLogo';
 import { UpcomingFeatureModal } from './UpcomingFeatureModal';
+import { AboutRoadmapModal } from './AboutRoadmapModal';
 
 const ARTICLE_5_ORDER_BY_ID = Object.fromEntries(
   ARTICLE_5_OFFICIAL_MODULES.map((m) => [m.id, m.order])
@@ -31,6 +39,8 @@ interface HomeHubProps {
   onToggleEcoMode: () => void;
   statusOverrides: Partial<Record<ModuleId, ModuleStatus>>;
   onOpenModule: (id: ModuleId) => void;
+  onOpenProfile?: () => void;
+  onOpenModulesList?: () => void;
   showHero: boolean;
   customLogo?: string | null;
 }
@@ -39,18 +49,19 @@ export function HomeHub({
   userCategory,
   isAdminVerified,
   isAdminAuthenticated = false,
-  onChangeCategory,
   userName,
-  onChangeUserName,
   ecoMode,
   onToggleEcoMode,
   statusOverrides,
   onOpenModule,
+  onOpenProfile,
+  onOpenModulesList,
   showHero,
   customLogo,
 }: HomeHubProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState<'tous' | ModuleStatus>('tous');
+  const [aboutModalOpen, setAboutModalOpen] = useState(false);
   const [upcomingModal, setUpcomingModal] = useState<{
     step: 3 | 4;
     featureTitle: string;
@@ -62,6 +73,10 @@ export function HomeHub({
     !isVisitorUser &&
     Boolean(isAdminVerified ?? (isAdminAuthenticated && userCategory === 'Administrateur'));
   const showAdminModule = isVerifiedAdmin;
+
+  const allSortedModules = [...OFFICIAL_MODULES].sort(
+    (a, b) => (ARTICLE_5_ORDER_BY_ID[a.id] ?? a.order) - (ARTICLE_5_ORDER_BY_ID[b.id] ?? b.order)
+  );
   const visibleModules = filterModules(OFFICIAL_MODULES, statusOverrides || {}, searchQuery, statusFilter);
   const sortedModules = [...visibleModules].sort(
     (a, b) => (ARTICLE_5_ORDER_BY_ID[a.id] ?? a.order) - (ARTICLE_5_ORDER_BY_ID[b.id] ?? b.order)
@@ -69,6 +84,25 @@ export function HomeHub({
   const capabilities = getCategoryCapabilities(
     isVerifiedAdmin ? userCategory : userCategory === 'Administrateur' ? 'Particulier' : userCategory
   );
+
+  const handleModuleClick = (
+    mod: (typeof OFFICIAL_MODULES)[number],
+    status: ModuleStatus,
+    displayOrder: number
+  ) => {
+    if (status === 'en-preparation' && (mod.id === 'africa-pay' || !isVerifiedAdmin)) {
+      setUpcomingModal({
+        step: 3,
+        featureTitle:
+          mod.id === 'africa-pay'
+            ? `${String(displayOrder).padStart(2, '0')} · ${mod.name} (Mobile Money)`
+            : `${String(displayOrder).padStart(2, '0')} · ${mod.name}`,
+        allowPayDemo: mod.id === 'africa-pay',
+      });
+      return;
+    }
+    onOpenModule(mod.id);
+  };
 
   const renderStatusInline = (status: ModuleStatus) => {
     const label = formatModuleStatusLabel(status);
@@ -96,257 +130,253 @@ export function HomeHub({
     );
   };
 
-  return (
-    <div className="space-y-8 w-full max-w-full overflow-x-hidden break-normal hyphens-none p-0.5">
-      {showHero && (
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          <div className="lg:col-span-7 bg-[#14532d] border-2 border-[#d97706] rounded-2xl p-3.5 sm:p-8 flex flex-col justify-between antialiased shadow-sm w-full max-w-full min-w-0 overflow-hidden">
-            <div className="min-w-0">
-              <div className="mb-4 min-w-0">
-                <OfficialLogo customLogo={customLogo} size={52} theme="dark" asHeading className="flex w-full max-w-full" />
-              </div>
-              <p className="text-xs font-semibold text-[#fcd34d] leading-none mb-2">
-                Marché pilote : Brazzaville, République du Congo
-              </p>
-              <p className="mt-3 text-sm font-normal text-white/95 leading-relaxed max-w-2xl antialiased">
-                Un écosystème numérique modulaire qui réunit intelligence artificielle, langues locales,
-                communication, commerce, culture, actualités vérifiées, cartes, formation et gouvernance
-                dans une interface claire et économe en données.
-              </p>
-            </div>
+  if (showHero) {
+    const normalizedQuery = searchQuery.trim().toLowerCase();
+    const homeModules = normalizedQuery
+      ? allSortedModules.filter((mod) => {
+          const haystack = `${mod.name} ${mod.tagline} ${mod.description} ${mod.category}`.toLowerCase();
+          return haystack.includes(normalizedQuery);
+        })
+      : allSortedModules;
 
-            <div className="mt-6 pt-6 border-t border-[#d97706]/40 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-              <button
-                type="button"
-                onClick={() => onOpenModule('africa-ai')}
-                className="w-full sm:flex-1 px-5 py-3 min-h-[46px] bg-[#0f3d22] hover:bg-[#1a6638] text-white border border-[#d97706] font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
-              >
-                <span>Démarrer avec AFRI IA</span>
-                <ArrowRight className="w-4 h-4 shrink-0" aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                onClick={() => onOpenModule('africa-voice')}
-                className="w-full sm:flex-1 px-5 py-3 min-h-[46px] bg-white/10 hover:bg-white/20 text-white border border-[#d97706]/60 font-semibold text-sm rounded-xl inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-              >
-                <span>Traduire avec AFRI VOICE</span>
-              </button>
-            </div>
-          </div>
+    const getStatusDotClass = (status: ModuleStatus) => {
+      if (status === 'disponible') return 'bg-[#10B981]';
+      return 'bg-[#F59E0B]';
+    };
 
-          <div className="lg:col-span-5 rounded-2xl bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 p-5 sm:p-7 flex flex-col justify-between gap-5 shadow-sm text-[#111827] min-w-0 w-full max-w-full antialiased">
-            <div className="flex flex-col gap-3 min-w-0">
-              <h2 className="font-sans text-lg sm:text-xl font-bold text-[#111827] leading-snug break-normal hyphens-none">
-                Déploiement progressif depuis Brazzaville
-              </h2>
-
-              <p className="text-sm font-normal text-[#4B5563] leading-relaxed break-normal hyphens-none">
-                Pilotage officiel de l’écosystème numérique en République du Congo, reliant intelligence artificielle, langues locales, commerce et services du quotidien.
-              </p>
-
-              <div className="pt-1">
-                <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#EBF7F0] border border-[#0B5D3B]/40 text-[#065F46] text-xs font-semibold leading-none">
-                  <span className="w-2 h-2 rounded-full bg-[#14532d] animate-pulse shrink-0" aria-hidden="true" />
-                  <span>12 services interconnectés</span>
-                </div>
-              </div>
-            </div>
-
-            <div className="pt-4 border-t border-[#d97706]/30">
-              <div className="flex items-start gap-3 p-3.5 rounded-xl bg-[#F8FAFC] border border-[#0B5D3B]/40 text-[#111827]">
-                <div className="w-8 h-8 rounded-lg bg-[#14532d] text-[#fcd34d] border border-[#d97706]/60 flex items-center justify-center shrink-0 mt-0.5 shadow-2xs">
-                  <Zap className="w-4 h-4 fill-current" aria-hidden="true" />
-                </div>
-                <div className="space-y-1 min-w-0">
-                  <span className="text-xs font-semibold text-[#111827] leading-none block">
-                    {ecoMode ? 'Mode Eco-Data actif' : 'Mode standard actif'}
-                  </span>
-                  <span className="text-sm font-normal text-[#4B5563] block leading-relaxed break-normal hyphens-none">
-                    {ecoMode
-                      ? 'Images décoratives masquées pour économiser vos données'
-                      : 'Affichage complet et transitions fluides activés'}
-                  </span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {showHero && (
+    return (
+      <div className="space-y-3 sm:space-y-4 w-full max-w-full overflow-x-hidden break-normal hyphens-none">
+        {/* En-tête officiel adouci style Super-App (Blanc pur / Noir charbon, bordure fine neutre) */}
         <section
-          data-testid="official-roadmap-section"
-          aria-labelledby="roadmap-heading"
-          className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-5 sm:p-6 shadow-sm space-y-4 w-full max-w-full"
+          data-testid="home-superapp-hero"
+          aria-label="En-tête officiel AFRINEXIA"
+          className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-2.5 sm:p-5 shadow-xs w-full max-w-full min-w-0 overflow-hidden antialiased transition-colors"
         >
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#DCE6E0] pb-3">
-            <div>
-              <h2
-                id="roadmap-heading"
-                className="font-sans text-lg sm:text-xl font-bold text-[#111827] leading-snug break-normal hyphens-none"
-              >
-                Feuille de route officielle AFRINEXIA
-              </h2>
-              <p className="text-sm font-normal text-[#4B5563] leading-relaxed mt-0.5 break-normal hyphens-none">
-                Évolution structurée en 4 étapes, du pilote de Brazzaville au déploiement régional et diaspora.
-              </p>
-            </div>
-            <span className="text-xs font-semibold leading-none text-[#0B5D3B] bg-[#EBF7F0] border border-[#A7DFC0] px-3 py-1.5 rounded-full self-start sm:self-auto whitespace-nowrap">
-              4 étapes fixes
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3.5">
-            {AFRINEXIA_OFFICIAL_V23.roadmap.map((stage) => {
-              const isUpcoming = stage.stageNumber === 3 || stage.stageNumber === 4;
-              const badgeStyle =
-                stage.statusBadge === 'Actif'
-                  ? 'bg-[#14532d] text-white border-[#14532d]'
-                  : stage.statusBadge === 'En cours'
-                    ? 'bg-[#EBF7F0] text-[#065F46] border-[#0B5D3B]/40'
-                    : stage.statusBadge === 'Prochainement'
-                      ? 'bg-[#FFFBEB] text-[#B45309] border-[#F59E0B]'
-                      : 'bg-[#F8FAFC] text-[#1E3A8A] border-[#93C5FD]';
-
-              const cardContent = (
-                <>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="tabular-nums text-xs font-semibold leading-none text-[#0B5D3B]">
-                        0{stage.stageNumber}
-                      </span>
-                      <span
-                        data-testid={`roadmap-badge-${stage.stageNumber}`}
-                        className={`px-2.5 py-1 rounded-md border text-xs font-semibold leading-none whitespace-nowrap ${badgeStyle}`}
-                      >
-                        {stage.statusBadge}
-                      </span>
-                    </div>
-                    <h3 className="font-sans text-lg sm:text-xl font-bold text-[#111827] leading-snug break-normal hyphens-none">
-                      {stage.step}
-                    </h3>
-                    <p className="text-sm font-normal text-[#4B5563] leading-relaxed break-normal hyphens-none">
-                      {stage.detail}
-                    </p>
-                  </div>
-                  {isUpcoming && (
-                    <span className="mt-3 pt-2 border-t border-[#DCE6E0] text-xs font-semibold leading-none text-[#B45309] inline-flex items-center gap-1">
-                      <Clock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
-                      <span>Consulter la disponibilité</span>
-                    </span>
-                  )}
-                </>
-              );
-
-              if (isUpcoming) {
-                return (
-                  <button
-                    key={stage.stageNumber}
-                    type="button"
-                    data-testid={`roadmap-stage-${stage.stageNumber}`}
-                    onClick={() =>
-                      setUpcomingModal({
-                        step: stage.stageNumber === 4 ? 4 : 3,
-                        featureTitle: stage.step,
-                      })
-                    }
-                    className="text-left bg-[#FAFDFB] hover:bg-[#FFFBEB]/60 border-2 border-[#0B5D3B]/35 hover:border-[#d97706] rounded-xl p-4 flex flex-col justify-between transition-colors cursor-pointer"
-                  >
-                    {cardContent}
-                  </button>
-                );
-              }
-
-              return (
-                <div
-                  key={stage.stageNumber}
-                  data-testid={`roadmap-stage-${stage.stageNumber}`}
-                  className="bg-[#FAFDFB] border-2 border-[#0B5D3B]/45 rounded-xl p-4 flex flex-col justify-between"
-                >
-                  {cardContent}
-                </div>
-              );
-            })}
-          </div>
+          <OfficialLogo
+            customLogo={customLogo}
+            size={48}
+            theme="light"
+            asHeading
+            frameless
+            className="flex w-full max-w-full"
+          />
         </section>
-      )}
 
-      {/* Services Communs : Profil, Catégorie & Mode Eco-Data */}
-      <section
-        aria-label="Services communs et préférences"
-        className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 sm:p-5 shadow-sm antialiased w-full max-w-full"
-      >
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex flex-wrap items-center gap-4">
-            <div className="flex flex-col gap-1">
-              <label htmlFor="user-name-input" className="text-xs font-semibold text-[#111827]">
-                Nom d’utilisateur
-              </label>
-              <input
-                id="user-name-input"
-                type="text"
-                value={userName}
-                onChange={(e) => onChangeUserName(e.target.value)}
-                placeholder="Votre nom"
-                className="px-3 py-2 min-h-[40px] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg bg-[#F8FAFC] text-sm font-medium text-[#111827] placeholder:text-[#6B7280] w-44 max-w-full"
-              />
-            </div>
+        {/* Barre de recherche rapide & indicateur discret Mode Eco-Data */}
+        <section
+          aria-label="Recherche rapide et mode Eco-Data"
+          className="flex items-center gap-2 sm:gap-3 w-full max-w-full min-w-0"
+        >
+          <div className="relative flex-1 min-w-0">
+            <Search
+              className="w-4 h-4 text-[#6B7280] dark:text-[#9CA3AF] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              data-testid="home-quick-search"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Rechercher..."
+              aria-label="Rechercher un service parmi les 12 modules"
+              className="w-full pl-9 pr-3 py-2 min-h-[40px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/15 rounded-xl text-xs sm:text-sm text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF] shadow-xs transition-colors"
+            />
+          </div>
 
-            <div className="flex flex-col gap-1">
-              <label htmlFor="user-category" className="text-xs font-semibold text-[#111827]">
-                Catégorie de profil
-              </label>
-              <select
-                id="user-category"
-                value={isVerifiedAdmin ? userCategory : userCategory === 'Administrateur' ? 'Particulier' : userCategory}
-                onChange={(e) => {
-                  const val = e.target.value as UserCategory;
-                  if (val === 'Administrateur') return;
-                  onChangeCategory(val);
-                }}
-                className="px-3 py-2 min-h-[40px] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg bg-[#F8FAFC] text-sm font-semibold text-[#111827] cursor-pointer max-w-full"
+          <button
+            type="button"
+            data-testid="home-eco-indicator"
+            aria-pressed={ecoMode}
+            onClick={onToggleEcoMode}
+            title="Basculer le mode Eco-Data"
+            className={`shrink-0 min-h-[40px] px-2.5 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-semibold inline-flex items-center gap-1.5 border transition-colors cursor-pointer whitespace-nowrap shadow-xs ${
+              ecoMode
+                ? 'bg-[#EBF7F0] dark:bg-[#132A20] text-[#14532d] dark:text-[#6EE7B7] border-emerald-700/30 dark:border-emerald-500/40'
+                : 'bg-white dark:bg-[#12181B] text-[#4B5563] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800 hover:bg-[#F8FAFC] dark:hover:bg-[#1B2429]'
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full shrink-0 ${ecoMode ? 'bg-[#10B981]' : 'bg-slate-400 dark:bg-slate-500'}`}
+              aria-hidden="true"
+            />
+            <span>Mode Eco-Data : {ecoMode ? 'ON' : 'OFF'}</span>
+          </button>
+        </section>
+
+        {/* Grille compacte des 12 médaillons circulaires */}
+        <section
+          aria-label="Les 12 modules officiels AFRINEXIA"
+          className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-2.5 sm:p-6 shadow-xs w-full max-w-full space-y-2.5 transition-colors"
+        >
+          {homeModules.length === 0 ? (
+            <div className="py-8 text-center space-y-2.5">
+              <p className="text-sm text-[#4B5563] dark:text-[#D1D5DB]">
+                Aucun service ne correspond à « {searchQuery.trim()} ».
+              </p>
+              <button
+                type="button"
+                onClick={() => setSearchQuery('')}
+                className="px-4 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-bold rounded-xl cursor-pointer"
               >
-                {isVerifiedAdmin && <option value="Administrateur">Administrateur</option>}
-                {PUBLIC_USER_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
+                Afficher les 12 modules
+              </button>
             </div>
-          </div>
+          ) : (
+            <>
+              <div
+                data-testid="modules-grid"
+                className="grid grid-cols-3 sm:grid-cols-4 gap-x-1.5 gap-y-2 sm:gap-x-4 sm:gap-y-5 w-full max-w-full"
+              >
+                {homeModules.map((mod) => {
+                  const rawStatus = (statusOverrides && statusOverrides[mod.id]) ?? mod.defaultStatus;
+                  const dotStatus: ModuleStatus =
+                    statusOverrides && statusOverrides[mod.id]
+                      ? statusOverrides[mod.id]!
+                      : mod.id === 'africa-call'
+                        ? 'disponible'
+                        : 'en-test';
+                  const displayOrder = ARTICLE_5_ORDER_BY_ID[mod.id] ?? mod.order;
+                  const isLockedAdminCard = mod.id === 'africa-management' && !showAdminModule;
+                  const statusLabel = formatModuleStatusLabel(dotStatus);
+                  const accessibleLabel = isLockedAdminCard
+                    ? `${String(displayOrder).padStart(2, '0')} ${mod.name} — En test · Accès administrateur requis`
+                    : `${String(displayOrder).padStart(2, '0')} ${mod.name} — ${statusLabel}`;
 
-          <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3">
-            <p className="text-xs text-[#4B5563] max-w-md">{capabilities.summary}</p>
-            <button
-              type="button"
-              id="eco-toggle"
-              onClick={onToggleEcoMode}
-              aria-pressed={ecoMode}
-              className={`px-4 py-2 min-h-[44px] rounded-xl text-xs sm:text-sm font-bold inline-flex items-center gap-2 border transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
-                ecoMode
-                  ? 'bg-[#14532d] text-white border-[#d97706]'
-                  : 'bg-[#F8FAFC] text-[#111827] border-emerald-700 hover:bg-[#EBF7F0]'
-              }`}
-            >
-              <Zap className="w-4 h-4 shrink-0" aria-hidden="true" />
-              <span>Mode Eco-Data : {ecoMode ? 'ON' : 'OFF'}</span>
-            </button>
-          </div>
-        </div>
-      </section>
+                  return (
+                    <button
+                      key={mod.id}
+                      type="button"
+                      data-testid={`module-card-${mod.id}`}
+                      aria-label={accessibleLabel}
+                      title={accessibleLabel}
+                      onClick={() => handleModuleClick(mod, rawStatus, displayOrder)}
+                      className="group flex flex-col items-center justify-start gap-1.5 py-1.5 px-1 sm:py-2.5 sm:px-2 rounded-xl hover:bg-[#EBF7F0]/80 dark:hover:bg-[#1B2A24] active:scale-[0.97] transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d97706] min-w-0 min-h-[92px] sm:min-h-[108px]"
+                    >
+                      <div className="relative inline-flex items-center justify-center shrink-0">
+                        <ModuleMedallion
+                          id={mod.id}
+                          sizeClassName="w-16 h-16"
+                          className={`rounded-full shadow-sm transition-transform duration-150 group-hover:scale-[1.04] ${
+                            isLockedAdminCard ? 'border-[#fcd34d]' : ''
+                          }`}
+                        />
+                        <span
+                          data-testid={`module-status-dot-${mod.id}`}
+                          data-status={dotStatus}
+                          aria-hidden="true"
+                          className={`absolute top-0 right-0 w-3 h-3 rounded-full ring-2 ring-white dark:ring-[#12181B] shadow-xs ${getStatusDotClass(dotStatus)}`}
+                        />
+                        {isLockedAdminCard && (
+                          <span
+                            data-testid="admin-only-badge"
+                            aria-hidden="true"
+                            className="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-[#0f3d22] border border-[#fcd34d] text-[#fcd34d] flex items-center justify-center shadow-xs"
+                          >
+                            <Lock className="w-2.5 h-2.5" />
+                          </span>
+                        )}
+                      </div>
+                      <span className="text-[11px] sm:text-xs font-bold text-[#14532d] dark:text-[#F4C430] leading-tight text-center tracking-tight w-full max-w-full break-words">
+                        {mod.name}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
 
-      {/* Grille des Modules Officiels */}
+              {/* Légende discrète des points de statut */}
+              <div
+                aria-hidden="true"
+                className="pt-2 border-t border-[#F1F5F2] dark:border-[#1F2930] flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[10px] sm:text-[11px] text-[#4B5563] dark:text-[#D1D5DB]"
+              >
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#10B981]" />
+                  <span>Disponible</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <span className="w-2 h-2 rounded-full bg-[#F59E0B]" />
+                  <span>En test</span>
+                </span>
+                <span className="inline-flex items-center gap-1">
+                  <Lock className="w-2.5 h-2.5 text-[#14532d] dark:text-[#F4C430]" />
+                  <span>Admin</span>
+                </span>
+              </div>
+            </>
+          )}
+        </section>
+
+        {/* Accès rapide compact : Feuille de route & Vision & Profil */}
+        <section
+          aria-label="Feuille de route et profil"
+          className="flex items-stretch gap-2.5 sm:gap-3 w-full max-w-full"
+        >
+          <button
+            type="button"
+            data-testid="open-about-roadmap-btn"
+            onClick={() => setAboutModalOpen(true)}
+            className="flex-1 min-h-[44px] px-3 sm:px-4 py-2 bg-white dark:bg-[#12181B] hover:bg-[#EBF7F0] dark:hover:bg-[#1B2A24] text-[#14532d] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 shadow-xs transition-colors cursor-pointer whitespace-nowrap min-w-0"
+          >
+            <Info className="w-4 h-4 shrink-0 text-[#0B5D3B] dark:text-[#F4C430]" aria-hidden="true" />
+            <span className="truncate">Feuille de route &amp; Vision</span>
+          </button>
+
+          <button
+            type="button"
+            data-testid="open-profile-btn"
+            onClick={() => onOpenProfile?.()}
+            className="shrink-0 sm:flex-1 min-h-[44px] px-4 py-2 bg-white dark:bg-[#12181B] hover:bg-[#EBF7F0] dark:hover:bg-[#1B2A24] text-[#14532d] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 sm:gap-2 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <User className="w-4 h-4 shrink-0 text-[#0B5D3B] dark:text-[#F4C430]" aria-hidden="true" />
+            <span>Profil</span>
+          </button>
+        </section>
+
+        <AboutRoadmapModal
+          open={aboutModalOpen}
+          ecoMode={ecoMode}
+          onToggleEcoMode={onToggleEcoMode}
+          onClose={() => setAboutModalOpen(false)}
+          onOpenUpcomingStage={(step, featureTitle) => {
+            setAboutModalOpen(false);
+            setUpcomingModal({ step, featureTitle });
+          }}
+          onOpenModulesList={onOpenModulesList}
+          onOpenProfile={onOpenProfile}
+        />
+
+        <UpcomingFeatureModal
+          open={Boolean(upcomingModal)}
+          step={upcomingModal?.step ?? 3}
+          featureTitle={upcomingModal?.featureTitle}
+          onClose={() => setUpcomingModal(null)}
+          secondaryActionLabel={upcomingModal?.allowPayDemo ? 'Tester le simulateur Démo' : undefined}
+          onSecondaryAction={
+            upcomingModal?.allowPayDemo
+              ? () => {
+                  setUpcomingModal(null);
+                  onOpenModule('africa-pay');
+                }
+              : undefined
+          }
+        />
+      </div>
+    );
+  }
+
+  /* Vue catalogue détaillé (onglet « modules » depuis le menu principal) */
+  return (
+    <div className="space-y-6 w-full max-w-full overflow-x-hidden break-normal hyphens-none p-0.5">
       <section aria-labelledby="modules-heading" className="space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
             <h2
               id="modules-heading"
-              className="font-sans text-lg sm:text-xl font-bold text-[#111827] leading-snug"
+              className="font-sans text-lg sm:text-xl font-bold text-[#111827] dark:text-[#F4C430] leading-snug"
             >
               Les 12 modules officiels
             </h2>
-            <p className="text-sm font-normal text-[#4B5563] leading-relaxed mt-1">
+            <p className="text-sm font-normal text-[#4B5563] dark:text-[#D1D5DB] leading-relaxed mt-1">
               Chaque service affiche clairement son état actuel : disponible, en test ou en préparation.
             </p>
           </div>
@@ -354,7 +384,7 @@ export function HomeHub({
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
             <div className="relative w-full sm:w-52">
               <Search
-                className="w-4 h-4 text-[#6B7280] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                className="w-4 h-4 text-[#6B7280] dark:text-[#9CA3AF] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                 aria-hidden="true"
               />
               <input
@@ -363,14 +393,14 @@ export function HomeHub({
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Rechercher un module..."
                 aria-label="Rechercher parmi les 12 modules"
-                className="pl-9 pr-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-sm text-[#111827] placeholder:text-[#6B7280] w-full"
+                className="pl-9 pr-3 py-2 min-h-[40px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-sm text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF] w-full"
               />
             </div>
 
             <div
               role="group"
               aria-label="Filtrer par disponibilité"
-              className="grid grid-cols-4 gap-2 w-full sm:flex sm:items-center sm:gap-1 sm:w-auto p-1 bg-white border-2 border-[#0B5D3B] rounded-lg shadow-2xs"
+              className="grid grid-cols-4 gap-2 w-full sm:flex sm:items-center sm:gap-1 sm:w-auto p-1 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-lg shadow-xs"
             >
               {(
                 [
@@ -386,11 +416,19 @@ export function HomeHub({
                   data-testid={`home-filter-${tab.id}`}
                   aria-pressed={statusFilter === tab.id}
                   onClick={() => setStatusFilter(tab.id)}
-                  title={tab.id === 'disponible' ? 'Disponibles' : tab.id === 'en-test' ? 'En test' : tab.id === 'en-preparation' ? 'En préparation' : 'Tous'}
+                  title={
+                    tab.id === 'disponible'
+                      ? 'Disponibles'
+                      : tab.id === 'en-test'
+                        ? 'En test'
+                        : tab.id === 'en-preparation'
+                          ? 'En préparation'
+                          : 'Tous'
+                  }
                   className={`w-full py-2 sm:py-1.5 px-1 sm:px-3 text-xs font-bold rounded-md transition-colors cursor-pointer text-center flex items-center justify-center ${
                     statusFilter === tab.id
                       ? 'bg-[#14532d] text-white'
-                      : 'text-[#374151] hover:text-[#111827] hover:bg-[#F1F5F9]'
+                      : 'text-[#374151] dark:text-[#D1D5DB] hover:text-[#111827] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#1B2429]'
                   }`}
                 >
                   {tab.label}
@@ -401,10 +439,10 @@ export function HomeHub({
         </div>
 
         {(statusFilter !== 'tous' || searchQuery.trim().length > 0) && (
-          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFBEB] border border-[#FCD34D] rounded-xl px-3.5 py-2 text-xs text-[#92400E]">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-[#FFFBEB] dark:bg-[#231C0E] border border-slate-200/80 dark:border-slate-800 rounded-xl px-3.5 py-2 text-xs text-[#92400E] dark:text-[#FDE68A]">
             <span>
-              Affichage filtré : <strong className="text-[#111827]">{visibleModules.length}</strong> sur{' '}
-              <strong className="text-[#111827]">{OFFICIAL_MODULES.length}</strong> modules
+              Affichage filtré : <strong className="text-[#111827] dark:text-white">{visibleModules.length}</strong> sur{' '}
+              <strong className="text-[#111827] dark:text-white">{OFFICIAL_MODULES.length}</strong> modules
             </span>
             <button
               type="button"
@@ -420,8 +458,8 @@ export function HomeHub({
         )}
 
         {visibleModules.length === 0 ? (
-          <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-8 text-center shadow-sm">
-            <p className="text-sm font-medium text-[#111827]">
+          <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-8 text-center shadow-xs">
+            <p className="text-sm font-medium text-[#111827] dark:text-[#F3F4F6]">
               Aucun module ne correspond à votre recherche.
             </p>
             <button
@@ -438,13 +476,12 @@ export function HomeHub({
         ) : (
           <div
             data-testid="modules-grid"
-            className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-5 w-full max-w-full"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 sm:gap-5 w-full max-w-full"
           >
             {sortedModules.map((mod) => {
               const status = (statusOverrides && statusOverrides[mod.id]) ?? mod.defaultStatus;
               const isHighlighted = capabilities.highlightedModules.includes(mod.id);
               const displayOrder = ARTICLE_5_ORDER_BY_ID[mod.id] ?? mod.order;
-
               const isLockedAdminCard = mod.id === 'africa-management' && !showAdminModule;
 
               return (
@@ -452,30 +489,8 @@ export function HomeHub({
                   key={mod.id}
                   type="button"
                   data-testid={`module-card-${mod.id}`}
-                  onClick={() => {
-                    if (
-                      status === 'en-preparation' &&
-                      (mod.id === 'africa-pay' || !isVerifiedAdmin)
-                    ) {
-                      setUpcomingModal({
-                        step: 3,
-                        featureTitle:
-                          mod.id === 'africa-pay'
-                            ? `${String(displayOrder).padStart(2, '0')} · ${mod.name} (Mobile Money)`
-                            : `${String(displayOrder).padStart(2, '0')} · ${mod.name}`,
-                        allowPayDemo: mod.id === 'africa-pay',
-                      });
-                      return;
-                    }
-                    onOpenModule(mod.id);
-                  }}
-                  className={`group text-left bg-[#14532d] hover:bg-[#1a6638] border-2 rounded-2xl flex flex-col justify-between transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#d97706] shadow-sm hover:shadow-md p-4 sm:p-5 h-full min-h-[168px] sm:min-h-[200px] w-full max-w-full min-w-0 overflow-hidden antialiased break-normal hyphens-none ${
-                    isLockedAdminCard
-                      ? 'border-[#fcd34d]'
-                      : isHighlighted
-                        ? 'border-[#fcd34d] ring-1 ring-[#fcd34d]/40'
-                        : 'border-[#d97706]'
-                  }`}
+                  onClick={() => handleModuleClick(mod, status, displayOrder)}
+                  className="group text-left bg-white dark:bg-[#12181B] hover:bg-[#F8FAFC] dark:hover:bg-[#182126] border border-slate-200/80 dark:border-slate-800 rounded-2xl flex flex-col justify-between transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#1B4D3E] shadow-xs hover:shadow-sm p-4 sm:p-5 h-full min-h-[168px] sm:min-h-[200px] w-full max-w-full min-w-0 overflow-hidden antialiased break-normal hyphens-none"
                 >
                   <div className="space-y-3 w-full min-w-0">
                     <div className="flex flex-col items-center text-center w-full">
@@ -484,42 +499,54 @@ export function HomeHub({
                           data-testid={isLockedAdminCard ? 'admin-only-badge' : undefined}
                           className={`tabular-nums text-xs font-semibold leading-none px-2 py-1 rounded-lg border shrink-0 inline-flex items-center gap-1 whitespace-nowrap ${
                             isLockedAdminCard
-                              ? 'text-[#fcd34d] bg-[#0f3d22] border-[#fcd34d]'
-                              : 'text-[#fcd34d] bg-[#0f3d22] border-[#d97706]'
+                              ? 'text-[#B45309] dark:text-[#F4C430] bg-[#FFFBEB] dark:bg-[#182126] border-amber-300/80 dark:border-amber-700/60'
+                              : 'text-[#1B4D3E] dark:text-[#F4C430] bg-[#F8FAFC] dark:bg-[#182126] border-slate-200/80 dark:border-slate-800'
                           }`}
                         >
-                          {isLockedAdminCard && <span aria-hidden="true">🔒</span>}
+                          {isLockedAdminCard && <Lock className="w-3 h-3" aria-hidden="true" />}
                           <span>{String(displayOrder).padStart(2, '0')}</span>
                         </span>
                       </div>
-                      <ModuleMedallion id={mod.id} size={96} className="mb-2.5 shadow-md" />
-                      <h3 className="font-sans text-lg sm:text-xl font-bold leading-snug text-[#F4C430] tracking-tight drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">
+                      <ModuleMedallion id={mod.id} size={84} className="mb-2.5 shadow-md" />
+                      <h3 className="font-sans text-lg sm:text-xl font-bold leading-snug text-[#1B4D3E] dark:text-[#F4C430] tracking-tight">
                         {mod.name}
                       </h3>
                     </div>
 
                     <div className="w-full min-w-0">
-                      <p className="text-sm font-semibold text-[#fcd34d] mt-1 break-normal hyphens-none leading-snug text-center sm:text-left">
+                      <p className="text-sm font-semibold text-[#B45309] dark:text-[#F4C430] mt-1 break-normal hyphens-none leading-snug text-center sm:text-left">
                         {mod.tagline}
                       </p>
-                      <p className="text-sm font-normal text-[#f9fafb] mt-1.5 leading-relaxed break-normal hyphens-none text-center sm:text-left">
+                      <p className="text-sm font-normal text-[#374151] dark:text-[#D1D5DB] mt-1.5 leading-relaxed break-normal hyphens-none text-center sm:text-left">
                         {mod.description}
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-3.5 sm:mt-4 pt-3 border-t border-[#d97706]/40 flex items-center justify-between gap-2 w-full min-w-0">
+                  <div className="mt-3.5 sm:mt-4 pt-3 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 w-full min-w-0">
                     <div className="min-w-0" data-testid={`module-status-badge-${mod.id}`}>
                       {isLockedAdminCard ? (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 leading-none">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857] dark:text-[#6EE7B7] leading-none">
                           <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                           <span>{formatModuleStatusLabel(status)}</span>
                         </span>
                       ) : (
-                        renderStatusInline(status)
+                        <span className="inline-flex items-center gap-1.5 text-xs font-semibold leading-none text-[#374151] dark:text-[#D1D5DB]">
+                          <span
+                            className={`w-2 h-2 rounded-full shrink-0 ${
+                              status === 'disponible'
+                                ? 'bg-[#10B981]'
+                                : status === 'en-test'
+                                  ? 'bg-[#F59E0B]'
+                                  : 'bg-[#9CA3AF]'
+                            }`}
+                            aria-hidden="true"
+                          />
+                          <span>{formatModuleStatusLabel(status)}</span>
+                        </span>
                       )}
                     </div>
-                    <span className="text-xs font-semibold leading-none group-hover:translate-x-0.5 inline-flex items-center gap-1 transition-transform whitespace-nowrap shrink-0 text-white break-normal hyphens-none">
+                    <span className="text-xs font-bold leading-none group-hover:translate-x-0.5 inline-flex items-center gap-1 transition-transform whitespace-nowrap shrink-0 px-2.5 py-1.5 rounded-lg bg-[#1B4D3E] text-white border border-[#1B4D3E] break-normal hyphens-none">
                       <span>{isLockedAdminCard ? 'Déverrouiller' : 'Ouvrir'}</span>
                       <ArrowRight className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                     </span>
@@ -529,35 +556,6 @@ export function HomeHub({
             })}
           </div>
         )}
-      </section>
-
-      <section
-        aria-labelledby="about-afrinexia-heading"
-        data-testid="about-afrinexia-card"
-        className="bg-white border border-[#DCE6E0] rounded-2xl p-4 sm:p-5 shadow-sm space-y-2.5"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5EDE8] pb-2.5">
-          <h2
-            id="about-afrinexia-heading"
-            className="font-sans text-lg sm:text-xl font-bold text-[#14532d] leading-snug"
-          >
-            À propos d’AFRINEXIA
-          </h2>
-          <span className="px-2.5 py-1 rounded-full bg-[#EBF7F0] border border-[#0B5D3B]/30 text-[#14532d] text-xs font-semibold leading-none">
-            Technologie et services numériques
-          </span>
-        </div>
-        <div className="space-y-2 text-sm font-normal text-[#4B5563] leading-relaxed">
-          <p>
-            <strong>AFRINEXIA</strong> a pour objectif de faciliter l’accès à l’intelligence, aux connaissances et aux services numériques en Afrique et dans le monde, conformément à sa signature officielle : <em>L’intelligence qui relie l’Afrique et le monde — Ensemble vers la réussite</em>. Elle structure cet accompagnement à travers ses douze modules thématiques.
-          </p>
-          <p>
-            Son fondateur et propriétaire est <strong>Ndolom Amine (Amine DaDa)</strong>.
-          </p>
-          <p>
-            Basée à <strong>Brazzaville, en République du Congo</strong>, la plateforme ambitionne de dynamiser le développement technologique et socio-économique du continent en connectant les talents, les entreprises et les citoyens. À travers un écosystème complet allant de l’intelligence artificielle à l’éducation et au commerce, AFRINEXIA ambitionne de devenir un pont numérique de référence pour l’avenir de l’Afrique et ses partenaires mondiaux.
-          </p>
-        </div>
       </section>
 
       <UpcomingFeatureModal

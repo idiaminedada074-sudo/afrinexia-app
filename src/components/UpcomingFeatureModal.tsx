@@ -32,19 +32,19 @@ export function UpcomingFeatureModal({
       data-testid="upcoming-feature-modal"
       className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
     >
-      <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/50 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4">
+      <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-xl space-y-4 transition-colors">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-10 h-10 rounded-xl bg-[#FFFBEB] border border-[#F59E0B] text-[#B45309] flex items-center justify-center shrink-0">
+            <div className="w-10 h-10 rounded-xl bg-[#FFFBEB] dark:bg-[#231E12] border border-slate-200/80 dark:border-slate-800 text-[#B45309] dark:text-[#F4C430] flex items-center justify-center shrink-0">
               <Clock className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
-              <span className="inline-block px-2 py-0.5 rounded bg-[#FFFBEB] border border-[#FCD34D] text-[#B45309] text-[10px] font-extrabold uppercase tracking-wide">
+              <span className="inline-block px-2 py-0.5 rounded bg-[#FFFBEB] dark:bg-[#231E12] border border-amber-300/80 dark:border-amber-700/60 text-[#B45309] dark:text-[#F4C430] text-[10px] font-extrabold uppercase tracking-wide">
                 {step === 4 ? 'Étape 4 · Vision' : 'Étape 3 · Prochainement'}
               </span>
               <h3
                 id="upcoming-feature-title"
-                className="font-display text-base font-extrabold text-[#111827] mt-1 break-normal hyphens-none"
+                className="font-display text-base font-extrabold text-[#1B4D3E] dark:text-[#F4C430] mt-1 break-normal hyphens-none"
               >
                 {featureTitle || 'Déploiement progressif AFRINEXIA'}
               </h3>
@@ -54,13 +54,13 @@ export function UpcomingFeatureModal({
             type="button"
             onClick={onClose}
             aria-label="Fermer la fenêtre d’information"
-            className="p-1.5 rounded-lg text-[#4B5563] hover:text-[#111827] hover:bg-[#F1F5F9] cursor-pointer shrink-0"
+            className="p-1.5 rounded-lg text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#111827] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#182126] cursor-pointer shrink-0"
           >
             <X className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
 
-        <p className="text-xs sm:text-sm font-medium text-[#111827] bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3.5 leading-relaxed break-normal hyphens-none">
+        <p className="text-xs sm:text-sm font-medium text-[#374151] dark:text-[#D1D5DB] bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3.5 leading-relaxed break-normal hyphens-none">
           {message}
         </p>
 
@@ -68,7 +68,7 @@ export function UpcomingFeatureModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full sm:flex-1 px-4 py-2.5 min-h-[42px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs sm:text-sm font-bold rounded-xl cursor-pointer transition-colors"
+            className="w-full sm:flex-1 px-4 py-2.5 min-h-[42px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs sm:text-sm font-bold rounded-xl cursor-pointer transition-colors"
           >
             Compris
           </button>
@@ -76,7 +76,7 @@ export function UpcomingFeatureModal({
             <button
               type="button"
               onClick={onSecondaryAction}
-              className="w-full sm:flex-1 px-4 py-2.5 min-h-[42px] bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#0B5D3B] border border-[#0B5D3B] text-xs sm:text-sm font-bold rounded-xl cursor-pointer transition-colors"
+              className="w-full sm:flex-1 px-4 py-2.5 min-h-[42px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 text-xs sm:text-sm font-bold rounded-xl cursor-pointer transition-colors"
             >
               {secondaryActionLabel}
             </button>

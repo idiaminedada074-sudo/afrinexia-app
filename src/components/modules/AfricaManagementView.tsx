@@ -209,7 +209,7 @@ function StandardModerationButtons({
           type="button"
           data-testid={approveTestId}
           onClick={onApprove}
-          className="w-full px-3.5 py-2.5 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs sm:text-sm font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+          className="w-full px-3.5 py-2.5 min-h-[40px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs sm:text-sm font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
         >
           <span aria-hidden="true">✓</span>
           <span>Approuver</span>
@@ -220,7 +220,7 @@ function StandardModerationButtons({
           type="button"
           data-testid={reviewTestId}
           onClick={onReviewLater}
-          className="w-full px-3.5 py-2.5 min-h-[40px] bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#B45309] border border-[#DCE6E0] text-xs sm:text-sm font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+          className="w-full px-3.5 py-2.5 min-h-[40px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#B45309] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 text-xs sm:text-sm font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
         >
           <span aria-hidden="true">⏸</span>
           <span>Réviser plus tard</span>
@@ -231,7 +231,7 @@ function StandardModerationButtons({
           type="button"
           data-testid={refuseTestId}
           onClick={onRefuse}
-          className="w-full px-3.5 py-2.5 min-h-[40px] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] text-xs sm:text-sm font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+          className="w-full px-3.5 py-2.5 min-h-[40px] bg-[#FEF2F2] dark:bg-[#2A1215] hover:bg-[#FEE2E2] dark:hover:bg-[#3B171B] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D] text-xs sm:text-sm font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
         >
           <span aria-hidden="true">✕</span>
           <span>Refuser</span>
@@ -272,7 +272,7 @@ function ThreeStepModerationButtons({
         data-testid={verifyTestId}
         disabled={isInfoVerified || isVerified}
         onClick={onVerifyInfo}
-        className="w-full px-3 py-2 min-h-[38px] bg-[#F59E0B] hover:bg-[#D97706] disabled:opacity-65 disabled:cursor-default text-[#111827] border border-[#B45309] font-bold rounded-xl cursor-pointer inline-flex items-center justify-center gap-1.5 text-center transition-colors break-normal hyphens-none"
+        className="w-full px-3 py-2 min-h-[38px] bg-[#F59E0B] hover:bg-[#D97706] disabled:opacity-65 disabled:cursor-default text-[#111827] border border-amber-600/80 dark:border-amber-500/60 font-bold rounded-xl cursor-pointer inline-flex items-center justify-center gap-1.5 text-center transition-colors break-normal hyphens-none"
       >
         <span>✓ Vérifier (Infos claires)</span>
       </button>
@@ -281,7 +281,7 @@ function ThreeStepModerationButtons({
         data-testid={approveTestId}
         disabled={isVerified}
         onClick={onApprovePublish}
-        className="w-full px-3 py-2 min-h-[38px] bg-[#0B5D3B] hover:bg-[#08472D] disabled:opacity-65 disabled:cursor-default text-white border border-[#064E3B] font-bold rounded-xl cursor-pointer inline-flex items-center justify-center gap-1.5 text-center transition-colors break-normal hyphens-none"
+        className="w-full px-3 py-2 min-h-[38px] bg-[#1B4D3E] hover:bg-[#14532d] disabled:opacity-65 disabled:cursor-default text-white border border-[#1B4D3E] font-bold rounded-xl cursor-pointer inline-flex items-center justify-center gap-1.5 text-center transition-colors break-normal hyphens-none"
       >
         <span>✅ Approuver &amp; Publier</span>
       </button>
@@ -289,7 +289,7 @@ function ThreeStepModerationButtons({
         type="button"
         data-testid={deleteTestId}
         onClick={onHideDelete}
-        className="w-full px-3 py-2 min-h-[38px] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] font-bold rounded-xl cursor-pointer inline-flex items-center justify-center gap-1.5 text-center transition-colors break-normal hyphens-none"
+        className="w-full px-3 py-2 min-h-[38px] bg-[#FEF2F2] dark:bg-[#2A1215] hover:bg-[#FEE2E2] dark:hover:bg-[#3B171B] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D] font-bold rounded-xl cursor-pointer inline-flex items-center justify-center gap-1.5 text-center transition-colors break-normal hyphens-none"
       >
         <span>🗑 Masquer / Supprimer</span>
       </button>
@@ -337,13 +337,13 @@ function PilotFinanceCardsGrid({
     return (
       <div
         data-testid={`pilot-card-${cardKey}`}
-        className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3 space-y-2 flex flex-col justify-between"
+        className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 space-y-2 flex flex-col justify-between"
       >
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <span
               data-testid={`pilot-badge-${cardKey}`}
-              className="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#FFFBEB] border border-[#FCD34D] text-[#B45309] break-normal hyphens-none"
+              className="inline-block px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#F4C430] break-normal hyphens-none"
             >
               Budget prévisionnel (Pilote)
             </span>
@@ -352,14 +352,16 @@ function PilotFinanceCardsGrid({
               data-testid={`pilot-adjust-btn-${cardKey}`}
               aria-expanded={isEditing}
               onClick={() => onOpenEditor(cardKey)}
-              className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white hover:bg-[#ECFDF5] text-[#0B5D3B] border border-[#DCE6E0] hover:border-[#0B5D3B] cursor-pointer transition-colors shrink-0 break-normal hyphens-none"
+              className="px-2 py-0.5 rounded-md text-[11px] font-semibold bg-white dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 cursor-pointer transition-colors shrink-0 break-normal hyphens-none"
             >
               ✎ Ajuster
             </button>
           </div>
           <p
             className={`text-[11px] font-semibold break-normal hyphens-none ${
-              accentTone === 'amber' ? 'text-[#B45309]' : 'text-[#4B5563]'
+              accentTone === 'amber'
+                ? 'text-[#B45309] dark:text-[#F4C430]'
+                : 'text-[#4B5563] dark:text-[#9CA3AF]'
             }`}
           >
             {title}
@@ -367,7 +369,9 @@ function PilotFinanceCardsGrid({
           <p
             data-testid={`pilot-amount-${cardKey}`}
             className={`font-mono-num text-base font-extrabold ${
-              accentTone === 'amber' ? 'text-[#B45309]' : 'text-[#111827]'
+              accentTone === 'amber'
+                ? 'text-[#B45309] dark:text-[#F4C430]'
+                : 'text-[#111827] dark:text-[#F3F4F6]'
             }`}
           >
             {formatFcfa(amountFcfa)}
@@ -375,7 +379,9 @@ function PilotFinanceCardsGrid({
           <p
             data-testid={`pilot-note-${cardKey}`}
             className={`text-[11px] break-normal hyphens-none ${
-              accentTone === 'amber' ? 'text-[#B45309]' : 'text-[#4B5563]'
+              accentTone === 'amber'
+                ? 'text-[#B45309] dark:text-[#F4C430]'
+                : 'text-[#4B5563] dark:text-[#9CA3AF]'
             }`}
           >
             {noteText}
@@ -385,12 +391,12 @@ function PilotFinanceCardsGrid({
         {isEditing && (
           <div
             data-testid={`pilot-editor-${cardKey}`}
-            className="mt-2 pt-2.5 border-t border-[#DCE6E0] space-y-2"
+            className="mt-2 pt-2.5 border-t border-slate-200/80 dark:border-slate-800 space-y-2"
           >
             <div className="space-y-1">
               <label
                 htmlFor={`${idPrefix}-amount-${cardKey}`}
-                className="block text-[11px] font-bold text-[#111827]"
+                className="block text-[11px] font-bold text-[#111827] dark:text-[#F3F4F6]"
               >
                 Montant prévisionnel (FCFA)
               </label>
@@ -403,13 +409,13 @@ function PilotFinanceCardsGrid({
                 inputMode="numeric"
                 value={amountDraft}
                 onChange={(e) => onChangeAmount(e.target.value)}
-                className="w-full px-2.5 py-1.5 min-h-[38px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none rounded-lg text-xs font-mono-num text-[#111827]"
+                className="w-full px-2.5 py-1.5 min-h-[38px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs font-mono-num text-[#111827] dark:text-[#F3F4F6]"
               />
             </div>
             <div className="space-y-1">
               <label
                 htmlFor={`${idPrefix}-note-${cardKey}`}
-                className="block text-[11px] font-bold text-[#111827]"
+                className="block text-[11px] font-bold text-[#111827] dark:text-[#F3F4F6]"
               >
                 Texte descriptif
               </label>
@@ -419,11 +425,11 @@ function PilotFinanceCardsGrid({
                 rows={2}
                 value={noteDraft}
                 onChange={(e) => onChangeNote(e.target.value)}
-                className="w-full px-2.5 py-1.5 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none rounded-lg text-xs text-[#111827]"
+                className="w-full px-2.5 py-1.5 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6]"
               />
             </div>
             {editError && (
-              <p role="alert" className="text-[11px] font-semibold text-[#B91C1C]">
+              <p role="alert" className="text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
                 {editError}
               </p>
             )}
@@ -432,7 +438,7 @@ function PilotFinanceCardsGrid({
                 type="button"
                 data-testid={`pilot-save-btn-${cardKey}`}
                 onClick={() => onSave(cardKey)}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-3 py-1.5 min-h-[36px] bg-[#14532d] hover:bg-[#0f3d22] text-white font-bold rounded-lg cursor-pointer transition-colors"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-1 px-3 py-1.5 min-h-[36px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] font-bold rounded-lg cursor-pointer transition-colors"
               >
                 <Save className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span>Enregistrer</span>
@@ -440,7 +446,7 @@ function PilotFinanceCardsGrid({
               <button
                 type="button"
                 onClick={onCancel}
-                className="w-full sm:w-auto inline-flex items-center justify-center px-3 py-1.5 min-h-[36px] bg-white border border-[#DCE6E0] text-[#4B5563] font-semibold rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
+                className="w-full sm:w-auto inline-flex items-center justify-center px-3 py-1.5 min-h-[36px] bg-white dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 text-[#4B5563] dark:text-[#D1D5DB] font-semibold rounded-lg cursor-pointer hover:bg-gray-50 dark:hover:bg-[#1E292F] transition-colors"
               >
                 Annuler
               </button>
@@ -455,15 +461,15 @@ function PilotFinanceCardsGrid({
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
       <div
         data-testid="pilot-card-revenues"
-        className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3 space-y-1.5"
+        className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 space-y-1.5"
       >
-        <p className="text-[11px] font-semibold text-[#4B5563] break-normal hyphens-none">
+        <p className="text-[11px] font-semibold text-[#4B5563] dark:text-[#9CA3AF] break-normal hyphens-none">
           {PILOT_FINANCE_OVERVIEW.revenuesLabel}
         </p>
-        <p className="font-mono-num text-base font-extrabold text-[#111827]">
+        <p className="font-mono-num text-base font-extrabold text-[#111827] dark:text-[#F3F4F6]">
           {formatFcfa(PILOT_FINANCE_OVERVIEW.revenuesFcfa + verifiedRevenueFcfa)}
         </p>
-        <p className="text-[11px] text-[#4B5563] break-normal hyphens-none">
+        <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF] break-normal hyphens-none">
           {PILOT_FINANCE_OVERVIEW.revenuesNote}
         </p>
       </div>
@@ -1323,19 +1329,19 @@ export function AfricaManagementPanel({
   const renderRestrictedLinguisticGovernanceNotice = () => (
     <section
       data-testid="linguistic-governance-restricted"
-      className="bg-[#FAFDFB] border border-[#DCE6E0] rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+      className="bg-[#F8FAFC] dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition-colors"
     >
       <div className="space-y-1 min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h4 className="font-display text-sm sm:text-base font-bold text-[#111827] inline-flex items-center gap-2">
-            <Lock className="w-4 h-4 text-[#B45309] shrink-0" aria-hidden="true" />
+          <h4 className="font-display text-sm sm:text-base font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-2">
+            <Lock className="w-4 h-4 text-[#B45309] dark:text-[#F4C430] shrink-0" aria-hidden="true" />
             <span>Gouvernance Linguistique · AFRI VOICE</span>
           </h4>
-          <span className="px-2 py-0.5 rounded-lg bg-[#F8FAFC] border border-[#DCE6E0] text-[#B45309] text-[11px] font-bold">
+          <span className="px-2 py-0.5 rounded-lg bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#F4C430] text-[11px] font-bold">
             Accès restreint
           </span>
         </div>
-        <p className="text-xs text-[#4B5563] leading-relaxed">
+        <p className="text-xs text-[#374151] dark:text-[#D1D5DB] leading-relaxed">
           Accès restreint : les onglets de validation (Suggestions et Masquées) ainsi que les
           boutons d’approbation et de rejet sont réservés exclusivement au profil Administrateur
           authentifié.
@@ -1350,7 +1356,7 @@ export function AfricaManagementPanel({
             setTimeout(() => el.focus(), 200);
           }
         }}
-        className="shrink-0 px-3.5 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+        className="shrink-0 px-3.5 py-2 min-h-[40px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
       >
         <Lock className="w-3.5 h-3.5" aria-hidden="true" />
         <span>Authentification Admin</span>
@@ -1367,23 +1373,23 @@ export function AfricaManagementPanel({
     return (
       <section
         data-testid="linguistic-governance-panel"
-        className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden"
+        className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors"
       >
         {/* En-tête unifié du panneau */}
-        <div className="px-4 py-3.5 border-b border-[#DCE6E0] flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#F8FAFC]">
+        <div className="px-4 py-3.5 border-b border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#F8FAFC] dark:bg-[#0A0F12]">
           <div className="min-w-0">
-            <h4 className="font-display text-sm sm:text-base font-bold text-[#111827] inline-flex items-center gap-2">
-              <Languages className="w-4 h-4 text-[#111827] shrink-0" aria-hidden="true" />
+            <h4 className="font-display text-sm sm:text-base font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-2">
+              <Languages className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430] shrink-0" aria-hidden="true" />
               <span>Gouvernance Linguistique · AFRI VOICE</span>
             </h4>
-            <p className="text-[11px] text-[#4B5563] mt-0.5">
+            <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
               Centralisez la validation communautaire et la révision des langues masquées avant leur mise en ligne.
             </p>
           </div>
           {isSuggestionsTab && filteredSuggestions.blockedCount > 0 && (
             <span
               data-testid="blocked-suggestions-badge"
-              className="px-2.5 py-1 rounded-lg bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] text-[11px] font-semibold self-start sm:self-center shrink-0"
+              className="px-2.5 py-1 rounded-lg bg-[#FEF2F2] dark:bg-[#2A1215] border border-[#FECACA] dark:border-[#7F1D1D] text-[#B91C1C] dark:text-[#FCA5A5] text-[11px] font-semibold self-start sm:self-center shrink-0"
             >
               Pré-filtrage AFRI IA : {filteredSuggestions.blockedCount} proposition(s) bloquée(s)
             </span>
@@ -1395,7 +1401,7 @@ export function AfricaManagementPanel({
           role="tablist"
           data-linguistic-tabs="true"
           aria-label="Onglets Gouvernance Linguistique AFRI VOICE"
-          className="px-3 sm:px-4 py-2.5 border-b border-[#DCE6E0] bg-white flex flex-wrap gap-2 overflow-x-auto"
+          className="px-3 sm:px-4 py-2.5 border-b border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#12181B] flex flex-wrap gap-2 overflow-x-auto"
         >
           <button
             type="button"
@@ -1407,8 +1413,8 @@ export function AfricaManagementPanel({
             onClick={() => setLinguisticTab('suggestions')}
             className={`shrink-0 grow sm:grow-0 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-bold leading-snug text-center whitespace-normal border transition-colors cursor-pointer ${
               isSuggestionsTab
-                ? 'bg-[#14532d] text-white border-[#14532d] shadow-2xs'
-                : 'bg-[#F8FAFC] text-[#4B5563] border-[#DCE6E0] hover:text-[#111827] hover:bg-[#EBF7F0]'
+                ? 'bg-[#1B4D3E] text-white border-[#1B4D3E] shadow-2xs'
+                : 'bg-[#F8FAFC] dark:bg-[#182126] text-[#374151] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800 hover:text-[#111827] dark:hover:text-[#F3F4F6] hover:bg-[#EBF7F0] dark:hover:bg-[#142920]'
             }`}
           >
             <Languages className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -1425,12 +1431,12 @@ export function AfricaManagementPanel({
             onClick={() => setLinguisticTab('hidden')}
             className={`shrink-0 grow sm:grow-0 inline-flex items-center justify-center gap-1.5 px-3 sm:px-4 py-2 min-h-[40px] rounded-xl text-xs sm:text-sm font-bold leading-snug text-center whitespace-normal border transition-colors cursor-pointer ${
               !isSuggestionsTab
-                ? 'bg-[#14532d] text-white border-[#14532d] shadow-2xs'
-                : 'bg-[#F8FAFC] text-[#4B5563] border-[#DCE6E0] hover:text-[#111827] hover:bg-[#EBF7F0]'
+                ? 'bg-[#1B4D3E] text-white border-[#1B4D3E] shadow-2xs'
+                : 'bg-[#F8FAFC] dark:bg-[#182126] text-[#374151] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800 hover:text-[#111827] dark:hover:text-[#F3F4F6] hover:bg-[#EBF7F0] dark:hover:bg-[#142920]'
             }`}
           >
             <EyeOff
-              className={`w-3.5 h-3.5 shrink-0 ${!isSuggestionsTab ? 'text-[#111827]' : 'text-[#B91C1C]'}`}
+              className={`w-3.5 h-3.5 shrink-0 ${!isSuggestionsTab ? 'text-[#F4C430]' : 'text-[#B91C1C] dark:text-[#FCA5A5]'}`}
               aria-hidden="true"
             />
             <span>Masquées ({hiddenEntries.length})</span>
@@ -1448,7 +1454,7 @@ export function AfricaManagementPanel({
             {langSuggestionNotice && (
               <div
                 role="status"
-                className="mx-4 mt-3 bg-[#F8FAFC] border border-[#A7DFC0] text-[#065F46] rounded-xl px-3.5 py-2 text-xs font-semibold flex items-center justify-between gap-2"
+                className="mx-4 mt-3 bg-[#EBF7F0] dark:bg-[#142920] border border-[#1B4D3E]/30 dark:border-[#34D399]/30 text-[#1B4D3E] dark:text-[#34D399] rounded-xl px-3.5 py-2 text-xs font-semibold flex items-center justify-between gap-2"
               >
                 <span>{langSuggestionNotice}</span>
                 <button
@@ -1462,13 +1468,13 @@ export function AfricaManagementPanel({
             )}
 
             {filteredSuggestions.groups.length === 0 ? (
-              <p className="px-4 py-5 text-xs text-[#4B5563]">
+              <p className="px-4 py-5 text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                 {filteredSuggestions.blockedCount > 0
                   ? 'Aucune suggestion valide en attente (les saisies vides, URL, caractères aléatoires ou propos inappropriés ont été filtrés automatiquement par AFRI IA).'
                   : 'Aucune suggestion linguistique en attente. Les propositions envoyées depuis AFRI VOICE (✎ Améliorer) apparaîtront ici.'}
               </p>
             ) : (
-              <div className="divide-y divide-[#E5E7EB]">
+              <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                 {(() => {
                   const suggestionById = new Map(pendingLangSuggestions.map((s) => [s.id, s]));
                   return filteredSuggestions.groups.map((group) => {
@@ -1481,10 +1487,10 @@ export function AfricaManagementPanel({
                   const isReviewLoading = aiReviewLoadingKey === groupKey;
                   const diagnosticStyle =
                     diagnostic.level === 'coherent'
-                      ? 'bg-[#EBF7F0] text-[#065F46] border-[#A7DFC0]'
+                      ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border-[#1B4D3E]/30 dark:border-[#34D399]/30'
                       : diagnostic.level === 'regional_variant'
-                      ? 'bg-[#FFFBEB] text-[#92400E] border-[#FCD34D]'
-                      : 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]';
+                      ? 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border-amber-300/80 dark:border-amber-700/60'
+                      : 'bg-[#FEF2F2] dark:bg-[#2A1215] text-[#B91C1C] dark:text-[#FCA5A5] border-[#FECACA] dark:border-[#7F1D1D]';
 
                   return (
                     <div
@@ -1494,8 +1500,8 @@ export function AfricaManagementPanel({
                     >
                       <div className="space-y-1.5 min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <strong className="text-[#111827] text-sm">{item.langName}</strong>
-                          <span className="px-2 py-0.5 rounded bg-[#F8FAFC] text-[#065F46] border border-[#E5E7EB] text-[10px] font-bold">
+                          <strong className="text-[#111827] dark:text-[#F3F4F6] text-sm">{item.langName}</strong>
+                          <span className="px-2 py-0.5 rounded bg-[#F8FAFC] dark:bg-[#0A0F12] text-[#1B4D3E] dark:text-[#34D399] border border-slate-200/80 dark:border-slate-800 text-[10px] font-bold">
                             {item.phraseContext}
                           </span>
                           <span
@@ -1507,7 +1513,7 @@ export function AfricaManagementPanel({
                           {consensusCount >= 2 && (
                             <span
                               data-testid="consensus-badge"
-                              className="px-2 py-0.5 rounded bg-[#FFF8DB] border border-[#DCE6E0] text-[#B45309] text-[10px] font-bold"
+                              className="px-2 py-0.5 rounded bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#F4C430] text-[10px] font-bold"
                             >
                               ★ Confirmé par {consensusCount} utilisateurs
                             </span>
@@ -1515,28 +1521,28 @@ export function AfricaManagementPanel({
                           {groupItems.some((s) => s.status === 'in_review') && (
                             <span
                               data-testid="suggestion-in-review-badge"
-                              className="px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#DCE6E0] text-[#B45309] text-[10px] font-bold"
+                              className="px-2 py-0.5 rounded bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 text-[#B45309] dark:text-[#F4C430] text-[10px] font-bold"
                             >
                               En révision
                             </span>
                           )}
-                          <span className="text-[11px] font-semibold text-[#B45309]">
+                          <span className="text-[11px] font-semibold text-[#B45309] dark:text-[#F4C430]">
                             Ville : {cities.join(' · ') || item.speakerCity}
                           </span>
-                          <span className="text-[10px] text-[#4B5563]">{item.createdAt}</span>
+                          <span className="text-[10px] text-[#4B5563] dark:text-[#9CA3AF]">{item.createdAt}</span>
                         </div>
 
-                        <p className="text-[11px] text-[#4B5563]">{diagnostic.reason}</p>
+                        <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">{diagnostic.reason}</p>
 
-                        <p className="text-[#4B5563] break-words">
-                          <strong className="text-[#111827]">Phrase actuelle :</strong>{' '}
+                        <p className="text-[#4B5563] dark:text-[#9CA3AF] break-words">
+                          <strong className="text-[#111827] dark:text-[#F3F4F6]">Phrase actuelle :</strong>{' '}
                           {item.currentExpression}
                         </p>
-                        <p className="text-[#111827] font-semibold break-words">
+                        <p className="text-[#111827] dark:text-[#F3F4F6] font-semibold break-words">
                           <strong>Suggestion utilisateur :</strong> {item.suggestedExpression}
                         </p>
                         {item.suggestedPhonetic && (
-                          <p className="text-[#4B5563] italic break-words">
+                          <p className="text-[#4B5563] dark:text-[#9CA3AF] italic break-words">
                             Prononciation proposée : {item.suggestedPhonetic}
                           </p>
                         )}
@@ -1546,9 +1552,9 @@ export function AfricaManagementPanel({
                             type="button"
                             onClick={() => handleRequestAiSuggestionReview(group)}
                             disabled={isReviewLoading}
-                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#111827] border border-[#DCE6E0] text-[11px] font-bold cursor-pointer transition-colors disabled:opacity-60"
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#111827] dark:text-[#F3F4F6] border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 text-[11px] font-bold cursor-pointer transition-colors disabled:opacity-60"
                           >
-                            <Sparkles className="w-3.5 h-3.5 text-[#111827]" aria-hidden="true" />
+                            <Sparkles className="w-3.5 h-3.5 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                             <span>
                               {isReviewLoading
                                 ? 'Analyse AFRI IA en cours...'
@@ -1560,9 +1566,9 @@ export function AfricaManagementPanel({
                         {aiReview && (
                           <div
                             data-testid="ai-suggestion-review"
-                            className="mt-2 rounded-xl bg-[#F8FAFC] border border-[#DCE6E0] px-3 py-2 text-[11px] text-[#111827] leading-relaxed"
+                            className="mt-2 rounded-xl bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 px-3 py-2 text-[11px] text-[#374151] dark:text-[#D1D5DB] leading-relaxed"
                           >
-                            <span className="font-bold text-[#111827] block mb-0.5">
+                            <span className="font-bold text-[#1B4D3E] dark:text-[#F4C430] block mb-0.5">
                               Avis AFRI IA ({aiReview.source === 'gemini' ? 'Analyse IA' : 'Analyse linguistique locale'}) :
                             </span>
                             <span>{aiReview.text}</span>
@@ -1601,7 +1607,7 @@ export function AfricaManagementPanel({
             {hiddenNotice && (
               <div
                 role="status"
-                className="mx-4 mt-3 bg-[#F8FAFC] border border-[#A7DFC0] text-[#065F46] rounded-xl px-3.5 py-2 text-xs font-semibold flex items-center justify-between gap-2"
+                className="mx-4 mt-3 bg-[#EBF7F0] dark:bg-[#142920] border border-[#1B4D3E]/30 dark:border-[#34D399]/30 text-[#1B4D3E] dark:text-[#34D399] rounded-xl px-3.5 py-2 text-xs font-semibold flex items-center justify-between gap-2"
               >
                 <span>{hiddenNotice}</span>
                 <button
@@ -1615,11 +1621,11 @@ export function AfricaManagementPanel({
             )}
 
             {hiddenEntries.length === 0 ? (
-              <p className="px-4 py-5 text-xs text-[#4B5563]">
+              <p className="px-4 py-5 text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                 Aucune langue masquée. Toutes les 65 fiches du catalogue officiel sont actuellement publiées dans AFRI VOICE.
               </p>
             ) : (
-              <div className="divide-y divide-[#E5E7EB]">
+              <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                 {hiddenEntries.map((lang) => {
                   const s = getSafeLocalStorage();
                   const status = getEffectiveLanguageVerificationStatus(lang.id, s);
@@ -1631,19 +1637,19 @@ export function AfricaManagementPanel({
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                         <div className="min-w-0">
                           <div className="flex items-center gap-2 flex-wrap">
-                            <strong className="text-[#111827] text-sm">{lang.canonicalName}</strong>
-                            <span className="text-[#4B5563] text-xs">({lang.nativeName})</span>
+                            <strong className="text-[#111827] dark:text-[#F3F4F6] text-sm">{lang.canonicalName}</strong>
+                            <span className="text-[#4B5563] dark:text-[#9CA3AF] text-xs">({lang.nativeName})</span>
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] font-bold border ${
                                 isVerified
-                                  ? 'bg-[#F8FAFC] text-[#065F46] border-[#A7DFC0]'
-                                  : 'bg-[#F8FAFC] text-[#B45309] border-[#F6D58E]'
+                                  ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border-[#1B4D3E]/30 dark:border-[#34D399]/30'
+                                  : 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border-amber-300/80 dark:border-amber-700/60'
                               }`}
                             >
                               {isVerified ? '✓ Vérifié par locuteur natif' : '⚙ Base IA · À affiner'}
                             </span>
                           </div>
-                          <p className="text-[#4B5563] mt-0.5">
+                          <p className="text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
                             {lang.region} · Alias : {lang.aliases.join(', ')}
                           </p>
                         </div>
@@ -1652,15 +1658,15 @@ export function AfricaManagementPanel({
                           <button
                             type="button"
                             onClick={() => handleOpenHiddenArranger(lang)}
-                            className="px-3.5 py-2 min-h-[38px] bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#111827] border border-[#DCE6E0] font-bold rounded-lg cursor-pointer transition-colors inline-flex items-center gap-1.5"
+                            className="px-3.5 py-2 min-h-[38px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#111827] dark:text-[#F3F4F6] border border-slate-200/80 dark:border-slate-800 hover:border-slate-300 dark:hover:border-slate-700 font-bold rounded-lg cursor-pointer transition-colors inline-flex items-center gap-1.5"
                           >
-                            <Sliders className="w-3.5 h-3.5 text-[#111827]" aria-hidden="true" />
+                            <Sliders className="w-3.5 h-3.5 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                             <span>{isEditing ? 'Fermer' : 'Éditer'}</span>
                           </button>
                           <button
                             type="button"
                             onClick={() => handleRestoreHiddenLanguage(lang.id, lang.canonicalName)}
-                            className="px-3.5 py-2 min-h-[38px] bg-[#14532d] hover:bg-[#0f3d22] text-white font-bold rounded-lg cursor-pointer transition-colors"
+                            className="px-3.5 py-2 min-h-[38px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] font-bold rounded-lg cursor-pointer transition-colors"
                           >
                             Réactiver dans AFRI VOICE
                           </button>
@@ -1670,16 +1676,16 @@ export function AfricaManagementPanel({
                       {isEditing && (
                         <div
                           data-testid="hidden-language-editor"
-                          className="p-3.5 bg-[#FAFDFB] border border-[#A7DFC0] rounded-xl space-y-3"
+                          className="p-3.5 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl space-y-3"
                         >
-                          <div className="flex items-center justify-between gap-2 border-b border-[#DCE6E0] pb-2">
-                            <strong className="text-xs font-bold text-[#111827]">
+                          <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-2">
+                            <strong className="text-xs font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                               Éditer la fiche masquée — {lang.canonicalName}
                             </strong>
                             <button
                               type="button"
                               onClick={() => setArrangingHiddenId(null)}
-                              className="text-[#4B5563] hover:text-[#111827] p-1 cursor-pointer"
+                              className="text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F3F4F6] p-1 cursor-pointer"
                               aria-label="Fermer l'éditeur"
                             >
                               <X className="w-4 h-4" />
@@ -1687,7 +1693,7 @@ export function AfricaManagementPanel({
                           </div>
 
                           <div className="space-y-1">
-                            <label className="text-[11px] font-bold text-[#111827] block">
+                            <label className="text-[11px] font-bold text-[#111827] dark:text-[#F3F4F6] block">
                               Statut de validation :
                             </label>
                             <div className="flex flex-wrap gap-2">
@@ -1696,8 +1702,8 @@ export function AfricaManagementPanel({
                                 onClick={() => setArrangingHiddenStatus('verified')}
                                 className={`px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer transition-colors ${
                                   arrangingHiddenStatus === 'verified'
-                                    ? 'bg-[#14532d] text-white border-[#14532d]'
-                                    : 'bg-white text-[#4B5563] border-[#DCE6E0]'
+                                    ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                                    : 'bg-white dark:bg-[#182126] text-[#4B5563] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800'
                                 }`}
                               >
                                 ✓ Vérifié par locuteur natif
@@ -1707,8 +1713,8 @@ export function AfricaManagementPanel({
                                 onClick={() => setArrangingHiddenStatus('ai_draft')}
                                 className={`px-2.5 py-1 rounded-lg text-xs font-bold border cursor-pointer transition-colors ${
                                   arrangingHiddenStatus === 'ai_draft'
-                                    ? 'bg-[#D97706] text-[#111827] border-[#D97706]'
-                                    : 'bg-white text-[#4B5563] border-[#DCE6E0]'
+                                    ? 'bg-[#F59E0B] text-[#111827] border-amber-600/80 dark:border-amber-500/60'
+                                    : 'bg-white dark:bg-[#182126] text-[#4B5563] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800'
                                 }`}
                               >
                                 ⚙ Base IA · À affiner
@@ -1717,19 +1723,19 @@ export function AfricaManagementPanel({
                           </div>
 
                           <div className="space-y-2.5">
-                            <span className="text-[11px] font-bold text-[#111827] block">
+                            <span className="text-[11px] font-bold text-[#111827] dark:text-[#F3F4F6] block">
                               5 phrases essentielles et prononciation :
                             </span>
                             {arrangingHiddenPhrases.map((phrase, pIdx) => (
                               <div
                                 key={phrase.key}
-                                className="p-2.5 bg-white border border-[#DCE6E0] rounded-xl space-y-1.5 text-xs"
+                                className="p-2.5 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-xl space-y-1.5 text-xs"
                               >
-                                <span className="font-bold text-[#111827] text-[11px] block">
+                                <span className="font-bold text-[#111827] dark:text-[#F3F4F6] text-[11px] block">
                                   {pIdx + 1}. {phrase.context}
                                 </span>
                                 <div>
-                                  <label className="text-[10px] text-[#4B5563] block">
+                                  <label className="text-[10px] text-[#4B5563] dark:text-[#9CA3AF] block">
                                     Expression locale :
                                   </label>
                                   <input
@@ -1740,11 +1746,11 @@ export function AfricaManagementPanel({
                                       next[pIdx] = { ...next[pIdx], local: e.target.value };
                                       setArrangingHiddenPhrases(next);
                                     }}
-                                    className="w-full px-2.5 py-1.5 bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs text-[#111827]"
+                                    className="w-full px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6]"
                                   />
                                 </div>
                                 <div>
-                                  <label className="text-[10px] text-[#4B5563] block">
+                                  <label className="text-[10px] text-[#4B5563] dark:text-[#9CA3AF] block">
                                     Prononciation phonétique :
                                   </label>
                                   <input
@@ -1755,7 +1761,7 @@ export function AfricaManagementPanel({
                                       next[pIdx] = { ...next[pIdx], phonetic: e.target.value };
                                       setArrangingHiddenPhrases(next);
                                     }}
-                                    className="w-full px-2.5 py-1.5 bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs text-[#111827]"
+                                    className="w-full px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6]"
                                   />
                                 </div>
                               </div>
@@ -1766,14 +1772,14 @@ export function AfricaManagementPanel({
                             <button
                               type="button"
                               onClick={() => setArrangingHiddenId(null)}
-                              className="px-3 py-1.5 bg-[#F8FAFC] text-[#4B5563] border border-[#DCE6E0] rounded-lg font-bold text-xs cursor-pointer"
+                              className="px-3 py-1.5 bg-white dark:bg-[#182126] text-[#4B5563] dark:text-[#D1D5DB] border border-slate-200/80 dark:border-slate-800 rounded-lg font-bold text-xs cursor-pointer"
                             >
                               Annuler
                             </button>
                             <button
                               type="button"
                               onClick={() => handleSaveHiddenArrangement(lang)}
-                              className="px-3 py-1.5 bg-[#14532d] hover:bg-[#0f3d22] text-white rounded-lg font-bold text-xs cursor-pointer transition-colors inline-flex items-center gap-1.5"
+                              className="px-3 py-1.5 bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-lg font-bold text-xs cursor-pointer transition-colors inline-flex items-center gap-1.5"
                             >
                               <Save className="w-3.5 h-3.5" aria-hidden="true" />
                               <span>Enregistrer les corrections</span>
@@ -2081,7 +2087,7 @@ export function AfricaManagementPanel({
     <div className="space-y-6 w-full min-w-0 max-w-full overflow-x-hidden break-normal hyphens-none">
       {/* En-tête : titre générique avant déverrouillage, gouvernance officielle après PIN */}
       {founderUnlocked ? (
-        <div className="bg-[#14532d] border border-[#d97706] rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 w-full max-w-full antialiased shadow-sm">
+        <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex flex-col gap-3.5 w-full max-w-full antialiased shadow-xs transition-colors">
           <div className="w-full max-w-full space-y-2.5 text-left">
             <div className="w-full min-w-0">
               <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded bg-[#CEAD50] border border-[#D8B858] text-[#000000] text-[10px] sm:text-[10.5px] font-bold uppercase tracking-normal sm:tracking-wider leading-snug max-w-full shadow-xs">
@@ -2090,13 +2096,13 @@ export function AfricaManagementPanel({
               </span>
             </div>
             <div className="w-full max-w-none text-xs leading-relaxed space-y-1.5 antialiased">
-              <p className="w-full font-bold text-sm sm:text-base text-white leading-snug">
+              <p className="w-full font-bold text-sm sm:text-base text-[#1B4D3E] dark:text-[#F4C430] leading-snug">
                 Gouvernance &amp; Transparence — Tableau de Contrôle Officiel du Fondateur
               </p>
-              <p className="w-full font-semibold italic text-amber-400">
+              <p className="w-full font-semibold italic text-[#B45309] dark:text-[#F4C430]">
                 « {FOUNDER_GOVERNANCE_MOTTO} »
               </p>
-              <p className="w-full text-gray-100 font-normal leading-relaxed antialiased">
+              <p className="w-full text-[#374151] dark:text-[#D1D5DB] font-normal leading-relaxed antialiased">
                 Supervision des 12 modules, décisions stratégiques, délégations, autorité FCFA et journal d’audit.
               </p>
             </div>
@@ -2106,7 +2112,7 @@ export function AfricaManagementPanel({
             <button
               type="button"
               onClick={handleLockFounder}
-              className="px-4 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#1a6638] text-white border border-[#d97706] font-bold text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-xs"
+              className="px-4 py-2 min-h-[40px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] font-bold text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors shadow-xs"
             >
               <Lock className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
               <span>Verrouiller l'espace</span>
@@ -2114,15 +2120,15 @@ export function AfricaManagementPanel({
           </div>
         </div>
       ) : (
-        <div className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-2xl p-4 sm:p-5 flex items-start gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#14532d] text-white flex items-center justify-center shrink-0">
+        <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 flex items-start gap-3 shadow-xs transition-colors">
+          <div className="w-10 h-10 rounded-xl bg-[#EBF7F0] dark:bg-[#142920] border border-slate-200/80 dark:border-slate-800 text-[#1B4D3E] dark:text-[#F4C430] flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" aria-hidden="true" />
           </div>
-          <div className="text-xs text-[#111827] leading-relaxed space-y-1">
-            <h3 className="font-display text-sm sm:text-base font-bold text-[#111827]">
+          <div className="text-xs text-[#111827] dark:text-[#F3F4F6] leading-relaxed space-y-1">
+            <h3 className="font-display text-sm sm:text-base font-bold text-[#1B4D3E] dark:text-[#F4C430]">
               Administration AFRINEXIA
             </h3>
-            <p className="text-[#4B5563]">
+            <p className="text-[#374151] dark:text-[#D1D5DB]">
               Supervision générale de l’écosystème · Statut des 12 modules, file de signalements et catégories d’utilisateurs.
             </p>
           </div>
@@ -2132,7 +2138,7 @@ export function AfricaManagementPanel({
       {pinFeedback && (
         <div
           role="status"
-          className="bg-[#F8FAFC] border border-[#A7DFC0] text-[#111827] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
+          className="bg-[#EBF7F0] dark:bg-[#142920] border border-[#1B4D3E]/30 dark:border-[#34D399]/30 text-[#1B4D3E] dark:text-[#34D399] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
         >
           <span>{pinFeedback}</span>
           <button
@@ -2147,16 +2153,16 @@ export function AfricaManagementPanel({
 
       {/* Encadré de déverrouillage / configuration code d'accès Fondateur */}
       {!founderUnlocked && (
-        <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-3">
+        <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs transition-colors">
           <div className="flex items-center gap-2">
-            <Lock className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
-            <h3 className="font-display text-sm font-bold text-[#111827]">
+            <Lock className="w-4 h-4 text-[#B45309] dark:text-[#F4C430]" aria-hidden="true" />
+            <h3 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
               {hasFounderPinConfigured(storage)
                 ? 'Espace Fondateur — Accès Verrouillé'
                 : 'Définir votre code secret Fondateur'}
             </h3>
           </div>
-          <p className="text-xs text-[#4B5563]">
+          <p className="text-xs text-[#374151] dark:text-[#D1D5DB]">
             {hasFounderPinConfigured(storage)
               ? 'Saisissez votre code d’accès Fondateur pour ouvrir l’espace privé de gouvernance.'
               : 'Aucun code d’accès Fondateur n’est encore enregistré sur cet appareil. Saisissez votre propre code secret (lettres, chiffres ou mot de passe) pour initialiser votre espace sécurisé.'}
@@ -2165,7 +2171,7 @@ export function AfricaManagementPanel({
             <div className="w-full sm:w-60">
               <label
                 htmlFor="founder-pin-login"
-                className="block text-xs font-semibold text-[#111827] mb-1"
+                className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1"
               >
                 Code d’accès Fondateur
               </label>
@@ -2184,14 +2190,14 @@ export function AfricaManagementPanel({
                   }
                 }}
                 placeholder="Votre code secret..."
-                className="w-full px-3 py-2.5 min-h-[42px] bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs sm:text-sm font-mono tracking-wide"
+                className="w-full px-3 py-2.5 min-h-[42px] bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs sm:text-sm font-mono tracking-wide text-[#111827] dark:text-[#F3F4F6]"
               />
             </div>
             {!hasFounderPinConfigured(storage) && (
               <div className="w-full sm:w-60">
                 <label
                   htmlFor="founder-pin-confirm"
-                  className="block text-xs font-semibold text-[#111827] mb-1"
+                  className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1"
                 >
                   Confirmer le code *
                 </label>
@@ -2210,21 +2216,21 @@ export function AfricaManagementPanel({
                     }
                   }}
                   placeholder="Confirmer le code..."
-                  className="w-full px-3 py-2.5 min-h-[42px] bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs sm:text-sm font-mono tracking-wide"
+                  className="w-full px-3 py-2.5 min-h-[42px] bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs sm:text-sm font-mono tracking-wide text-[#111827] dark:text-[#F3F4F6]"
                 />
               </div>
             )}
             <button
               type="button"
               onClick={() => handleSetupOrVerifyPin()}
-              className="px-5 py-2.5 min-h-[42px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs sm:text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+              className="px-5 py-2.5 min-h-[42px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs sm:text-sm font-bold rounded-xl inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
             >
               <Unlock className="w-4 h-4" aria-hidden="true" />
               <span>{hasFounderPinConfigured(storage) ? 'Déverrouiller' : 'Enregistrer et déverrouiller'}</span>
             </button>
           </div>
           {pinError && (
-            <p role="alert" className="text-xs font-semibold text-[#B91C1C]">
+            <p role="alert" className="text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
               {pinError}
             </p>
           )}
@@ -2235,18 +2241,18 @@ export function AfricaManagementPanel({
       {founderUnlocked && (
         <div
           data-testid="founder-security-code-card"
-          className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-3"
+          className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs transition-colors"
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <div className="w-8 h-8 rounded-lg bg-[#F8FAFC] border border-[#DCE6E0] text-[#B45309] flex items-center justify-center shrink-0">
+              <div className="w-8 h-8 rounded-lg bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 text-[#B45309] dark:text-[#F4C430] flex items-center justify-center shrink-0">
                 <KeyRound className="w-4 h-4" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="font-display text-sm font-bold text-[#111827]">
+                <h3 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                   Sécurité &amp; Code d’accès Fondateur
                 </h3>
-                <p className="text-[11px] text-[#4B5563]">
+                <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                   Personnalisez à tout moment votre code secret alphanumérique (lettres, chiffres et symboles) pour les prochaines connexions.
                 </p>
               </div>
@@ -2254,7 +2260,7 @@ export function AfricaManagementPanel({
             <button
               type="button"
               onClick={() => setShowNewCodeFields((v) => !v)}
-              className="px-2.5 py-1.5 text-[11px] font-semibold text-[#B45309] bg-white border border-[#DCE6E0] rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-2.5 py-1.5 text-[11px] font-semibold text-[#B45309] dark:text-[#F4C430] bg-[#F8FAFC] dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
             >
               {showNewCodeFields ? (
                 <>
@@ -2273,7 +2279,7 @@ export function AfricaManagementPanel({
             <div>
               <label
                 htmlFor="founder-new-secret-code"
-                className="block text-[11px] font-semibold text-[#111827] mb-1"
+                className="block text-[11px] font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1"
               >
                 Nouveau code d’accès (lettres et chiffres)
               </label>
@@ -2295,13 +2301,13 @@ export function AfricaManagementPanel({
                   }
                 }}
                 placeholder="Ex : MonCode2026!"
-                className="w-full px-3 py-2.5 min-h-[42px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs sm:text-sm font-mono text-[#111827]"
+                className="w-full px-3 py-2.5 min-h-[42px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs sm:text-sm font-mono text-[#111827] dark:text-[#F3F4F6]"
               />
             </div>
             <div>
               <label
                 htmlFor="founder-confirm-secret-code"
-                className="block text-[11px] font-semibold text-[#111827] mb-1"
+                className="block text-[11px] font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1"
               >
                 Confirmer le nouveau code
               </label>
@@ -2323,12 +2329,12 @@ export function AfricaManagementPanel({
                   }
                 }}
                 placeholder="Répétez le nouveau code..."
-                className="w-full px-3 py-2.5 min-h-[42px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs sm:text-sm font-mono text-[#111827]"
+                className="w-full px-3 py-2.5 min-h-[42px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs sm:text-sm font-mono text-[#111827] dark:text-[#F3F4F6]"
               />
             </div>
           </div>
           {pinError && (
-            <p role="alert" className="text-xs font-semibold text-[#B91C1C]">
+            <p role="alert" className="text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
               {pinError}
             </p>
           )}
@@ -2337,7 +2343,7 @@ export function AfricaManagementPanel({
               type="button"
               onClick={() => handleChangePin()}
               data-testid="save-new-admin-code-btn"
-              className="px-4 py-2.5 min-h-[42px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-bold rounded-xl inline-flex items-center gap-2 cursor-pointer transition-colors"
+              className="px-4 py-2.5 min-h-[42px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-bold rounded-xl inline-flex items-center gap-2 cursor-pointer transition-colors"
             >
               <Save className="w-4 h-4" aria-hidden="true" />
               <span>Enregistrer le nouveau code</span>
@@ -2350,16 +2356,16 @@ export function AfricaManagementPanel({
       {founderUnlocked ? (
         <div className="space-y-5">
           {/* Bandeau Souverain */}
-          <div className="bg-white text-[#111827] rounded-2xl p-3.5 sm:p-5 border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-sm antialiased">
+          <div className="bg-white dark:bg-[#12181B] text-[#111827] dark:text-[#F3F4F6] rounded-2xl p-3.5 sm:p-5 border border-slate-200/80 dark:border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4 shadow-xs antialiased transition-colors">
             <div className="space-y-1 min-w-0">
               <span className="inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded bg-[#d97706] text-white text-[9px] min-[390px]:text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-normal sm:tracking-wider whitespace-nowrap max-w-full">
                 <Crown className="w-3 h-3 shrink-0" aria-hidden="true" />
                 <span>{FOUNDER_AUTHORITY_BADGE}</span>
               </span>
-              <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#111827]">
+              <h3 className="font-display text-lg sm:text-xl font-extrabold text-[#1B4D3E] dark:text-[#F4C430]">
                 Ndolom Amine — Tableau de Contrôle Officiel AFRINEXIA
               </h3>
-              <p className="text-xs text-[#B45309] font-semibold italic">
+              <p className="text-xs text-[#B45309] dark:text-[#F4C430] font-semibold italic">
                 « {FOUNDER_GOVERNANCE_MOTTO} »
               </p>
             </div>
@@ -2370,16 +2376,16 @@ export function AfricaManagementPanel({
                 onClick={() => navigateFromStatCard('modules')}
                 title="Voir et piloter les 12 modules"
                 aria-pressed={activeSection === 'modules'}
-                className={`rounded-xl px-1.5 min-[390px]:px-2 sm:px-3 py-2 min-w-0 w-full flex flex-col items-center justify-center text-center cursor-pointer transition-all active:scale-[0.97] active:bg-[#EBF7F0] hover:border-[#14532d] hover:bg-[#EBF7F0] focus-visible:outline-2 focus-visible:outline-[#14532d] border ${
+                className={`rounded-xl px-1.5 min-[390px]:px-2 sm:px-3 py-2 min-w-0 w-full flex flex-col items-center justify-center text-center cursor-pointer transition-all active:scale-[0.97] active:bg-[#EBF7F0] dark:active:bg-[#142920] hover:border-slate-300 dark:hover:border-slate-700 hover:bg-[#EBF7F0] dark:hover:bg-[#142920] focus-visible:outline-2 focus-visible:outline-[#1B4D3E] border ${
                   activeSection === 'modules'
-                    ? 'bg-[#EBF7F0] border-[#14532d] ring-1 ring-[#14532d]/25'
-                    : 'bg-[#F8FAFC] border-[#E5E7EB]'
+                    ? 'bg-[#EBF7F0] dark:bg-[#142920] border-emerald-700/60 dark:border-emerald-500/60 ring-1 ring-emerald-600/20'
+                    : 'bg-[#F8FAFC] dark:bg-[#0A0F12] border-slate-200/80 dark:border-slate-800'
                 }`}
               >
-                <span className="block w-full text-center text-[9.5px] min-[390px]:text-[10px] sm:text-xs font-medium text-[#4B5563] leading-tight whitespace-nowrap">
+                <span className="block w-full text-center text-[9.5px] min-[390px]:text-[10px] sm:text-xs font-medium text-[#4B5563] dark:text-[#9CA3AF] leading-tight whitespace-nowrap">
                   Modules
                 </span>
-                <span className="block w-full text-center font-mono-num font-extrabold text-[10px] min-[390px]:text-[11px] sm:text-base text-[#B45309] leading-tight mt-0.5 whitespace-nowrap">
+                <span className="block w-full text-center font-mono-num font-extrabold text-[10px] min-[390px]:text-[11px] sm:text-base text-[#B45309] dark:text-[#F4C430] leading-tight mt-0.5 whitespace-nowrap">
                   {realConfiguredModulesCount} / 12
                 </span>
               </button>
@@ -2389,16 +2395,16 @@ export function AfricaManagementPanel({
                 onClick={() => navigateFromStatCard('decisions')}
                 title="Ouvrir l’onglet Registre des Décisions"
                 aria-pressed={activeSection === 'dashboard' && decisionsFinanceTab === 'decisions'}
-                className={`rounded-xl px-1.5 min-[390px]:px-2 sm:px-3 py-2 min-w-0 w-full flex flex-col items-center justify-center text-center cursor-pointer transition-all active:scale-[0.97] active:bg-[#EBF7F0] hover:border-[#14532d] hover:bg-[#EBF7F0] focus-visible:outline-2 focus-visible:outline-[#14532d] border ${
+                className={`rounded-xl px-1.5 min-[390px]:px-2 sm:px-3 py-2 min-w-0 w-full flex flex-col items-center justify-center text-center cursor-pointer transition-all active:scale-[0.97] active:bg-[#EBF7F0] dark:active:bg-[#142920] hover:border-slate-300 dark:hover:border-slate-700 hover:bg-[#EBF7F0] dark:hover:bg-[#142920] focus-visible:outline-2 focus-visible:outline-[#1B4D3E] border ${
                   activeSection === 'dashboard' && decisionsFinanceTab === 'decisions'
-                    ? 'bg-[#EBF7F0] border-[#14532d] ring-1 ring-[#14532d]/25'
-                    : 'bg-[#F8FAFC] border-[#E5E7EB]'
+                    ? 'bg-[#EBF7F0] dark:bg-[#142920] border-emerald-700/60 dark:border-emerald-500/60 ring-1 ring-emerald-600/20'
+                    : 'bg-[#F8FAFC] dark:bg-[#0A0F12] border-slate-200/80 dark:border-slate-800'
                 }`}
               >
-                <span className="block w-full text-center text-[9.5px] min-[390px]:text-[10px] sm:text-xs font-medium text-[#4B5563] leading-tight whitespace-nowrap">
+                <span className="block w-full text-center text-[9.5px] min-[390px]:text-[10px] sm:text-xs font-medium text-[#4B5563] dark:text-[#9CA3AF] leading-tight whitespace-nowrap">
                   Décisions
                 </span>
-                <span className="block w-full text-center font-mono-num font-extrabold text-[10px] min-[390px]:text-[11px] sm:text-base text-[#B45309] leading-tight mt-0.5 whitespace-nowrap">
+                <span className="block w-full text-center font-mono-num font-extrabold text-[10px] min-[390px]:text-[11px] sm:text-base text-[#B45309] dark:text-[#F4C430] leading-tight mt-0.5 whitespace-nowrap">
                   {pendingDecisionsCount} en attente
                 </span>
               </button>
@@ -2408,16 +2414,16 @@ export function AfricaManagementPanel({
                 onClick={() => navigateFromStatCard('signalements')}
                 title="Afficher la file des signalements à traiter"
                 aria-pressed={highlightedTarget === 'signalements'}
-                className={`rounded-xl px-1.5 min-[390px]:px-2 sm:px-3 py-2 min-w-0 w-full flex flex-col items-center justify-center text-center cursor-pointer transition-all active:scale-[0.97] active:bg-[#EBF7F0] hover:border-[#14532d] hover:bg-[#EBF7F0] focus-visible:outline-2 focus-visible:outline-[#14532d] border ${
+                className={`rounded-xl px-1.5 min-[390px]:px-2 sm:px-3 py-2 min-w-0 w-full flex flex-col items-center justify-center text-center cursor-pointer transition-all active:scale-[0.97] active:bg-[#EBF7F0] dark:active:bg-[#142920] hover:border-slate-300 dark:hover:border-slate-700 hover:bg-[#EBF7F0] dark:hover:bg-[#142920] focus-visible:outline-2 focus-visible:outline-[#1B4D3E] border ${
                   highlightedTarget === 'signalements'
-                    ? 'bg-[#EBF7F0] border-[#14532d] ring-1 ring-[#14532d]/25'
-                    : 'bg-[#F8FAFC] border-[#E5E7EB]'
+                    ? 'bg-[#EBF7F0] dark:bg-[#142920] border-emerald-700/60 dark:border-emerald-500/60 ring-1 ring-emerald-600/20'
+                    : 'bg-[#F8FAFC] dark:bg-[#0A0F12] border-slate-200/80 dark:border-slate-800'
                 }`}
               >
-                <span className="block w-full text-center text-[8.5px] min-[390px]:text-[9.5px] sm:text-xs font-medium text-[#4B5563] tracking-tight sm:tracking-normal leading-tight whitespace-nowrap">
+                <span className="block w-full text-center text-[8.5px] min-[390px]:text-[9.5px] sm:text-xs font-medium text-[#4B5563] dark:text-[#9CA3AF] tracking-tight sm:tracking-normal leading-tight whitespace-nowrap">
                   Signalements
                 </span>
-                <span className="block w-full text-center font-mono-num font-extrabold text-[10px] min-[390px]:text-[11px] sm:text-base text-[#B45309] leading-tight mt-0.5 whitespace-nowrap">
+                <span className="block w-full text-center font-mono-num font-extrabold text-[10px] min-[390px]:text-[11px] sm:text-base text-[#B45309] dark:text-[#F4C430] leading-tight mt-0.5 whitespace-nowrap">
                   {pendingReportsCount} actifs
                 </span>
               </button>
@@ -2427,7 +2433,7 @@ export function AfricaManagementPanel({
           {/* 5 Sections Officielles de Pilotage */}
           <nav
             aria-label="Sections du Tableau de Contrôle du Fondateur"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-2"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-2 transition-colors"
           >
             {(
               [
@@ -2466,10 +2472,10 @@ export function AfricaManagementPanel({
                   type="button"
                   onClick={() => setActiveSection(tab.id)}
                   aria-pressed={isActive}
-                  className={`px-3 py-2.5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer text-center transition-colors ${
+                  className={`px-3 py-2.5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer text-center transition-colors border ${
                     isActive
-                      ? 'bg-[#14532d] text-white shadow-xs'
-                      : 'bg-[#F8FAFC] text-[#111827] hover:bg-[#EBF7F0]'
+                      ? 'bg-[#1B4D3E] text-white border-[#1B4D3E] shadow-xs'
+                      : 'bg-[#F8FAFC] dark:bg-[#182126] text-[#111827] dark:text-[#F3F4F6] border-slate-200/80 dark:border-slate-800 hover:bg-[#EBF7F0] dark:hover:bg-[#142920]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
@@ -2491,25 +2497,25 @@ export function AfricaManagementPanel({
                   onClick={() =>
                     setActiveDashboardDetail((cur) => (cur === 'ecosystem' ? null : 'ecosystem'))
                   }
-                  className={`text-left bg-white border-2 rounded-2xl p-4 space-y-1 cursor-pointer transition-all hover:shadow-md ${
+                  className={`text-left bg-white dark:bg-[#12181B] border rounded-2xl p-4 space-y-1 cursor-pointer transition-all hover:shadow-xs ${
                     activeDashboardDetail === 'ecosystem'
-                      ? 'border-[#14532d] ring-2 ring-amber-400'
-                      : 'border-[#0B5D3B] ring-1 ring-amber-400/40'
+                      ? 'border-emerald-700/70 dark:border-emerald-500/70 ring-1 ring-emerald-600/30'
+                      : 'border-slate-200/80 dark:border-slate-800'
                   }`}
                 >
-                  <p className="text-[11px] font-semibold text-[#4B5563]">
+                  <p className="text-[11px] font-semibold text-[#4B5563] dark:text-[#9CA3AF]">
                     Écosystème Brazzaville
                   </p>
                   <p
                     data-testid="dashboard-stat-ecosystem"
-                    className="font-display text-lg font-extrabold text-[#111827]"
+                    className="font-display text-lg font-extrabold text-[#111827] dark:text-[#F3F4F6]"
                   >
                     {realConfiguredModulesCount} / 12 configurés
                   </p>
-                  <p className="text-[11px] text-[#4B5563]">
+                  <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                     {realBusinesses.length} offres Business · {realConnectProfiles.length} profils Connect
                   </p>
-                  <span className="block pt-1 text-[10px] font-bold text-[#0B5D3B]">
+                  <span className="block pt-1 text-[10px] font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                     {activeDashboardDetail === 'ecosystem'
                       ? '▲ Masquer le détail'
                       : '▼ Gérer les 12 modules, Business & Connect'}
@@ -2523,25 +2529,25 @@ export function AfricaManagementPanel({
                   onClick={() =>
                     setActiveDashboardDetail((cur) => (cur === 'decisions' ? null : 'decisions'))
                   }
-                  className={`text-left bg-white border-2 rounded-2xl p-4 space-y-1 cursor-pointer transition-all hover:shadow-md ${
+                  className={`text-left bg-white dark:bg-[#12181B] border rounded-2xl p-4 space-y-1 cursor-pointer transition-all hover:shadow-xs ${
                     activeDashboardDetail === 'decisions'
-                      ? 'border-[#14532d] ring-2 ring-amber-400'
-                      : 'border-[#0B5D3B] ring-1 ring-amber-400/40'
+                      ? 'border-emerald-700/70 dark:border-emerald-500/70 ring-1 ring-emerald-600/30'
+                      : 'border-slate-200/80 dark:border-slate-800'
                   }`}
                 >
-                  <p className="text-[11px] font-semibold text-[#4B5563]">
+                  <p className="text-[11px] font-semibold text-[#4B5563] dark:text-[#9CA3AF]">
                     Décisions Fondateur
                   </p>
                   <p
                     data-testid="dashboard-stat-decisions"
-                    className="font-display text-lg font-extrabold text-[#B45309]"
+                    className="font-display text-lg font-extrabold text-[#B45309] dark:text-[#F4C430]"
                   >
                     {pendingDecisionsCount} à valider
                   </p>
-                  <p className="text-[11px] text-[#4B5563]">
+                  <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                     {approvedDecisionsCount} approuvée(s) souverainement
                   </p>
-                  <span className="block pt-1 text-[10px] font-bold text-[#0B5D3B]">
+                  <span className="block pt-1 text-[10px] font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                     {activeDashboardDetail === 'decisions'
                       ? '▲ Masquer le détail'
                       : '▼ Ouvrir les décisions en attente'}
@@ -2555,39 +2561,39 @@ export function AfricaManagementPanel({
                   onClick={() =>
                     setActiveDashboardDetail((cur) => (cur === 'finance' ? null : 'finance'))
                   }
-                  className={`text-left bg-white border-2 rounded-2xl p-4 space-y-1 cursor-pointer transition-all hover:shadow-md ${
+                  className={`text-left bg-white dark:bg-[#12181B] border rounded-2xl p-4 space-y-1 cursor-pointer transition-all hover:shadow-xs ${
                     activeDashboardDetail === 'finance'
-                      ? 'border-[#14532d] ring-2 ring-amber-400'
-                      : 'border-[#0B5D3B] ring-1 ring-amber-400/40'
+                      ? 'border-emerald-700/70 dark:border-emerald-500/70 ring-1 ring-emerald-600/30'
+                      : 'border-slate-200/80 dark:border-slate-800'
                   }`}
                 >
-                  <p className="text-[11px] font-semibold text-[#4B5563]">
+                  <p className="text-[11px] font-semibold text-[#4B5563] dark:text-[#9CA3AF]">
                     Sécurité &amp; Finances (FCFA)
                   </p>
                   <p
                     data-testid="dashboard-stat-finance"
-                    className="font-display text-lg font-extrabold text-[#B91C1C]"
+                    className="font-display text-lg font-extrabold text-[#B91C1C] dark:text-[#FCA5A5]"
                   >
                     {unverifiedOps.length} non vérifiée(s)
                   </p>
-                  <p className="text-[11px] text-[#4B5563]">
+                  <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                     {payDemoReceiptsCount} reçu(s) FCFA · Protection PIN active
                   </p>
-                  <span className="block pt-1 text-[10px] font-bold text-[#0B5D3B]">
+                  <span className="block pt-1 text-[10px] font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                     {activeDashboardDetail === 'finance'
                       ? '▲ Masquer le détail'
                       : '▼ Ouvrir les reçus & opérations FCFA'}
                   </span>
                 </button>
 
-                <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-1">
-                  <p className="text-[11px] font-semibold text-[#4B5563]">
+                <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-1 transition-colors">
+                  <p className="text-[11px] font-semibold text-[#4B5563] dark:text-[#9CA3AF]">
                     Continuité &amp; Délégation
                   </p>
-                  <p className="font-display text-lg font-extrabold text-[#111827]">
+                  <p className="font-display text-lg font-extrabold text-[#111827] dark:text-[#F3F4F6]">
                     {delegationState.deputyDelegationActive ? 'Épouse active' : 'Épouse révoquée'}
                   </p>
-                  <p className="text-[11px] text-[#4B5563]">
+                  <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                     Compteur : {continuityInfo.effectiveDays}j (seuils 60j / 90j)
                   </p>
                 </div>
@@ -2597,17 +2603,17 @@ export function AfricaManagementPanel({
               {activeDashboardDetail === 'ecosystem' && (
                 <section
                   data-testid="dashboard-detail-ecosystem"
-                  className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm"
+                  className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xs transition-colors"
                 >
-                  <div className="flex items-center justify-between gap-2 border-b border-[#DCE6E0] pb-2.5">
-                    <h4 className="font-display text-sm sm:text-base font-bold text-[#111827]">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-2.5">
+                    <h4 className="font-display text-sm sm:text-base font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                       Écosystème Brazzaville — 12 Modules ({realConfiguredModulesCount}/12), Business ({realBusinesses.length}) &amp; Connect ({realConnectProfiles.length})
                     </h4>
                     <button
                       type="button"
                       onClick={() => setActiveDashboardDetail(null)}
                       aria-label="Fermer le détail Écosystème Brazzaville"
-                      className="p-1.5 rounded-lg text-[#4B5563] hover:text-[#111827] hover:bg-[#F1F5F9] cursor-pointer"
+                      className="p-1.5 rounded-lg text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-[#F3F4F6] hover:bg-[#F1F5F9] dark:hover:bg-[#182126] cursor-pointer"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -2616,7 +2622,7 @@ export function AfricaManagementPanel({
                   {validationFeedback && (
                     <div
                       role="status"
-                      className="bg-[#EBF7F0] border border-[#A7DFC0] text-[#065F46] rounded-xl px-3.5 py-2 text-xs font-semibold"
+                      className="bg-[#EBF7F0] dark:bg-[#142920] border border-[#1B4D3E]/30 dark:border-[#34D399]/30 text-[#1B4D3E] dark:text-[#34D399] rounded-xl px-3.5 py-2 text-xs font-semibold"
                     >
                       {validationFeedback}
                     </div>
@@ -2625,21 +2631,21 @@ export function AfricaManagementPanel({
                   {/* Liste interactive des 12 modules avec interrupteur Actif / En cours */}
                   <div
                     data-testid="ecosystem-12-modules-list"
-                    className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3.5 sm:p-4 space-y-3"
+                    className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3.5 sm:p-4 space-y-3"
                   >
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div>
-                        <p className="text-xs sm:text-sm font-bold text-[#111827] inline-flex items-center gap-1.5">
-                          <Sliders className="w-4 h-4 text-[#0B5D3B]" aria-hidden="true" />
+                        <p className="text-xs sm:text-sm font-bold text-[#111827] dark:text-[#F3F4F6] inline-flex items-center gap-1.5">
+                          <Sliders className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                           <span>Règles d’accès public des 12 modules</span>
                         </p>
-                        <p className="text-[11px] text-[#4B5563] mt-0.5">
+                        <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
                           Basculer un module sur « Actif » ouvre immédiatement son accès public et met à jour le compteur sur 12.
                         </p>
                       </div>
                       <span
                         data-testid="ecosystem-detail-configured-count"
-                        className="px-2.5 py-1 rounded-lg bg-[#14532d] text-white text-xs font-extrabold whitespace-nowrap"
+                        className="px-2.5 py-1 rounded-lg bg-[#1B4D3E] text-white border border-[#1B4D3E] text-xs font-extrabold whitespace-nowrap"
                       >
                         {realConfiguredModulesCount} / 12 configurés
                       </span>
@@ -2655,22 +2661,24 @@ export function AfricaManagementPanel({
                             data-testid={`ecosystem-module-row-${mod.id}`}
                             className={`flex items-center justify-between gap-2.5 px-3 py-2.5 rounded-xl border text-xs transition-colors ${
                               isActive
-                                ? 'bg-white border-emerald-700/60'
-                                : 'bg-[#FFFBEB]/60 border-amber-400/70'
+                                ? 'bg-white dark:bg-[#12181B] border-emerald-700/40 dark:border-emerald-500/40'
+                                : 'bg-[#FFFBEB]/60 dark:bg-[#1E190E] border-amber-300/80 dark:border-amber-700/60'
                             }`}
                           >
                             <div className="min-w-0 flex-1 space-y-0.5">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="font-mono-num text-[11px] font-bold text-[#4B5563] shrink-0">
+                                <span className="font-mono-num text-[11px] font-bold text-[#4B5563] dark:text-[#9CA3AF] shrink-0">
                                   {String(mod.order).padStart(2, '0')}
                                 </span>
-                                <span className="font-bold text-[#111827] truncate">
+                                <span className="font-bold text-[#111827] dark:text-[#F3F4F6] truncate">
                                   {mod.name}
                                 </span>
                               </div>
                               <p
                                 className={`text-[10px] font-semibold truncate ${
-                                  isActive ? 'text-[#0B5D3B]' : 'text-[#92400E]'
+                                  isActive
+                                    ? 'text-[#1B4D3E] dark:text-[#34D399]'
+                                    : 'text-[#92400E] dark:text-[#F4C430]'
                                 }`}
                               >
                                 {isActive
@@ -2700,13 +2708,13 @@ export function AfricaManagementPanel({
                                 }}
                                 className={`shrink-0 inline-flex items-center gap-2 px-2.5 py-1.5 min-h-[36px] rounded-xl border font-bold text-[11px] cursor-pointer transition-colors ${
                                   isActive
-                                    ? 'bg-[#14532d] hover:bg-[#0B5D3B] text-white border-[#14532d]'
-                                    : 'bg-white hover:bg-[#FEF3C7] text-[#92400E] border-amber-500'
+                                    ? 'bg-[#1B4D3E] hover:bg-[#14532d] text-white border-[#1B4D3E]'
+                                    : 'bg-white dark:bg-[#182126] hover:bg-[#FEF3C7] dark:hover:bg-[#2A2212] text-[#92400E] dark:text-[#F4C430] border-amber-300/80 dark:border-amber-700/60'
                                 }`}
                               >
                                 <span
                                   className={`w-7 h-4 rounded-full p-0.5 inline-flex items-center transition-colors ${
-                                    isActive ? 'bg-amber-400 justify-end' : 'bg-[#D1D5DB] justify-start'
+                                    isActive ? 'bg-[#F4C430] justify-end' : 'bg-[#D1D5DB] dark:bg-[#334155] justify-start'
                                   }`}
                                   aria-hidden="true"
                                 >
@@ -2715,7 +2723,7 @@ export function AfricaManagementPanel({
                                 <span>{isActive ? 'Actif' : 'En cours'}</span>
                               </button>
                             ) : (
-                              <span className="text-[11px] font-bold text-[#4B5563]">
+                              <span className="text-[11px] font-bold text-[#4B5563] dark:text-[#9CA3AF]">
                                 {formatModuleStatusLabel(currentStatus)}
                               </span>
                             )}
@@ -2727,12 +2735,12 @@ export function AfricaManagementPanel({
 
                   <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <p className="text-xs font-bold text-[#111827] inline-flex items-center gap-1.5">
-                        <Building2 className="w-4 h-4 text-[#0B5D3B]" aria-hidden="true" />
+                      <p className="text-xs font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-1.5">
+                        <Building2 className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                         <span>Offres Business enregistrées ({realBusinesses.length})</span>
                       </p>
                       {realBusinesses.length === 0 ? (
-                        <p className="p-3 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl text-xs text-[#4B5563]">
+                        <p className="p-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                           Aucune offre Business réelle enregistrée pour le moment.
                         </p>
                       ) : (
@@ -2743,20 +2751,20 @@ export function AfricaManagementPanel({
                             return (
                               <div
                                 key={biz.id}
-                                className="p-3 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl space-y-2 text-xs"
+                                className="p-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl space-y-2 text-xs"
                               >
                                 <div className="flex items-start justify-between gap-2">
                                   <div>
-                                    <p className="font-bold text-[#111827]">{biz.name}</p>
-                                    <p className="text-[#4B5563]">
+                                    <p className="font-bold text-[#111827] dark:text-[#F3F4F6]">{biz.name}</p>
+                                    <p className="text-[#4B5563] dark:text-[#9CA3AF]">
                                       {biz.district}, {biz.city} · {formatFcfa(biz.priceFcfa)}
                                     </p>
                                   </div>
                                   <span
                                     className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
                                       isVerified
-                                        ? 'bg-[#14532d] text-white'
-                                        : 'bg-[#FFFBEB] text-[#B45309] border border-[#FCD34D]'
+                                        ? 'bg-[#1B4D3E] text-white border border-[#1B4D3E]'
+                                        : 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60'
                                     }`}
                                   >
                                     {isVerified ? 'Approuvée · Vérifié' : 'En attente'}
@@ -2768,7 +2776,7 @@ export function AfricaManagementPanel({
                                     data-testid={`dash-biz-approve-${biz.id}`}
                                     disabled={isVerified}
                                     onClick={() => handleApproveBusiness(biz.id, biz.name)}
-                                    className="flex-1 px-3 py-1.5 min-h-[36px] bg-[#0B5D3B] hover:bg-[#08472D] disabled:opacity-55 text-white font-bold rounded-lg cursor-pointer"
+                                    className="flex-1 px-3 py-1.5 min-h-[36px] bg-[#1B4D3E] hover:bg-[#14532d] disabled:opacity-55 text-white border border-[#1B4D3E] font-bold rounded-lg cursor-pointer transition-colors"
                                   >
                                     ✓ Approuver
                                   </button>
@@ -2776,7 +2784,7 @@ export function AfricaManagementPanel({
                                     type="button"
                                     data-testid={`dash-biz-refuse-${biz.id}`}
                                     onClick={() => handleDeleteBusiness(biz.id, biz.name)}
-                                    className="flex-1 px-3 py-1.5 min-h-[36px] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] font-bold rounded-lg cursor-pointer"
+                                    className="flex-1 px-3 py-1.5 min-h-[36px] bg-[#FEF2F2] dark:bg-[#2A1215] hover:bg-[#FEE2E2] dark:hover:bg-[#3B181C] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D] font-bold rounded-lg cursor-pointer transition-colors"
                                   >
                                     ✕ Refuser
                                   </button>
@@ -2789,12 +2797,12 @@ export function AfricaManagementPanel({
                     </div>
 
                     <div className="space-y-2">
-                      <p className="text-xs font-bold text-[#111827] inline-flex items-center gap-1.5">
-                        <Users className="w-4 h-4 text-[#0B5D3B]" aria-hidden="true" />
+                      <p className="text-xs font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-1.5">
+                        <Users className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                         <span>Profils Connect enregistrés ({realConnectProfiles.length})</span>
                       </p>
                       {realConnectProfiles.length === 0 ? (
-                        <p className="p-3 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl text-xs text-[#4B5563]">
+                        <p className="p-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                           Aucun profil Connect réel enregistré pour le moment.
                         </p>
                       ) : (
@@ -2805,20 +2813,20 @@ export function AfricaManagementPanel({
                             return (
                               <div
                                 key={prof.id}
-                                className="p-3 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl space-y-2 text-xs"
+                                className="p-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl space-y-2 text-xs"
                               >
                                 <div className="flex items-start justify-between gap-2">
                                   <div>
-                                    <p className="font-bold text-[#111827]">{prof.name}</p>
-                                    <p className="text-[#4B5563]">
+                                    <p className="font-bold text-[#111827] dark:text-[#F3F4F6]">{prof.name}</p>
+                                    <p className="text-[#4B5563] dark:text-[#9CA3AF]">
                                       {prof.organization} · {prof.location}
                                     </p>
                                   </div>
                                   <span
                                     className={`px-2 py-0.5 rounded text-[10px] font-bold shrink-0 ${
                                       isVerified
-                                        ? 'bg-[#14532d] text-white'
-                                        : 'bg-[#FFFBEB] text-[#B45309] border border-[#FCD34D]'
+                                        ? 'bg-[#1B4D3E] text-white border border-[#1B4D3E]'
+                                        : 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60'
                                     }`}
                                   >
                                     {isVerified ? 'Approuvé · Vérifié' : 'En attente'}
@@ -2830,7 +2838,7 @@ export function AfricaManagementPanel({
                                     data-testid={`dash-connect-approve-${prof.id}`}
                                     disabled={isVerified}
                                     onClick={() => handleApproveConnect(prof.id, prof.name)}
-                                    className="flex-1 px-3 py-1.5 min-h-[36px] bg-[#0B5D3B] hover:bg-[#08472D] disabled:opacity-55 text-white font-bold rounded-lg cursor-pointer"
+                                    className="flex-1 px-3 py-1.5 min-h-[36px] bg-[#1B4D3E] hover:bg-[#14532d] disabled:opacity-55 text-white border border-[#1B4D3E] font-bold rounded-lg cursor-pointer transition-colors"
                                   >
                                     ✓ Approuver
                                   </button>
@@ -2838,7 +2846,7 @@ export function AfricaManagementPanel({
                                     type="button"
                                     data-testid={`dash-connect-refuse-${prof.id}`}
                                     onClick={() => handleDeleteConnect(prof.id, prof.name)}
-                                    className="flex-1 px-3 py-1.5 min-h-[36px] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] font-bold rounded-lg cursor-pointer"
+                                    className="flex-1 px-3 py-1.5 min-h-[36px] bg-[#FEF2F2] dark:bg-[#2A1215] hover:bg-[#FEE2E2] dark:hover:bg-[#3B181C] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D] font-bold rounded-lg cursor-pointer transition-colors"
                                   >
                                     ✕ Refuser
                                   </button>
@@ -2856,17 +2864,17 @@ export function AfricaManagementPanel({
               {activeDashboardDetail === 'decisions' && (
                 <section
                   data-testid="dashboard-detail-decisions"
-                  className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-3 shadow-sm"
+                  className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs transition-colors"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#DCE6E0] pb-2.5">
-                    <h4 className="font-display text-sm sm:text-base font-bold text-[#111827]">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-2.5">
+                    <h4 className="font-display text-sm sm:text-base font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                       Décisions Fondateur — File détaillée ({decisions.length})
                     </h4>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         onClick={() => setShowNewProposal(true)}
-                        className="px-3 py-1.5 bg-[#14532d] text-white text-xs font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                        className="px-3 py-1.5 bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                         <span>Nouvelle décision</span>
@@ -2875,7 +2883,7 @@ export function AfricaManagementPanel({
                         type="button"
                         onClick={() => setActiveDashboardDetail(null)}
                         aria-label="Fermer le détail Décisions Fondateur"
-                        className="p-1.5 rounded-lg text-[#4B5563] hover:text-[#111827] hover:bg-[#F1F5F9] cursor-pointer"
+                        className="p-1.5 rounded-lg text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#182126] cursor-pointer"
                       >
                         <X className="w-4 h-4" aria-hidden="true" />
                       </button>
@@ -2883,7 +2891,7 @@ export function AfricaManagementPanel({
                   </div>
 
                   {decisions.length === 0 ? (
-                    <p className="p-3 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl text-xs text-[#4B5563]">
+                    <p className="p-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                       Aucune décision en attente enregistrée pour le moment.
                     </p>
                   ) : (
@@ -2891,20 +2899,20 @@ export function AfricaManagementPanel({
                       {decisions.map((dec) => (
                         <div
                           key={dec.id}
-                          className="p-3 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                          className="p-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                         >
                           <div className="space-y-1">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <span className="px-2 py-0.5 rounded bg-white border border-[#DCE6E0] text-[#065F46] text-[10px] font-bold">
+                              <span className="px-2 py-0.5 rounded bg-white dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 text-[#1B4D3E] dark:text-[#F4C430] text-[10px] font-bold">
                                 {dec.category}
                               </span>
                               <span
                                 className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                                   dec.status === 'approuvee'
-                                    ? 'bg-[#14532d] text-white'
+                                    ? 'bg-[#1B4D3E] text-white border border-[#1B4D3E]'
                                     : dec.status === 'refusee'
-                                    ? 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]'
-                                    : 'bg-[#FFFBEB] text-[#B45309] border border-[#FCD34D]'
+                                    ? 'bg-[#FEF2F2] dark:bg-[#2A1215] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D]'
+                                    : 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60'
                                 }`}
                               >
                                 {dec.status === 'approuvee'
@@ -2914,8 +2922,8 @@ export function AfricaManagementPanel({
                                   : 'En attente'}
                               </span>
                             </div>
-                            <p className="font-bold text-[#111827]">{dec.title}</p>
-                            <p className="text-[#4B5563]">{dec.summary}</p>
+                            <p className="font-bold text-[#111827] dark:text-[#F3F4F6]">{dec.title}</p>
+                            <p className="text-[#4B5563] dark:text-[#9CA3AF]">{dec.summary}</p>
                           </div>
                           <div className="flex gap-2 shrink-0">
                             <button
@@ -2923,7 +2931,7 @@ export function AfricaManagementPanel({
                               data-testid={`dash-decision-approve-${dec.id}`}
                               disabled={dec.status === 'approuvee'}
                               onClick={() => handleResolveDecision(dec.id, 'approuvee')}
-                              className="px-3 py-1.5 min-h-[36px] bg-[#0B5D3B] hover:bg-[#08472D] disabled:opacity-55 text-white font-bold rounded-lg cursor-pointer"
+                              className="px-3 py-1.5 min-h-[36px] bg-[#1B4D3E] hover:bg-[#14532d] disabled:opacity-55 text-white border border-[#1B4D3E] font-bold rounded-lg cursor-pointer transition-colors"
                             >
                               ✓ Approuver
                             </button>
@@ -2932,7 +2940,7 @@ export function AfricaManagementPanel({
                               data-testid={`dash-decision-refuse-${dec.id}`}
                               disabled={dec.status === 'refusee'}
                               onClick={() => handleResolveDecision(dec.id, 'refusee')}
-                              className="px-3 py-1.5 min-h-[36px] bg-[#FEF2F2] hover:bg-[#FEE2E2] disabled:opacity-55 text-[#B91C1C] border border-[#FECACA] font-bold rounded-lg cursor-pointer"
+                              className="px-3 py-1.5 min-h-[36px] bg-[#FEF2F2] dark:bg-[#2A1215] hover:bg-[#FEE2E2] dark:hover:bg-[#3B181C] disabled:opacity-55 text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D] font-bold rounded-lg cursor-pointer transition-colors"
                             >
                               ✕ Refuser
                             </button>
@@ -2947,17 +2955,17 @@ export function AfricaManagementPanel({
               {activeDashboardDetail === 'finance' && (
                 <section
                   data-testid="dashboard-detail-finance"
-                  className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm"
+                  className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-xs transition-colors"
                 >
-                  <div className="flex items-center justify-between gap-2 border-b border-[#DCE6E0] pb-2.5">
-                    <h4 className="font-display text-sm sm:text-base font-bold text-[#111827]">
+                  <div className="flex items-center justify-between gap-2 border-b border-slate-200/80 dark:border-slate-800 pb-2.5">
+                    <h4 className="font-display text-sm sm:text-base font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                       Sécurité &amp; Finances (FCFA) — Reçus ({realDemoReceipts.length}) &amp; Opérations ({realOps.length})
                     </h4>
                     <button
                       type="button"
                       onClick={() => setActiveDashboardDetail(null)}
                       aria-label="Fermer le détail Sécurité & Finances"
-                      className="p-1.5 rounded-lg text-[#4B5563] hover:text-[#111827] hover:bg-[#F1F5F9] cursor-pointer"
+                      className="p-1.5 rounded-lg text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#182126] cursor-pointer"
                     >
                       <X className="w-4 h-4" aria-hidden="true" />
                     </button>
@@ -2968,8 +2976,8 @@ export function AfricaManagementPanel({
                       role="status"
                       className={`rounded-xl px-3.5 py-2 text-xs font-semibold border ${
                         financeNotice.type === 'error'
-                          ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
-                          : 'bg-[#EBF7F0] border-[#A7DFC0] text-[#065F46]'
+                          ? 'bg-[#FEF2F2] dark:bg-[#2A1215] border-[#FECACA] dark:border-[#7F1D1D] text-[#B91C1C] dark:text-[#FCA5A5]'
+                          : 'bg-[#EBF7F0] dark:bg-[#142920] border-[#A7DFC0] dark:border-[#1B4D3E] text-[#1B4D3E] dark:text-[#34D399]'
                       }`}
                     >
                       {financeNotice.text}
@@ -2977,11 +2985,11 @@ export function AfricaManagementPanel({
                   )}
 
                   <div className="space-y-2.5">
-                    <p className="text-xs font-bold text-[#111827]">
+                    <p className="text-xs font-bold text-[#111827] dark:text-[#F3F4F6]">
                       Reçus FCFA enregistrés ({realDemoReceipts.length})
                     </p>
                     {realDemoReceipts.length === 0 ? (
-                      <p className="p-3 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl text-xs text-[#4B5563]">
+                      <p className="p-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                         Aucun reçu FCFA enregistré pour le moment.
                       </p>
                     ) : (
@@ -2991,20 +2999,20 @@ export function AfricaManagementPanel({
                           return (
                             <div
                               key={rec.id}
-                              className="p-3 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                              className="p-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                             >
                               <div className="space-y-0.5">
                                 <div className="flex flex-wrap items-center gap-1.5">
-                                  <span className="font-mono-num font-bold text-[#111827]">
+                                  <span className="font-mono-num font-bold text-[#111827] dark:text-[#F3F4F6]">
                                     {rec.reference}
                                   </span>
                                   <span
                                     className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                                       rStatus === 'approuve'
-                                        ? 'bg-[#14532d] text-white'
+                                        ? 'bg-[#1B4D3E] text-white border border-[#1B4D3E]'
                                         : rStatus === 'refuse'
-                                        ? 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]'
-                                        : 'bg-[#FFFBEB] text-[#B45309] border border-[#FCD34D]'
+                                        ? 'bg-[#FEF2F2] dark:bg-[#2A1215] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D]'
+                                        : 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60'
                                     }`}
                                   >
                                     {rStatus === 'approuve'
@@ -3014,10 +3022,10 @@ export function AfricaManagementPanel({
                                       : 'En attente'}
                                   </span>
                                 </div>
-                                <p className="font-bold text-[#111827]">
+                                <p className="font-bold text-[#111827] dark:text-[#F3F4F6]">
                                   {rec.motive} · {formatFcfa(rec.amountFcfa)}
                                 </p>
-                                <p className="text-[#4B5563]">
+                                <p className="text-[#4B5563] dark:text-[#9CA3AF]">
                                   {rec.operator} · {rec.dateLabel}
                                 </p>
                               </div>
@@ -3027,7 +3035,7 @@ export function AfricaManagementPanel({
                                   data-testid={`dash-receipt-approve-${rec.id}`}
                                   disabled={rStatus === 'approuve'}
                                   onClick={() => handleResolveDemoReceipt(rec.id, 'approuve')}
-                                  className="px-3 py-1.5 min-h-[36px] bg-[#0B5D3B] hover:bg-[#08472D] disabled:opacity-55 text-white font-bold rounded-lg cursor-pointer"
+                                  className="px-3 py-1.5 min-h-[36px] bg-[#1B4D3E] hover:bg-[#14532d] disabled:opacity-55 text-white border border-[#1B4D3E] font-bold rounded-lg cursor-pointer transition-colors"
                                 >
                                   ✓ Approuver
                                 </button>
@@ -3036,7 +3044,7 @@ export function AfricaManagementPanel({
                                   data-testid={`dash-receipt-refuse-${rec.id}`}
                                   disabled={rStatus === 'refuse'}
                                   onClick={() => handleResolveDemoReceipt(rec.id, 'refuse')}
-                                  className="px-3 py-1.5 min-h-[36px] bg-[#FEF2F2] hover:bg-[#FEE2E2] disabled:opacity-55 text-[#B91C1C] border border-[#FECACA] font-bold rounded-lg cursor-pointer"
+                                  className="px-3 py-1.5 min-h-[36px] bg-[#FEF2F2] dark:bg-[#2A1215] hover:bg-[#FEE2E2] dark:hover:bg-[#3B181C] disabled:opacity-55 text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D] font-bold rounded-lg cursor-pointer transition-colors"
                                 >
                                   ✕ Refuser
                                 </button>
@@ -3049,21 +3057,21 @@ export function AfricaManagementPanel({
                   </div>
 
                   {realOps.length > 0 && (
-                    <div className="space-y-2.5 pt-2 border-t border-[#DCE6E0]">
-                      <p className="text-xs font-bold text-[#111827]">
+                    <div className="space-y-2.5 pt-2 border-t border-slate-200/80 dark:border-slate-800">
+                      <p className="text-xs font-bold text-[#111827] dark:text-[#F3F4F6]">
                         Opérations sensibles FCFA ({realOps.length})
                       </p>
                       <div className="space-y-2">
                         {realOps.map((op) => (
                           <div
                             key={op.id}
-                            className="p-3 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
+                            className="p-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                           >
                             <div>
-                              <p className="font-bold text-[#111827]">
+                              <p className="font-bold text-[#111827] dark:text-[#F3F4F6]">
                                 {op.title} · {formatFcfa(op.amountFcfa)}
                               </p>
-                              <p className="text-[#4B5563]">
+                              <p className="text-[#4B5563] dark:text-[#9CA3AF]">
                                 {op.channel} · Réf {op.reference} ·{' '}
                                 {op.founderDecision === 'confirmee'
                                   ? 'Approuvée'
@@ -3080,7 +3088,7 @@ export function AfricaManagementPanel({
                                 onClick={() =>
                                   handleVerifyAndConfirmOperation(op.id, op.reference)
                                 }
-                                className="px-3 py-1.5 min-h-[36px] bg-[#0B5D3B] hover:bg-[#08472D] disabled:opacity-55 text-white font-bold rounded-lg cursor-pointer"
+                                className="px-3 py-1.5 min-h-[36px] bg-[#1B4D3E] hover:bg-[#14532d] disabled:opacity-55 text-white border border-[#1B4D3E] font-bold rounded-lg cursor-pointer transition-colors"
                               >
                                 ✓ Approuver
                               </button>
@@ -3089,7 +3097,7 @@ export function AfricaManagementPanel({
                                 data-testid={`dash-op-refuse-${op.id}`}
                                 disabled={op.founderDecision === 'bloquee'}
                                 onClick={() => handleBlockOperation(op.id)}
-                                className="px-3 py-1.5 min-h-[36px] bg-[#FEF2F2] hover:bg-[#FEE2E2] disabled:opacity-55 text-[#B91C1C] border border-[#FECACA] font-bold rounded-lg cursor-pointer"
+                                className="px-3 py-1.5 min-h-[36px] bg-[#FEF2F2] dark:bg-[#2A1215] hover:bg-[#FEE2E2] dark:hover:bg-[#3B181C] disabled:opacity-55 text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D] font-bold rounded-lg cursor-pointer transition-colors"
                               >
                                 ✕ Refuser
                               </button>
@@ -3104,38 +3112,38 @@ export function AfricaManagementPanel({
 
               {/* Alertes de sécurité & Rapports AFRI IA */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <section className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-3">
-                  <h4 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-2">
-                    <AlertTriangle className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
+                <section className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs transition-colors">
+                  <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-2">
+                    <AlertTriangle className="w-4 h-4 text-[#B45309] dark:text-[#F4C430]" aria-hidden="true" />
                     <span>Alertes de sécurité &amp; surveillance</span>
                   </h4>
                   <div className="space-y-2 text-xs">
-                    <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#A7DFC0] text-[#111827]">
+                    <div className="p-3 rounded-xl bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1B4D3E] text-[#111827] dark:text-[#F3F4F6]">
                       <strong>Bouclier Anti-Suppression actif :</strong> Le compte Fondateur (Ndolom Amine) est verrouillé contre toute suppression ou rétrogradation.
                     </div>
                     {unverifiedOps.length > 0 && (
-                      <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DCE6E0] text-[#B45309]">
+                      <div className="p-3 rounded-xl bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#F4C430]">
                         <strong>Vigilance financière :</strong> {unverifiedOps.length} opération(s) ({formatFcfa(unverifiedAmountFcfa)}) en attente de preuve vérifiée. Confirmation bloquée par sécurité.
                       </div>
                     )}
                     {pendingReportsCount > 0 && (
-                      <div className="p-3 rounded-xl bg-[#FEF2F2] border border-[#FECACA] text-[#9B2C2C]">
+                      <div className="p-3 rounded-xl bg-[#FEF2F2] dark:bg-[#2A1215] border border-[#FECACA] dark:border-[#7F1D1D] text-[#9B2C2C] dark:text-[#FCA5A5]">
                         <strong>Modération active :</strong> {pendingReportsCount} signalement(s) en attente d’examen dans la file.
                       </div>
                     )}
-                    <div className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DCE6E0] text-[#111827]">
+                    <div className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 text-[#111827] dark:text-[#F3F4F6]">
                       <strong>Continuité (60j / 90j) :</strong> {continuityInfo.label}.
                     </div>
                   </div>
                 </section>
 
-                <section className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-3">
+                <section className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 shadow-xs transition-colors">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-2">
-                      <Sparkles className="w-4 h-4 text-[#111827]" aria-hidden="true" />
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                       <span>Rapports synthétiques d’AFRI IA</span>
                     </h4>
-                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#F8FAFC] text-[#065F46] border border-[#E5E7EB]">
+                    <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border border-[#A7DFC0] dark:border-[#1B4D3E]">
                       L’intelligence propose
                     </span>
                   </div>
@@ -3143,22 +3151,22 @@ export function AfricaManagementPanel({
                     {AFRI_IA_EXECUTIVE_REPORTS.map((rep) => (
                       <div
                         key={rep.id}
-                        className="p-3 rounded-xl bg-[#F8FAFC] border border-[#DCE6E0] space-y-1"
+                        className="p-3 rounded-xl bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 space-y-1"
                       >
                         <div className="flex items-center justify-between gap-2">
-                          <strong className="text-[#111827]">{rep.title}</strong>
+                          <strong className="text-[#111827] dark:text-[#F3F4F6]">{rep.title}</strong>
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                               rep.priority === 'Haute'
-                                ? 'bg-[#F8FAFC] text-[#B45309]'
-                                : 'bg-[#F8FAFC] text-[#065F46] border border-[#E5E7EB]'
+                                ? 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60'
+                                : 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border border-[#A7DFC0] dark:border-[#1B4D3E]'
                             }`}
                           >
                             {rep.priority}
                           </span>
                         </div>
-                        <p className="text-[#4B5563] leading-relaxed">{rep.summary}</p>
-                        <p className="text-[#111827] font-semibold">
+                        <p className="text-[#374151] dark:text-[#D1D5DB] leading-relaxed">{rep.summary}</p>
+                        <p className="text-[#1B4D3E] dark:text-[#F4C430] font-semibold">
                           Recommandation : {rep.recommendation}
                         </p>
                       </div>
@@ -3168,20 +3176,20 @@ export function AfricaManagementPanel({
               </div>
 
               {/* File de décisions stratégiques / tarifaires soumises à validation exclusive du fondateur */}
-              <section className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden">
-                <div className="px-4 py-3 border-b border-[#DCE6E0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-2">
+              <section className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors">
+                <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0A0F12] flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h4 className="font-display text-sm font-bold text-[#111827]">
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                       Décisions stratégiques &amp; tarifaires à approuver (Autorité exclusive du Fondateur)
                     </h4>
-                    <p className="text-[11px] text-[#B45309]">
+                    <p className="text-[11px] text-[#92400E] dark:text-[#F4C430]">
                       L’administration organise les dossiers, seul le Fondateur approuve ou refuse.
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowNewProposal((v) => !v)}
-                    className="px-3 py-1.5 bg-[#14532d] text-white text-xs font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                    className="px-3 py-1.5 bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors"
                   >
                     <Plus className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Nouvelle proposition</span>
@@ -3191,7 +3199,7 @@ export function AfricaManagementPanel({
                 {showNewProposal && (
                   <form
                     onSubmit={handleCreateProposal}
-                    className="p-4 bg-[#F8FAFC] border-b border-[#DCE6E0] space-y-3 text-xs"
+                    className="p-4 bg-[#F8FAFC] dark:bg-[#0A0F12] border-b border-slate-200/80 dark:border-slate-800 space-y-3 text-xs"
                   >
                     <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
                       <input
@@ -3200,14 +3208,14 @@ export function AfricaManagementPanel({
                         onChange={(e) => setProposalTitle(e.target.value)}
                         placeholder="Objet de la décision *"
                         required
-                        className="px-3 py-2 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg"
+                        className="px-3 py-2 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-[#111827] dark:text-[#F3F4F6]"
                       />
                       <select
                         value={proposalCategory}
                         onChange={(e) =>
                           setProposalCategory(e.target.value as FounderDecisionItem['category'])
                         }
-                        className="px-3 py-2 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg"
+                        className="px-3 py-2 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-[#111827] dark:text-[#F3F4F6]"
                       >
                         <option value="Tarification">Tarification</option>
                         <option value="Stratégie">Stratégie</option>
@@ -3220,7 +3228,7 @@ export function AfricaManagementPanel({
                         onChange={(e) =>
                           setProposalBy(e.target.value as FounderDecisionItem['proposedBy'])
                         }
-                        className="px-3 py-2 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg"
+                        className="px-3 py-2 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-[#111827] dark:text-[#F3F4F6]"
                       >
                         <option value="AFRI IA">Proposé par AFRI IA</option>
                         <option value="Administration">Préparé par Administration</option>
@@ -3233,7 +3241,7 @@ export function AfricaManagementPanel({
                         value={proposalImpact}
                         onChange={(e) => setProposalImpact(e.target.value)}
                         placeholder="Impact tarifaire FCFA (optionnel)"
-                        className="px-3 py-2 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg"
+                        className="px-3 py-2 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-[#111827] dark:text-[#F3F4F6]"
                       />
                       <input
                         type="text"
@@ -3241,21 +3249,21 @@ export function AfricaManagementPanel({
                         onChange={(e) => setProposalSummary(e.target.value)}
                         placeholder="Résumé et justification *"
                         required
-                        className="px-3 py-2 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg"
+                        className="px-3 py-2 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-[#111827] dark:text-[#F3F4F6]"
                       />
                     </div>
                     <button
                       type="submit"
-                      className="px-4 py-2 bg-[#14532d] text-white font-bold rounded-lg cursor-pointer"
+                      className="px-4 py-2 bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] font-bold rounded-lg cursor-pointer transition-colors"
                     >
                       Ajouter à la file de décision
                     </button>
                   </form>
                 )}
 
-                <div className="divide-y divide-[#E5E7EB]">
+                <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                   {decisions.length === 0 ? (
-                    <p className="p-5 text-xs text-[#4B5563] text-center">
+                    <p className="p-5 text-xs text-[#4B5563] dark:text-[#9CA3AF] text-center">
                       Aucune décision en attente enregistrée pour le moment. Utilisez « Nouvelle proposition » pour soumettre un dossier.
                     </p>
                   ) : (
@@ -3266,22 +3274,22 @@ export function AfricaManagementPanel({
                     >
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="px-2 py-0.5 rounded bg-[#F8FAFC] text-[#065F46] border border-[#E5E7EB] text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border border-[#A7DFC0] dark:border-[#1B4D3E] text-[10px] font-bold">
                             {dec.category}
                           </span>
-                          <span className="px-2 py-0.5 rounded bg-[#F8FAFC] text-[#4B5563] text-[10px] font-semibold">
+                          <span className="px-2 py-0.5 rounded bg-[#F8FAFC] dark:bg-[#182126] text-[#4B5563] dark:text-[#D1D5DB] border border-slate-200/80 dark:border-slate-800 text-[10px] font-semibold">
                             Source : {dec.proposedBy}
                           </span>
                           {dec.impactFcfa && (
-                            <span className="px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#DCE6E0] text-[#B45309] text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#F4C430] text-[10px] font-bold">
                               {dec.impactFcfa}
                             </span>
                           )}
                         </div>
-                        <p className="font-bold text-sm text-[#111827]">{dec.title}</p>
-                        <p className="text-[#4B5563] leading-relaxed">{dec.summary}</p>
+                        <p className="font-bold text-sm text-[#111827] dark:text-[#F3F4F6]">{dec.title}</p>
+                        <p className="text-[#374151] dark:text-[#D1D5DB] leading-relaxed">{dec.summary}</p>
                         {dec.decidedAt && (
-                          <p className="text-[11px] text-[#111827] font-semibold">
+                          <p className="text-[11px] text-[#1B4D3E] dark:text-[#F4C430] font-semibold">
                             Acté le {dec.decidedAt} par {dec.decidedBy}
                           </p>
                         )}
@@ -3291,12 +3299,10 @@ export function AfricaManagementPanel({
                         <span
                           className={`px-2.5 py-1 rounded-lg font-bold text-[11px] text-center ${
                             dec.status === 'approuvee'
-                              ? 'bg-white text-[#111827]'
+                              ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border border-[#1B4D3E]/30 dark:border-[#34D399]/30'
                               : dec.status === 'refusee'
-                              ? 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]'
-                              : dec.status === 'reportee'
-                              ? 'bg-[#F8FAFC] text-[#B45309] border border-[#DCE6E0]'
-                              : 'bg-[#F8FAFC] text-[#B45309] border border-[#DCE6E0]'
+                              ? 'bg-[#FEF2F2] dark:bg-[#2A1215] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D]'
+                              : 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60'
                           }`}
                         >
                           {dec.status === 'approuvee'
@@ -3329,18 +3335,18 @@ export function AfricaManagementPanel({
               {/* Espace Décisions & Finances (Accès Fondateur uniquement — 2 onglets simples) */}
               <section
                 id="founder-decisions-registry"
-                className={`scroll-mt-20 bg-white border-2 rounded-2xl overflow-hidden transition-all ${
+                className={`scroll-mt-20 bg-white dark:bg-[#12181B] border rounded-2xl overflow-hidden transition-all shadow-xs ${
                   highlightedTarget === 'decisions'
-                    ? 'border-[#0B5D3B] ring-2 ring-amber-400'
-                    : 'border-[#0B5D3B] ring-1 ring-amber-400/40'
+                    ? 'border-emerald-700/70 dark:border-emerald-500/70 ring-1 ring-emerald-600/30'
+                    : 'border-slate-200/80 dark:border-slate-800'
                 }`}
               >
-                <div className="px-4 py-3 border-b border-[#DCE6E0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-2">
+                <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0A0F12] flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h4 className="font-display text-sm font-bold text-[#111827]">
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                       Décisions &amp; Finances (Accès Fondateur uniquement)
                     </h4>
-                    <p className="text-[11px] text-[#B45309]">
+                    <p className="text-[11px] text-[#92400E] dark:text-[#F4C430]">
                       Suivi Financier &amp; Partenariats et Registre des Décisions validées par Ndolom Amine.
                     </p>
                   </div>
@@ -3351,8 +3357,8 @@ export function AfricaManagementPanel({
                       aria-pressed={decisionsFinanceTab === 'finances'}
                       className={`flex-1 sm:flex-initial px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs leading-tight font-bold text-center cursor-pointer transition-colors ${
                         decisionsFinanceTab === 'finances'
-                          ? 'bg-[#14532d] text-white'
-                          : 'bg-white text-[#111827] border border-[#DCE6E0]'
+                          ? 'bg-[#1B4D3E] text-white border border-[#1B4D3E]'
+                          : 'bg-white dark:bg-[#182126] text-[#111827] dark:text-[#F3F4F6] border border-slate-200/80 dark:border-slate-800'
                       }`}
                     >
                       Suivi Financier &amp; Partenariats
@@ -3363,8 +3369,8 @@ export function AfricaManagementPanel({
                       aria-pressed={decisionsFinanceTab === 'decisions'}
                       className={`flex-1 sm:flex-initial px-2.5 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs leading-tight font-bold text-center cursor-pointer transition-colors ${
                         decisionsFinanceTab === 'decisions'
-                          ? 'bg-[#14532d] text-white'
-                          : 'bg-white text-[#111827] border border-[#DCE6E0]'
+                          ? 'bg-[#1B4D3E] text-white border border-[#1B4D3E]'
+                          : 'bg-white dark:bg-[#182126] text-[#111827] dark:text-[#F3F4F6] border border-slate-200/80 dark:border-slate-800'
                       }`}
                     >
                       Registre des Décisions
@@ -3410,19 +3416,19 @@ export function AfricaManagementPanel({
                         onChange={(e) => setQuickDecisionText(e.target.value)}
                         placeholder="Ajouter une décision officielle validée par le Fondateur..."
                         aria-label="Nouvelle décision officielle du Fondateur"
-                        className="flex-1 w-full min-w-0 pl-3 pr-3.5 py-2 bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs placeholder:text-[10.5px] sm:placeholder:text-xs"
+                        className="flex-1 w-full min-w-0 pl-3 pr-3.5 py-2 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs text-[#111827] dark:text-[#F3F4F6] placeholder:text-[10.5px] sm:placeholder:text-xs"
                       />
                       <button
                         type="submit"
-                        className="px-4 py-2 bg-[#14532d] hover:bg-[#0f3d22] text-white font-bold rounded-xl cursor-pointer shrink-0"
+                        className="px-4 py-2 bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] font-bold rounded-xl cursor-pointer shrink-0 transition-colors"
                       >
                         Valider au Registre
                       </button>
                     </form>
 
-                    <div className="divide-y divide-[#E5E7EB] border border-[#DCE6E0] rounded-xl">
+                    <div className="divide-y divide-slate-200/80 dark:divide-slate-800 border border-slate-200/80 dark:border-slate-800 rounded-xl bg-[#F8FAFC] dark:bg-[#0A0F12]">
                       {decisions.filter((d) => d.status === 'approuvee').length === 0 ? (
-                        <p className="px-3.5 py-4 text-xs text-[#4B5563] text-center">
+                        <p className="px-3.5 py-4 text-xs text-[#4B5563] dark:text-[#9CA3AF] text-center">
                           Aucune décision officielle enregistrée dans le registre pour le moment.
                         </p>
                       ) : (
@@ -3434,10 +3440,10 @@ export function AfricaManagementPanel({
                               className="px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-1.5"
                             >
                               <div>
-                                <strong className="text-[#111827]">{dec.title}</strong>
-                                <p className="text-[11px] text-[#4B5563]">{dec.summary}</p>
+                                <strong className="text-[#111827] dark:text-[#F3F4F6]">{dec.title}</strong>
+                                <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">{dec.summary}</p>
                               </div>
-                              <span className="text-[11px] font-semibold text-[#111827] shrink-0">
+                              <span className="text-[11px] font-semibold text-[#1B4D3E] dark:text-[#F4C430] shrink-0">
                                 {dec.decidedAt || 'Validée Fondateur'}
                               </span>
                             </div>
@@ -3451,15 +3457,15 @@ export function AfricaManagementPanel({
               {/* File de modération active (10 COMMUNITY, 07 NEWS, 03 CALL) */}
               <section
                 id="founder-moderation-queue"
-                className={`scroll-mt-20 bg-white border-2 rounded-2xl overflow-hidden transition-all ${
+                className={`scroll-mt-20 bg-white dark:bg-[#12181B] border rounded-2xl overflow-hidden transition-all shadow-xs ${
                   highlightedTarget === 'signalements'
-                    ? 'border-[#0B5D3B] ring-2 ring-amber-400'
-                    : 'border-[#0B5D3B] ring-1 ring-amber-400/40'
+                    ? 'border-emerald-700/70 dark:border-emerald-500/70 ring-1 ring-emerald-600/30'
+                    : 'border-slate-200/80 dark:border-slate-800'
                 }`}
               >
-                <div className="px-4 py-3 border-b border-[#DCE6E0] flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC]">
-                  <h4 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-2">
-                    <ShieldAlert className="w-4 h-4 text-[#111827]" aria-hidden="true" />
+                <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC] dark:bg-[#0A0F12]">
+                  <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-2">
+                    <ShieldAlert className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                     <span>
                       File de modération (10 · AFRI COMMUNITY, 07 · AFRI NEWS, 03 · AFRI CALL)
                     </span>
@@ -3470,10 +3476,10 @@ export function AfricaManagementPanel({
                         key={src}
                         type="button"
                         onClick={() => setReportFilter(src)}
-                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
+                        className={`px-2.5 py-1 rounded-lg text-[11px] font-bold border cursor-pointer transition-colors ${
                           reportFilter === src
-                            ? 'bg-[#14532d] text-white border-[#14532d]'
-                            : 'bg-white text-[#4B5563] border-[#DCE6E0]'
+                            ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                            : 'bg-white dark:bg-[#182126] text-[#4B5563] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800'
                         }`}
                       >
                         {src}
@@ -3483,22 +3489,22 @@ export function AfricaManagementPanel({
                 </div>
 
                 {filteredReports.length === 0 ? (
-                  <p className="p-5 text-xs text-[#4B5563] text-center">
+                  <p className="p-5 text-xs text-[#4B5563] dark:text-[#9CA3AF] text-center">
                     Aucun signalement enregistré pour ce filtre.
                   </p>
                 ) : (
-                  <div className="divide-y divide-[#E5E7EB]">
+                  <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                     {filteredReports.map((rep) => (
                       <div
                         key={rep.id}
                         className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                       >
                         <div>
-                          <p className="font-semibold text-[#111827]">
-                            <span className="text-[#111827] font-bold">{rep.module}</span> ·{' '}
+                          <p className="font-semibold text-[#111827] dark:text-[#F3F4F6]">
+                            <span className="text-[#1B4D3E] dark:text-[#F4C430] font-bold">{rep.module}</span> ·{' '}
                             {rep.targetTitle}
                           </p>
-                          <p className="text-[#4B5563] mt-0.5">
+                          <p className="text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
                             {rep.reason} · {rep.createdAt}
                           </p>
                         </div>
@@ -3506,10 +3512,10 @@ export function AfricaManagementPanel({
                           <span
                             className={`px-2.5 py-1 rounded-lg font-bold text-[11px] text-center ${
                               rep.status === 'Examiné'
-                                ? 'bg-[#F8FAFC] text-[#065F46] border border-[#E5E7EB]'
+                                ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border border-[#A7DFC0] dark:border-[#1B4D3E]'
                                 : rep.status === 'Classé'
-                                ? 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]'
-                                : 'bg-[#F8FAFC] text-[#B45309] border border-[#DCE6E0]'
+                                ? 'bg-[#FEF2F2] dark:bg-[#2A1215] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D]'
+                                : 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60'
                             }`}
                           >
                             {rep.status}
@@ -3536,27 +3542,27 @@ export function AfricaManagementPanel({
             <div className="space-y-5">
               <section
                 id="founder-modules-control"
-                className={`scroll-mt-20 bg-white border-2 rounded-2xl overflow-hidden transition-all ${
+                className={`scroll-mt-20 bg-white dark:bg-[#12181B] border rounded-2xl overflow-hidden transition-all shadow-xs ${
                   highlightedTarget === 'modules'
-                    ? 'border-[#0B5D3B] ring-2 ring-amber-400'
-                    : 'border-[#0B5D3B] ring-1 ring-amber-400/40'
+                    ? 'border-emerald-700/70 dark:border-emerald-500/70 ring-1 ring-emerald-600/30'
+                    : 'border-slate-200/80 dark:border-slate-800'
                 }`}
               >
-                <div className="px-4 py-3 border-b border-[#DCE6E0] flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC]">
+                <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-[#F8FAFC] dark:bg-[#0A0F12]">
                   <div>
-                    <h4 className="font-display text-sm font-bold text-[#111827]">
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                       Supervision &amp; performances des 12 modules officiels
                     </h4>
-                    <p className="text-[11px] text-[#4B5563]">
+                    <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                       Contrôle individuel : Disponible, En test ou Suspendu / En préparation.
                     </p>
                   </div>
-                  <span className="text-[11px] font-bold text-[#111827]">
+                  <span className="text-[11px] font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                     {realConfiguredModulesCount} / 12 configurés
                   </span>
                 </div>
 
-                    <div className="divide-y divide-[#E5E7EB]">
+                    <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                       {ARTICLE_5_OFFICIAL_MODULES.map((mod) => {
                         const current = statusOverrides[mod.id] ?? mod.defaultStatus;
                         const perf = MODULE_PERFORMANCE_METRICS[mod.id];
@@ -3566,10 +3572,10 @@ export function AfricaManagementPanel({
                         );
                         const statusPillClass =
                           current === 'disponible'
-                            ? 'bg-[#EBF7F0] text-[#065F46] border-[#A7DFC0]'
+                            ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border-[#A7DFC0] dark:border-[#1B4D3E]'
                             : current === 'en-test'
-                            ? 'bg-[#FFFBEB] text-[#B45309] border-[#FCD34D]'
-                            : 'bg-[#F8FAFC] text-[#4B5563] border-[#DCE6E0]';
+                            ? 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border-amber-300/80 dark:border-amber-700/60'
+                            : 'bg-[#F8FAFC] dark:bg-[#182126] text-[#4B5563] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800';
 
                         return (
                           <div
@@ -3579,24 +3585,24 @@ export function AfricaManagementPanel({
                           >
                             <div className="space-y-1 min-w-0">
                               <div className="flex flex-wrap items-center gap-2">
-                                <span className="font-mono-num text-[#4B5563]">
+                                <span className="font-mono-num text-[#4B5563] dark:text-[#9CA3AF]">
                                   {String(mod.order).padStart(2, '0')}
                                 </span>
-                                <strong className="text-[#111827] text-sm">{mod.name}</strong>
+                                <strong className="text-[#111827] dark:text-[#F3F4F6] text-sm">{mod.name}</strong>
                                 <span
                                   data-testid={`pilotage-module-badge-${mod.id}`}
                                   className={`px-2 py-0.5 rounded border text-[10px] font-bold ${statusPillClass}`}
                                 >
                                   {formatModuleStatusLabel(current)}
                                 </span>
-                                <span className="px-2 py-0.5 rounded bg-[#F8FAFC] text-[#065F46] border border-[#E5E7EB] text-[10px] font-bold">
+                                <span className="px-2 py-0.5 rounded bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border border-[#A7DFC0] dark:border-[#1B4D3E] text-[10px] font-bold">
                                   Score {perf.readinessPct}%
                                 </span>
-                                <span className="px-2 py-0.5 rounded bg-[#F8FAFC] text-[#B45309] text-[10px] font-semibold">
+                                <span className="px-2 py-0.5 rounded bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60 text-[10px] font-semibold">
                                   {perf.androidGalaxyAScore}
                                 </span>
                               </div>
-                              <p className="text-[#4B5563]">
+                              <p className="text-[#4B5563] dark:text-[#9CA3AF]">
                                 {mod.tagline} · {perf.note}
                               </p>
                             </div>
@@ -3616,7 +3622,7 @@ export function AfricaManagementPanel({
                                       e.target.value as ModuleStatus
                                     )
                                   }
-                                  className="px-3 py-2 min-h-[38px] bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs font-bold text-[#111827] cursor-pointer"
+                                  className="px-3 py-2 min-h-[38px] bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs font-bold text-[#111827] dark:text-[#F3F4F6] cursor-pointer"
                                 >
                                   {MODULE_STATUS_OPTIONS.map((opt) => (
                                     <option key={opt.value} value={opt.value}>
@@ -3638,15 +3644,15 @@ export function AfricaManagementPanel({
                                         'disponible'
                                       )
                                     }
-                                    className="px-3.5 py-2 min-h-[38px] bg-[#14532d] hover:bg-[#0f3d22] text-white border border-[#d97706] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
+                                    className="px-3.5 py-2 min-h-[38px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors whitespace-nowrap"
                                   >
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-[#fcd34d]" aria-hidden="true" />
+                                    <CheckCircle2 className="w-3.5 h-3.5 text-[#F4C430]" aria-hidden="true" />
                                     <span>Activer Disponible</span>
                                   </button>
                                 )}
                               </div>
                             ) : (
-                              <span className="text-xs font-bold text-[#4B5563] shrink-0">
+                              <span className="text-xs font-bold text-[#4B5563] dark:text-[#9CA3AF] shrink-0">
                                 {formatModuleStatusLabel(current)}
                               </span>
                             )}
@@ -3659,7 +3665,7 @@ export function AfricaManagementPanel({
               {validationFeedback && (
                 <div
                   role="status"
-                  className="bg-[#F8FAFC] border border-[#A7DFC0] text-[#111827] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
+                  className="bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1B4D3E] text-[#1B4D3E] dark:text-[#34D399] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
                 >
                   <span>{validationFeedback}</span>
                   <button
@@ -3676,15 +3682,15 @@ export function AfricaManagementPanel({
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <section
                   data-testid="moderation-section-business"
-                  className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden"
+                  className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors"
                 >
-                  <div className="px-4 py-3 border-b border-[#DCE6E0] flex items-center justify-between gap-2 bg-[#F8FAFC]">
-                    <h4 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-2">
-                      <Building2 className="w-4 h-4 text-[#111827]" aria-hidden="true" />
+                  <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 bg-[#F8FAFC] dark:bg-[#0A0F12]">
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-2">
+                      <Building2 className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                       <span>04 · AFRI BUSINESS ({managedBusinesses.length})</span>
                     </h4>
                   </div>
-                  <div className="divide-y divide-[#E5E7EB]">
+                  <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                     {managedBusinesses.map((biz) => {
                       const badge = getBusinessOriginBadge(biz, bizModState.approvedIds);
                       const isVerified = badge === 'Vérifié';
@@ -3699,24 +3705,24 @@ export function AfricaManagementPanel({
                               <span
                                 className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${
                                   isVerified
-                                    ? 'bg-[#14532d] text-white border-[#14532d]'
+                                    ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
                                     : badge === 'Ajouté par utilisateur'
-                                    ? 'bg-[#F8FAFC] text-[#065F46] border-[#DCE6E0]'
-                                    : 'bg-[#F8FAFC] text-[#B45309] border-[#DCE6E0]'
+                                    ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border-[#A7DFC0] dark:border-[#1B4D3E]'
+                                    : 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border-amber-300/80 dark:border-amber-700/60'
                                 }`}
                               >
                                 {badge}
                               </span>
                               {isInfoVerified && !isVerified && (
-                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFFBEB] text-[#92400E] border border-[#F59E0B]">
+                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60">
                                   Informations vérifiées
                                 </span>
                               )}
                             </div>
-                            <strong className="text-[#111827] block break-normal hyphens-none">
+                            <strong className="text-[#111827] dark:text-[#F3F4F6] block break-normal hyphens-none">
                               {biz.name}
                             </strong>
-                            <p className="text-[#4B5563] mt-0.5 break-normal hyphens-none">
+                            <p className="text-[#4B5563] dark:text-[#9CA3AF] mt-0.5 break-normal hyphens-none">
                               {biz.district}, {biz.city}
                             </p>
                           </div>
@@ -3738,15 +3744,15 @@ export function AfricaManagementPanel({
 
                 <section
                   data-testid="moderation-section-connect"
-                  className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden"
+                  className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors"
                 >
-                  <div className="px-4 py-3 border-b border-[#DCE6E0] flex items-center justify-between gap-2 bg-[#F8FAFC]">
-                    <h4 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-2">
-                      <Users className="w-4 h-4 text-[#111827]" aria-hidden="true" />
+                  <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 bg-[#F8FAFC] dark:bg-[#0A0F12]">
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-2">
+                      <Users className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                       <span>11 · AFRI CONNECT ({managedConnectProfiles.length})</span>
                     </h4>
                   </div>
-                  <div className="divide-y divide-[#E5E7EB]">
+                  <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                     {managedConnectProfiles.map((prof) => {
                       const isVerified =
                         Boolean(prof.verified) ||
@@ -3767,24 +3773,24 @@ export function AfricaManagementPanel({
                               <span
                                 className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${
                                   isVerified
-                                    ? 'bg-[#14532d] text-white border-[#14532d]'
+                                    ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
                                     : prof.isUserAdded
-                                    ? 'bg-[#F8FAFC] text-[#065F46] border-[#DCE6E0]'
-                                    : 'bg-[#F8FAFC] text-[#B45309] border-[#DCE6E0]'
+                                    ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border-[#A7DFC0] dark:border-[#1B4D3E]'
+                                    : 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border-amber-300/80 dark:border-amber-700/60'
                                 }`}
                               >
                                 {badge}
                               </span>
                               {isInfoVerified && !isVerified && (
-                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFFBEB] text-[#92400E] border border-[#F59E0B]">
+                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60">
                                   Informations vérifiées
                                 </span>
                               )}
                             </div>
-                            <strong className="text-[#111827] block break-normal hyphens-none">
+                            <strong className="text-[#111827] dark:text-[#F3F4F6] block break-normal hyphens-none">
                               {prof.name}
                             </strong>
-                            <p className="text-[#4B5563] mt-0.5 break-normal hyphens-none">
+                            <p className="text-[#4B5563] dark:text-[#9CA3AF] mt-0.5 break-normal hyphens-none">
                               {prof.organization} · {prof.location}
                             </p>
                           </div>
@@ -3806,15 +3812,15 @@ export function AfricaManagementPanel({
 
                 <section
                   data-testid="moderation-section-culture"
-                  className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden"
+                  className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors"
                 >
-                  <div className="px-4 py-3 border-b border-[#DCE6E0] flex items-center justify-between gap-2 bg-[#F8FAFC]">
-                    <h4 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-2">
-                      <BookOpen className="w-4 h-4 text-[#111827]" aria-hidden="true" />
+                  <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 bg-[#F8FAFC] dark:bg-[#0A0F12]">
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-2">
+                      <BookOpen className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                       <span>06 · AFRI CULTURE ({managedCultureItems.length})</span>
                     </h4>
                   </div>
-                  <div className="divide-y divide-[#E5E7EB]">
+                  <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                     {managedCultureItems.map((item) => {
                       const isVerified = cultureModState.approvedIds.includes(item.id);
                       const isInfoVerified = cultureModState.infoVerifiedIds.includes(item.id);
@@ -3828,22 +3834,22 @@ export function AfricaManagementPanel({
                               <span
                                 className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${
                                   isVerified
-                                    ? 'bg-[#14532d] text-white border-[#14532d]'
-                                    : 'bg-[#F8FAFC] text-[#065F46] border-[#DCE6E0]'
+                                    ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                                    : 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border-[#A7DFC0] dark:border-[#1B4D3E]'
                                 }`}
                               >
                                 {isVerified ? 'Vérifié' : item.category}
                               </span>
                               {isInfoVerified && !isVerified && (
-                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFFBEB] text-[#92400E] border border-[#F59E0B]">
+                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60">
                                   Informations vérifiées
                                 </span>
                               )}
                             </div>
-                            <strong className="text-[#111827] block break-normal hyphens-none">
+                            <strong className="text-[#111827] dark:text-[#F3F4F6] block break-normal hyphens-none">
                               {item.title}
                             </strong>
-                            <p className="text-[#4B5563] mt-0.5 break-normal hyphens-none">
+                            <p className="text-[#4B5563] dark:text-[#9CA3AF] mt-0.5 break-normal hyphens-none">
                               {item.origin} · {item.rightsNote}
                             </p>
                           </div>
@@ -3865,15 +3871,15 @@ export function AfricaManagementPanel({
 
                 <section
                   data-testid="moderation-section-news"
-                  className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden"
+                  className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors"
                 >
-                  <div className="px-4 py-3 border-b border-[#DCE6E0] flex items-center justify-between gap-2 bg-[#F8FAFC]">
-                    <h4 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-2">
-                      <Newspaper className="w-4 h-4 text-[#111827]" aria-hidden="true" />
+                  <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 bg-[#F8FAFC] dark:bg-[#0A0F12]">
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-2">
+                      <Newspaper className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                       <span>07 · AFRI NEWS ({managedNewsArticles.length})</span>
                     </h4>
                   </div>
-                  <div className="divide-y divide-[#E5E7EB]">
+                  <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                     {managedNewsArticles.map((article) => {
                       const isVerified = newsModState.approvedIds.includes(article.id);
                       const isInfoVerified = newsModState.infoVerifiedIds.includes(article.id);
@@ -3887,22 +3893,22 @@ export function AfricaManagementPanel({
                               <span
                                 className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${
                                   isVerified
-                                    ? 'bg-[#14532d] text-white border-[#14532d]'
-                                    : 'bg-[#F8FAFC] text-[#B45309] border-[#DCE6E0]'
+                                    ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                                    : 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border-amber-300/80 dark:border-amber-700/60'
                                 }`}
                               >
                                 {isVerified ? 'Vérifié' : article.category}
                               </span>
                               {isInfoVerified && !isVerified && (
-                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFFBEB] text-[#92400E] border border-[#F59E0B]">
+                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60">
                                   Informations vérifiées
                                 </span>
                               )}
                             </div>
-                            <strong className="text-[#111827] block break-normal hyphens-none">
+                            <strong className="text-[#111827] dark:text-[#F3F4F6] block break-normal hyphens-none">
                               {article.title}
                             </strong>
-                            <p className="text-[#4B5563] mt-0.5 break-normal hyphens-none">
+                            <p className="text-[#4B5563] dark:text-[#9CA3AF] mt-0.5 break-normal hyphens-none">
                               {article.source} · {article.publishedAt}
                             </p>
                           </div>
@@ -3924,15 +3930,15 @@ export function AfricaManagementPanel({
 
                 <section
                   data-testid="moderation-section-community"
-                  className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden lg:col-span-2"
+                  className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden lg:col-span-2 shadow-xs transition-colors"
                 >
-                  <div className="px-4 py-3 border-b border-[#DCE6E0] flex items-center justify-between gap-2 bg-[#F8FAFC]">
-                    <h4 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-2">
-                      <MessageSquare className="w-4 h-4 text-[#111827]" aria-hidden="true" />
+                  <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 flex items-center justify-between gap-2 bg-[#F8FAFC] dark:bg-[#0A0F12]">
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-2">
+                      <MessageSquare className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                       <span>10 · AFRI COMMUNITY ({managedCommunityPosts.length})</span>
                     </h4>
                   </div>
-                  <div className="divide-y divide-[#E5E7EB]">
+                  <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                     {managedCommunityPosts.map((post) => {
                       const isVerified = communityModState.approvedIds.includes(post.id);
                       const isInfoVerified = communityModState.infoVerifiedIds.includes(post.id);
@@ -3946,22 +3952,22 @@ export function AfricaManagementPanel({
                               <span
                                 className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold border ${
                                   isVerified
-                                    ? 'bg-[#14532d] text-white border-[#14532d]'
-                                    : 'bg-[#F8FAFC] text-[#065F46] border-[#DCE6E0]'
+                                    ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                                    : 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border-[#A7DFC0] dark:border-[#1B4D3E]'
                                 }`}
                               >
                                 {isVerified ? 'Vérifié' : post.authorCategory}
                               </span>
                               {isInfoVerified && !isVerified && (
-                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFFBEB] text-[#92400E] border border-[#F59E0B]">
+                                <span className="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60">
                                   Informations vérifiées
                                 </span>
                               )}
                             </div>
-                            <strong className="text-[#111827] block break-normal hyphens-none">
+                            <strong className="text-[#111827] dark:text-[#F3F4F6] block break-normal hyphens-none">
                               {post.author} — {post.group}
                             </strong>
-                            <p className="text-[#4B5563] mt-0.5 break-normal hyphens-none">
+                            <p className="text-[#4B5563] dark:text-[#9CA3AF] mt-0.5 break-normal hyphens-none">
                               {post.content.slice(0, 120)}
                               {post.content.length > 120 ? '...' : ''}
                             </p>
@@ -3993,7 +3999,7 @@ export function AfricaManagementPanel({
               {delegationNotice && (
                 <div
                   role="status"
-                  className="bg-[#F8FAFC] border border-[#DCE6E0] text-[#B45309] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
+                  className="bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#F4C430] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
                 >
                   <span>{delegationNotice}</span>
                   <button
@@ -4008,19 +4014,19 @@ export function AfricaManagementPanel({
 
               {/* Carte dédiée Administratrice Adjointe (Épouse) + Verrouillage droits suprêmes */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <section className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-5 space-y-3 text-xs">
+                <section className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 space-y-3 text-xs shadow-xs transition-colors">
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <UserCheck className="w-4 h-4 text-[#111827]" aria-hidden="true" />
-                      <h4 className="font-display text-sm font-bold text-[#111827]">
+                      <UserCheck className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
+                      <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                         Administratrice Adjointe (Épouse)
                       </h4>
                     </div>
                     <span
                       className={`px-2.5 py-0.5 rounded-lg text-[10px] font-extrabold ${
                         delegationState.deputyDelegationActive
-                          ? 'bg-[#14532d] text-white'
-                          : 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]'
+                          ? 'bg-[#1B4D3E] text-white border border-[#1B4D3E]'
+                          : 'bg-[#FEF2F2] dark:bg-[#2A1215] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D]'
                       }`}
                     >
                       {delegationState.deputyDelegationActive
@@ -4029,20 +4035,20 @@ export function AfricaManagementPanel({
                     </span>
                   </div>
 
-                  <p className="text-[#4B5563] leading-relaxed">
+                  <p className="text-[#374151] dark:text-[#D1D5DB] leading-relaxed">
                     Délégation opérationnelle accordée à l’épouse pour la modération, le pré-examen Business/Connect et la coordination administrative. Cette délégation est révocable en un clic par le Fondateur.
                   </p>
-                  <p className="text-[11px] text-[#4B5563]">
-                    Dernière mise à jour : <strong>{delegationState.deputyLastUpdatedAt}</strong>
+                  <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
+                    Dernière mise à jour : <strong className="text-[#111827] dark:text-[#F3F4F6]">{delegationState.deputyLastUpdatedAt}</strong>
                   </p>
 
                   <button
                     type="button"
                     onClick={handleToggleDeputy}
-                    className={`w-full sm:w-auto px-4 py-2.5 min-h-[40px] rounded-xl font-bold inline-flex items-center justify-center gap-2 cursor-pointer ${
+                    className={`w-full sm:w-auto px-4 py-2.5 min-h-[40px] rounded-xl font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
                       delegationState.deputyDelegationActive
-                        ? 'bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA]'
-                        : 'bg-[#14532d] hover:bg-[#0f3d22] text-white'
+                        ? 'bg-[#FEF2F2] dark:bg-[#2A1215] hover:bg-[#FEE2E2] dark:hover:bg-[#3B181C] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D]'
+                        : 'bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E]'
                     }`}
                   >
                     <Shield className="w-3.5 h-3.5" aria-hidden="true" />
@@ -4054,18 +4060,18 @@ export function AfricaManagementPanel({
                   </button>
                 </section>
 
-                <section className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-2xl p-5 space-y-3 text-xs">
-                  <h4 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-2">
-                    <Lock className="w-4 h-4 text-[#B45309]" aria-hidden="true" />
+                <section className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 space-y-3 text-xs transition-colors">
+                  <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-2">
+                    <Lock className="w-4 h-4 text-[#B45309] dark:text-[#F4C430]" aria-hidden="true" />
                     <span>Verrouillage des droits suprêmes du Fondateur</span>
                   </h4>
-                  <p className="text-[#4B5563]">
+                  <p className="text-[#374151] dark:text-[#D1D5DB]">
                     Même lorsque la délégation de l’Administratrice Adjointe ou d’un administrateur est active, les prérogatives suivantes restent exclusivement verrouillées pour Ndolom Amine :
                   </p>
-                  <ul className="space-y-1.5 text-[#111827]">
+                  <ul className="space-y-1.5 text-[#111827] dark:text-[#F3F4F6]">
                     {LOCKED_FOUNDER_RIGHTS.map((rule) => (
                       <li key={rule} className="flex items-start gap-2">
-                        <Lock className="w-3.5 h-3.5 text-[#111827] shrink-0 mt-0.5" aria-hidden="true" />
+                        <Lock className="w-3.5 h-3.5 text-[#1B4D3E] dark:text-[#F4C430] shrink-0 mt-0.5" aria-hidden="true" />
                         <span>{rule}</span>
                       </li>
                     ))}
@@ -4074,17 +4080,17 @@ export function AfricaManagementPanel({
               </div>
 
               {/* Gestion des comptes administrateurs */}
-              <section className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden">
-                <div className="px-4 py-3 border-b border-[#DCE6E0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="font-display text-sm font-bold text-[#111827]">
+              <section className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors">
+                <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0A0F12] flex flex-wrap items-center justify-between gap-2">
+                  <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                     Comptes administrateurs &amp; gouvernance
                   </h4>
-                  <span className="text-[11px] text-[#4B5563]">
+                  <span className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                     Protection anti-suppression sur le compte Fondateur
                   </span>
                 </div>
 
-                <div className="divide-y divide-[#E5E7EB]">
+                <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                   {delegationState.accounts.map((acc) => (
                     <div
                       key={acc.id}
@@ -4092,25 +4098,25 @@ export function AfricaManagementPanel({
                     >
                       <div className="space-y-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <strong className="text-sm text-[#111827]">{acc.name}</strong>
+                          <strong className="text-sm text-[#111827] dark:text-[#F3F4F6]">{acc.name}</strong>
                           <span
                             className={`px-2 py-0.5 rounded text-[10px] font-extrabold ${
                               acc.isFounderProtected
-                                ? 'bg-[#14532d] text-white'
+                                ? 'bg-[#1B4D3E] text-white border border-[#1B4D3E]'
                                 : acc.active
-                                ? 'bg-[#F8FAFC] text-[#065F46] border border-[#E5E7EB]'
-                                : 'bg-[#FEF2F2] text-[#B91C1C]'
+                                ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border border-[#A7DFC0] dark:border-[#1B4D3E]'
+                                : 'bg-[#FEF2F2] dark:bg-[#2A1215] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D]'
                             }`}
                           >
                             {acc.roleTitle}
                           </span>
                           {acc.isFounderProtected && (
-                            <span className="px-2 py-0.5 rounded bg-[#F8FAFC] border border-[#DCE6E0] text-[#B45309] text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#F4C430] text-[10px] font-bold">
                               Anti-suppression actif
                             </span>
                           )}
                         </div>
-                        <p className="text-[#4B5563]">{acc.scopes.join(' · ')}</p>
+                        <p className="text-[#4B5563] dark:text-[#9CA3AF]">{acc.scopes.join(' · ')}</p>
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -4118,7 +4124,7 @@ export function AfricaManagementPanel({
                           <button
                             type="button"
                             onClick={() => handleAttemptDeleteAccount(acc.id)}
-                            className="px-3 py-1.5 bg-[#F8FAFC] border border-[#DCE6E0] text-[#4B5563] rounded-lg font-semibold inline-flex items-center gap-1 cursor-pointer"
+                            className="px-3 py-1.5 bg-[#F8FAFC] dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 text-[#4B5563] dark:text-[#D1D5DB] rounded-lg font-semibold inline-flex items-center gap-1 cursor-pointer"
                           >
                             <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Compte verrouillé</span>
@@ -4128,7 +4134,7 @@ export function AfricaManagementPanel({
                             <button
                               type="button"
                               onClick={() => handleToggleOpAdmin(acc.id)}
-                              className="px-3 py-1.5 bg-[#F8FAFC] border border-[#DCE6E0] text-[#111827] rounded-lg font-bold cursor-pointer"
+                              className="px-3 py-1.5 bg-[#F8FAFC] dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 text-[#111827] dark:text-[#F3F4F6] rounded-lg font-bold cursor-pointer"
                             >
                               {acc.active ? 'Suspendre' : 'Activer'}
                             </button>
@@ -4136,7 +4142,7 @@ export function AfricaManagementPanel({
                               <button
                                 type="button"
                                 onClick={() => handleAttemptDeleteAccount(acc.id)}
-                                className="px-3 py-1.5 bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C] rounded-lg font-bold cursor-pointer"
+                                className="px-3 py-1.5 bg-[#FEF2F2] dark:bg-[#2A1215] border border-[#FECACA] dark:border-[#7F1D1D] text-[#B91C1C] dark:text-[#FCA5A5] rounded-lg font-bold cursor-pointer"
                               >
                                 Retirer
                               </button>
@@ -4150,7 +4156,7 @@ export function AfricaManagementPanel({
 
                 <form
                   onSubmit={handleAddOperationalAdmin}
-                  className="p-4 bg-[#F8FAFC] border-t border-[#DCE6E0] flex flex-col sm:flex-row gap-2.5 text-xs"
+                  className="p-4 bg-[#F8FAFC] dark:bg-[#0A0F12] border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row gap-2.5 text-xs"
                 >
                   <input
                     type="text"
@@ -4158,18 +4164,18 @@ export function AfricaManagementPanel({
                     onChange={(e) => setNewAdminName(e.target.value)}
                     placeholder="Nom du nouvel administrateur opérationnel *"
                     required
-                    className="flex-1 px-3 py-2 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg"
+                    className="flex-1 px-3 py-2 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-[#111827] dark:text-[#F3F4F6]"
                   />
                   <input
                     type="text"
                     value={newAdminRole}
                     onChange={(e) => setNewAdminRole(e.target.value)}
                     placeholder="Mission (ex. Modérateur Pointe-Noire)"
-                    className="flex-1 px-3 py-2 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg"
+                    className="flex-1 px-3 py-2 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-[#111827] dark:text-[#F3F4F6]"
                   />
                   <button
                     type="submit"
-                    className="px-4 py-2 bg-[#14532d] text-white font-bold rounded-lg cursor-pointer shrink-0"
+                    className="px-4 py-2 bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] font-bold rounded-lg cursor-pointer shrink-0 transition-colors"
                   >
                     Ajouter administrateur
                   </button>
@@ -4177,53 +4183,53 @@ export function AfricaManagementPanel({
               </section>
 
               {/* Mécanisme de continuité / succession (Alerte 60j / Examen 90j : Épouse, Fils, Fille) */}
-              <section className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-5 space-y-4 text-xs">
+              <section className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 space-y-4 text-xs shadow-xs transition-colors">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div>
-                    <h4 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-2">
-                      <Clock className="w-4 h-4 text-[#111827]" aria-hidden="true" />
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-2">
+                      <Clock className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                       <span>
                         Mécanisme de continuité &amp; succession familiale (Alerte 60j / Examen 90j)
                       </span>
                     </h4>
-                    <p className="text-[#4B5563] mt-0.5">
+                    <p className="text-[#374151] dark:text-[#D1D5DB] mt-0.5">
                       Garantit la pérennité d’AFRINEXIA en cas d’absence prolongée du Fondateur : Épouse (alerte 60j), puis examen collégial Épouse, Fils et Fille (90j).
                     </p>
                   </div>
                   <span
                     className={`px-3 py-1 rounded-xl font-extrabold text-[11px] shrink-0 ${
                       continuityInfo.stage === 'examen_90j'
-                        ? 'bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA]'
+                        ? 'bg-[#FEF2F2] dark:bg-[#2A1215] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D]'
                         : continuityInfo.stage === 'alerte_60j'
-                        ? 'bg-[#F8FAFC] text-[#B45309] border border-[#DCE6E0]'
-                        : 'bg-[#F8FAFC] text-[#111827] border border-[#A7DFC0]'
+                        ? 'bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60'
+                        : 'bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border border-[#A7DFC0] dark:border-[#1B4D3E]'
                     }`}
                   >
                     {continuityInfo.label}
                   </span>
                 </div>
 
-                <div className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#DCE6E0] space-y-2">
-                  <p className="text-[#111827]">{continuityInfo.description}</p>
+                <div className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 space-y-2">
+                  <p className="text-[#111827] dark:text-[#F3F4F6]">{continuityInfo.description}</p>
                   <div className="flex flex-wrap items-center gap-2 pt-1">
                     <button
                       type="button"
                       onClick={() => handleSimulateContinuity(0)}
-                      className="px-3 py-1.5 bg-[#14532d] text-white rounded-lg font-bold cursor-pointer"
+                      className="px-3 py-1.5 bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-lg font-bold cursor-pointer transition-colors"
                     >
                       Confirmer présence Fondateur (0j)
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSimulateContinuity(60)}
-                      className="px-3 py-1.5 bg-[#F8FAFC] text-[#B45309] border border-[#DCE6E0] rounded-lg font-bold cursor-pointer"
+                      className="px-3 py-1.5 bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60 rounded-lg font-bold cursor-pointer"
                     >
                       Simuler Alerte 60j
                     </button>
                     <button
                       type="button"
                       onClick={() => handleSimulateContinuity(90)}
-                      className="px-3 py-1.5 bg-[#FEF2F2] text-[#B91C1C] border border-[#FECACA] rounded-lg font-bold cursor-pointer"
+                      className="px-3 py-1.5 bg-[#FEF2F2] dark:bg-[#2A1215] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D] rounded-lg font-bold cursor-pointer"
                     >
                       Simuler Examen 90j
                     </button>
@@ -4234,15 +4240,15 @@ export function AfricaManagementPanel({
                   {delegationState.beneficiaries.map((ben) => (
                     <div
                       key={ben.relation}
-                      className="p-3.5 rounded-xl bg-[#F8FAFC] border border-[#DCE6E0] space-y-1"
+                      className="p-3.5 rounded-xl bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <strong className="text-[#111827]">{ben.displayName}</strong>
-                        <span className="px-2 py-0.5 rounded bg-[#F8FAFC] text-[#B45309] text-[10px] font-bold">
+                        <strong className="text-[#111827] dark:text-[#F3F4F6]">{ben.displayName}</strong>
+                        <span className="px-2 py-0.5 rounded bg-[#FFFBEB] dark:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60 text-[10px] font-bold">
                           Palier {ben.triggerDays}j
                         </span>
                       </div>
-                      <p className="text-[#4B5563] leading-relaxed">{ben.roleInContinuity}</p>
+                      <p className="text-[#4B5563] dark:text-[#9CA3AF] leading-relaxed">{ben.roleInContinuity}</p>
                     </div>
                   ))}
                 </div>
@@ -4254,13 +4260,13 @@ export function AfricaManagementPanel({
           {activeSection === 'finance' && (
             <div className="space-y-5">
               {/* Bannière de règle stricte anti-fausse confirmation */}
-              <div className="bg-[#F8FAFC] border-2 border-[#DCE6E0] rounded-2xl p-4 flex items-start gap-3 text-xs text-[#B45309]">
+              <div className="bg-[#FFFBEB] dark:bg-[#1E190E] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 flex items-start gap-3 text-xs text-[#92400E] dark:text-[#F4C430]">
                 <ShieldCheck className="w-5 h-5 shrink-0 mt-0.5" aria-hidden="true" />
                 <div>
                   <p className="font-bold text-sm">
                     Règle d’Autorité Financière (FCFA) — Zéro confirmation sur transaction non vérifiée
                   </p>
-                  <p className="mt-0.5 leading-relaxed">
+                  <p className="mt-0.5 leading-relaxed text-[#78350F] dark:text-[#FDE68A]">
                     Aucune opération non vérifiée ne peut être marquée comme confirmée. Les reçus générés dans 05 · AFRI PAY restent strictement marqués « SPECIMEN / DÉMO » ({payDemoReceiptsCount} localement) et ne sont jamais comptabilisés en recettes réelles.
                   </p>
                 </div>
@@ -4271,8 +4277,8 @@ export function AfricaManagementPanel({
                   role="status"
                   className={`rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2 border ${
                     financeNotice.type === 'error'
-                      ? 'bg-[#FEF2F2] border-[#FECACA] text-[#B91C1C]'
-                      : 'bg-[#F8FAFC] border-[#A7DFC0] text-[#111827]'
+                      ? 'bg-[#FEF2F2] dark:bg-[#2A1215] border-[#FECACA] dark:border-[#7F1D1D] text-[#B91C1C] dark:text-[#FCA5A5]'
+                      : 'bg-[#EBF7F0] dark:bg-[#142920] border-[#A7DFC0] dark:border-[#1B4D3E] text-[#1B4D3E] dark:text-[#34D399]'
                   }`}
                 >
                   <span>{financeNotice.text}</span>
@@ -4288,36 +4294,36 @@ export function AfricaManagementPanel({
 
               {/* KPI Recettes & Commissions */}
               <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-1">
-                  <p className="text-[11px] font-semibold text-[#4B5563]">
+                <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-1 shadow-xs transition-colors">
+                  <p className="text-[11px] font-semibold text-[#4B5563] dark:text-[#9CA3AF]">
                     Recettes vérifiées &amp; confirmées
                   </p>
-                  <p className="font-mono-num text-xl font-extrabold text-[#111827]">
+                  <p className="font-mono-num text-xl font-extrabold text-[#1B4D3E] dark:text-[#F4C430]">
                     {formatFcfa(financeState.verifiedRevenueFcfa)}
                   </p>
-                  <p className="text-[11px] text-[#4B5563]">
+                  <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                     Uniquement après preuve opérateur vérifiée
                   </p>
                 </div>
-                <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-1">
-                  <p className="text-[11px] font-semibold text-[#4B5563]">
+                <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-1 shadow-xs transition-colors">
+                  <p className="text-[11px] font-semibold text-[#4B5563] dark:text-[#9CA3AF]">
                     Commissions suivies (5 %)
                   </p>
-                  <p className="font-mono-num text-xl font-extrabold text-[#111827]">
+                  <p className="font-mono-num text-xl font-extrabold text-[#111827] dark:text-[#F3F4F6]">
                     {formatFcfa(financeState.trackedCommissionsFcfa)}
                   </p>
-                  <p className="text-[11px] text-[#4B5563]">
+                  <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                     Calculées sur opérations confirmées
                   </p>
                 </div>
-                <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-1">
-                  <p className="text-[11px] font-semibold text-[#4B5563]">
+                <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-1 shadow-xs transition-colors">
+                  <p className="text-[11px] font-semibold text-[#4B5563] dark:text-[#9CA3AF]">
                     Montants non vérifiés (verrouillés)
                   </p>
-                  <p className="font-mono-num text-xl font-extrabold text-[#B45309]">
+                  <p className="font-mono-num text-xl font-extrabold text-[#B45309] dark:text-[#F4C430]">
                     {formatFcfa(unverifiedAmountFcfa)}
                   </p>
-                  <p className="text-[11px] text-[#4B5563]">
+                  <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                     {unverifiedOps.length} opération(s) bloquée(s) en attente de preuve
                   </p>
                 </div>
@@ -4326,9 +4332,9 @@ export function AfricaManagementPanel({
               {/* Suivi Financier & Partenariats (Pilote Brazzaville) */}
               <section
                 data-testid="pilot-finance-section"
-                className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 sm:p-5 space-y-3 text-xs"
+                className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-5 space-y-3 text-xs shadow-xs transition-colors"
               >
-                <h4 className="font-display text-sm font-bold text-[#111827] break-normal hyphens-none">
+                <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] break-normal hyphens-none">
                   {PILOT_FINANCE_OVERVIEW.pilotLabel}
                 </h4>
                 <PilotFinanceCardsGrid
@@ -4359,19 +4365,19 @@ export function AfricaManagementPanel({
               {/* Tarifs officiels FCFA */}
               <section
                 data-testid="official-tariff-grid"
-                className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden"
+                className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors"
               >
-                <div className="px-4 py-3 border-b border-[#DCE6E0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-2">
+                <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0A0F12] flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h4 className="font-display text-sm font-bold text-[#111827] break-normal hyphens-none">
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] break-normal hyphens-none">
                       Grille tarifaire officielle AFRINEXIA (FCFA)
                     </h4>
-                    <p className="text-[11px] text-[#4B5563]">
+                    <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                       Ajustement libre des montants, de la périodicité et activation réversible par le Fondateur.
                     </p>
                   </div>
                 </div>
-                <div className="divide-y divide-[#E5E7EB]">
+                <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                   {financeState.tariffs.map((t) => {
                     const isValidated = isTariffActiveOrValidated(t.status);
                     const isEditing = editingTariffId === t.id;
@@ -4384,15 +4390,15 @@ export function AfricaManagementPanel({
                         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                           <div className="space-y-1 min-w-0">
                             <div className="flex flex-wrap items-center gap-2">
-                              <p className="font-bold text-sm text-[#111827] break-normal hyphens-none">
+                              <p className="font-bold text-sm text-[#111827] dark:text-[#F3F4F6] break-normal hyphens-none">
                                 {t.label}
                               </p>
                               <span
                                 data-testid={`tariff-status-badge-${t.id}`}
                                 className={`px-2.5 py-0.5 rounded-lg text-[11px] font-bold shrink-0 ${
                                   isValidated
-                                    ? 'bg-[#ECFDF5] border border-[#A7DFC0] text-[#065F46]'
-                                    : 'bg-[#FFFBEB] border border-[#FCD34D] text-[#B45309]'
+                                    ? 'bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1B4D3E] text-[#1B4D3E] dark:text-[#34D399]'
+                                    : 'bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#F4C430]'
                                 }`}
                               >
                                 {t.status}
@@ -4400,7 +4406,7 @@ export function AfricaManagementPanel({
                             </div>
                             <p
                               data-testid={`tariff-amount-period-${t.id}`}
-                              className="font-mono-num text-xs font-semibold text-[#374151]"
+                              className="font-mono-num text-xs font-semibold text-[#374151] dark:text-[#D1D5DB]"
                             >
                               {formatFcfa(t.amountFcfa)} · {t.period}
                             </p>
@@ -4412,7 +4418,7 @@ export function AfricaManagementPanel({
                               data-testid={`tariff-edit-btn-${t.id}`}
                               aria-expanded={isEditing}
                               onClick={() => handleOpenTariffEditor(t)}
-                              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] bg-white hover:bg-[#F8FAFC] text-[#0B5D3B] border border-[#0B5D3B] rounded-xl font-bold text-xs cursor-pointer transition-colors break-normal hyphens-none"
+                              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3 py-2 min-h-[40px] bg-white dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 rounded-xl font-bold text-xs cursor-pointer transition-colors break-normal hyphens-none"
                             >
                               <Pencil className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                               <span>Modifier le tarif (FCFA)</span>
@@ -4424,8 +4430,8 @@ export function AfricaManagementPanel({
                               onClick={() => handleToggleTariffStatus(t.id)}
                               className={`w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[40px] rounded-xl font-bold text-xs cursor-pointer transition-colors break-normal hyphens-none ${
                                 isValidated
-                                  ? 'bg-[#F59E0B] hover:bg-[#D97706] text-[#111827] border border-[#D97706]'
-                                  : 'bg-[#0B5D3B] hover:bg-[#094A2F] text-white border border-[#0B5D3B]'
+                                  ? 'bg-[#F59E0B] hover:bg-[#D97706] text-[#111827] border border-amber-600/80 dark:border-amber-500/60'
+                                  : 'bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E]'
                               }`}
                             >
                               <span>
@@ -4440,13 +4446,13 @@ export function AfricaManagementPanel({
                         {isEditing && (
                           <div
                             data-testid={`tariff-editor-${t.id}`}
-                            className="bg-[#F8FAFC] border border-[#0B5D3B] rounded-xl p-3 space-y-3"
+                            className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 space-y-3"
                           >
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                               <div className="space-y-1">
                                 <label
                                   htmlFor={`tariff-amount-input-${t.id}`}
-                                  className="block text-[11px] font-bold text-[#111827]"
+                                  className="block text-[11px] font-bold text-[#111827] dark:text-[#F3F4F6]"
                                 >
                                   Montant (FCFA)
                                 </label>
@@ -4462,14 +4468,14 @@ export function AfricaManagementPanel({
                                     if (tariffEditError) setTariffEditError(null);
                                   }}
                                   placeholder="Ex. 2500"
-                                  className="w-full px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none rounded-lg text-xs font-mono-num text-[#111827]"
+                                  className="w-full px-3 py-2 min-h-[40px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs font-mono-num text-[#111827] dark:text-[#F3F4F6]"
                                 />
                               </div>
 
                               <div className="space-y-1">
                                 <label
                                   htmlFor={`tariff-period-select-${t.id}`}
-                                  className="block text-[11px] font-bold text-[#111827]"
+                                  className="block text-[11px] font-bold text-[#111827] dark:text-[#F3F4F6]"
                                 >
                                   Périodicité
                                 </label>
@@ -4479,7 +4485,7 @@ export function AfricaManagementPanel({
                                   onChange={(e) =>
                                     setTariffPeriodDraft(e.target.value as TariffPeriodOption)
                                   }
-                                  className="w-full px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none rounded-lg text-xs font-semibold text-[#111827] cursor-pointer"
+                                  className="w-full px-3 py-2 min-h-[40px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs font-semibold text-[#111827] dark:text-[#F3F4F6] cursor-pointer"
                                 >
                                   {TARIFF_PERIOD_OPTIONS.map((opt) => (
                                     <option key={opt} value={opt}>
@@ -4491,7 +4497,7 @@ export function AfricaManagementPanel({
                             </div>
 
                             {tariffEditError && (
-                              <p role="alert" className="text-[11px] font-semibold text-[#B91C1C]">
+                              <p role="alert" className="text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
                                 {tariffEditError}
                               </p>
                             )}
@@ -4501,7 +4507,7 @@ export function AfricaManagementPanel({
                                 type="button"
                                 data-testid={`tariff-save-btn-${t.id}`}
                                 onClick={() => handleSaveTariffDetails(t.id)}
-                                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white font-bold rounded-lg cursor-pointer transition-colors"
+                                className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 py-2 min-h-[40px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] font-bold rounded-lg cursor-pointer transition-colors"
                               >
                                 <Save className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                 <span>Enregistrer</span>
@@ -4512,7 +4518,7 @@ export function AfricaManagementPanel({
                                   setEditingTariffId(null);
                                   setTariffEditError(null);
                                 }}
-                                className="w-full sm:w-auto inline-flex items-center justify-center px-3 py-2 min-h-[40px] bg-white border border-[#DCE6E0] text-[#4B5563] font-semibold rounded-lg cursor-pointer hover:bg-gray-50 transition-colors"
+                                className="w-full sm:w-auto inline-flex items-center justify-center px-3 py-2 min-h-[40px] bg-white dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 text-[#4B5563] dark:text-[#D1D5DB] font-semibold rounded-lg cursor-pointer hover:bg-[#F8FAFC] dark:hover:bg-[#142920] transition-colors"
                               >
                                 Annuler
                               </button>
@@ -4528,16 +4534,16 @@ export function AfricaManagementPanel({
               {/* Opérations sensibles */}
               <section
                 data-testid="sensitive-operations-section"
-                className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden"
+                className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors"
               >
-                <div className="px-4 py-3 border-b border-[#DCE6E0] bg-[#F8FAFC]">
-                  <h4 className="font-display text-sm font-bold text-[#111827] break-normal hyphens-none">
+                <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0A0F12]">
+                  <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] break-normal hyphens-none">
                     Validation des opérations sensibles (FCFA)
                   </h4>
                 </div>
-                <div className="divide-y divide-[#E5E7EB]">
+                <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
                   {realOps.length === 0 ? (
-                    <p className="p-5 text-xs text-[#4B5563] text-center">
+                    <p className="p-5 text-xs text-[#4B5563] dark:text-[#9CA3AF] text-center">
                       Aucune opération financière sensible réelle enregistrée pour le moment.
                     </p>
                   ) : (
@@ -4566,7 +4572,7 @@ export function AfricaManagementPanel({
                               {isConfirmed ? (
                                 <span
                                   data-testid={`sensitive-op-badge-${op.id}`}
-                                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-[#ECFDF5] border border-[#A7DFC0] text-[#065F46]"
+                                  className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1B4D3E] text-[#1B4D3E] dark:text-[#34D399]"
                                 >
                                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                                   <span>Confirmée par Fondateur</span>
@@ -4574,7 +4580,7 @@ export function AfricaManagementPanel({
                               ) : isBlocked ? (
                                 <span
                                   data-testid={`sensitive-op-badge-${op.id}`}
-                                  className="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-[#FEF2F2] border border-[#FECACA] text-[#B91C1C]"
+                                  className="px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold bg-[#FEF2F2] dark:bg-[#2A1215] border border-[#FECACA] dark:border-[#7F1D1D] text-[#B91C1C] dark:text-[#FCA5A5]"
                                 >
                                   Bloquée / Rejetée
                                 </span>
@@ -4583,27 +4589,27 @@ export function AfricaManagementPanel({
                                   data-testid={`sensitive-op-badge-${op.id}`}
                                   className={`px-2.5 py-0.5 rounded-lg text-[11px] font-extrabold ${
                                     isProofReady
-                                      ? 'bg-[#ECFDF5] border border-[#A7DFC0] text-[#065F46]'
-                                      : 'bg-[#FFFBEB] border border-[#FCD34D] text-[#B45309]'
+                                      ? 'bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1B4D3E] text-[#1B4D3E] dark:text-[#34D399]'
+                                      : 'bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#F4C430]'
                                   }`}
                                 >
                                   {isProofReady ? 'Preuve vérifiée' : 'En attente de preuve'}
                                 </span>
                               )}
-                              <span className="font-mono-num text-[#4B5563]">
+                              <span className="font-mono-num text-[#4B5563] dark:text-[#9CA3AF]">
                                 {op.channel} · Réf {op.reference}
                               </span>
                             </div>
-                            <p className="font-bold text-sm text-[#111827] break-normal hyphens-none">
+                            <p className="font-bold text-sm text-[#111827] dark:text-[#F3F4F6] break-normal hyphens-none">
                               {op.title}
                             </p>
-                            <p className="text-[#4B5563] break-normal hyphens-none">
+                            <p className="text-[#4B5563] dark:text-[#9CA3AF] break-normal hyphens-none">
                               {op.verificationNote}
                             </p>
                           </div>
 
                           <div className="text-left md:text-right shrink-0">
-                            <p className="font-mono-num text-base font-extrabold text-[#111827]">
+                            <p className="font-mono-num text-base font-extrabold text-[#111827] dark:text-[#F3F4F6]">
                               {formatFcfa(op.amountFcfa)}
                             </p>
                           </div>
@@ -4615,7 +4621,7 @@ export function AfricaManagementPanel({
                               type="button"
                               data-testid={`sensitive-op-unblock-${op.id}`}
                               onClick={() => handleUnblockOperation(op.id)}
-                              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] bg-white hover:bg-[#FFFBEB] text-[#B45309] border-2 border-[#F59E0B] font-bold text-xs rounded-xl cursor-pointer transition-colors break-normal hyphens-none"
+                              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 min-h-[44px] bg-white dark:bg-[#182126] hover:bg-[#FFFBEB] dark:hover:bg-[#1E190E] text-[#92400E] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 font-bold text-xs rounded-xl cursor-pointer transition-colors break-normal hyphens-none"
                             >
                               <span>🔓 Débloquer / Réexaminer</span>
                             </button>
@@ -4626,7 +4632,7 @@ export function AfricaManagementPanel({
                               type="button"
                               data-testid={`sensitive-op-cancel-${op.id}`}
                               onClick={() => handleCancelConfirmedOperation(op.id)}
-                              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] bg-white hover:bg-[#F8FAFC] text-[#4B5563] border border-[#DCE6E0] font-semibold text-xs rounded-xl cursor-pointer transition-colors break-normal hyphens-none"
+                              className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 py-2 min-h-[38px] bg-white dark:bg-[#182126] hover:bg-[#F8FAFC] dark:hover:bg-[#142920] text-[#4B5563] dark:text-[#D1D5DB] border border-slate-200/80 dark:border-slate-800 font-semibold text-xs rounded-xl cursor-pointer transition-colors break-normal hyphens-none"
                             >
                               <span>↺ Annuler la confirmation</span>
                             </button>
@@ -4636,7 +4642,7 @@ export function AfricaManagementPanel({
                             <div className="space-y-1">
                               <label
                                 htmlFor={`sensitive-op-ref-${op.id}`}
-                                className="block text-[11px] font-bold text-[#111827]"
+                                className="block text-[11px] font-bold text-[#111827] dark:text-[#F3F4F6]"
                               >
                                 Référence opérateur vérifiée
                               </label>
@@ -4656,10 +4662,10 @@ export function AfricaManagementPanel({
                                   }
                                 }}
                                 placeholder="Ex. MTN-BZV-998877"
-                                className="w-full px-3 py-2.5 min-h-[42px] bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs font-mono-num text-[#111827]"
+                                className="w-full px-3 py-2.5 min-h-[42px] bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs font-mono-num text-[#111827] dark:text-[#F3F4F6]"
                               />
                               {cardError && (
-                                <p role="alert" className="text-[11px] font-semibold text-[#B91C1C]">
+                                <p role="alert" className="text-[11px] font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
                                   {cardError}
                                 </p>
                               )}
@@ -4675,7 +4681,7 @@ export function AfricaManagementPanel({
                                     isProofReady ? op.reference : undefined
                                   )
                                 }
-                                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] bg-[#0B5D3B] hover:bg-[#094A2F] text-white font-bold text-xs rounded-xl cursor-pointer transition-colors break-normal hyphens-none"
+                                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] font-bold text-xs rounded-xl cursor-pointer transition-colors break-normal hyphens-none"
                               >
                                 <span>✓ Vérifier preuve &amp; Confirmer</span>
                               </button>
@@ -4683,7 +4689,7 @@ export function AfricaManagementPanel({
                                 type="button"
                                 data-testid={`sensitive-op-block-${op.id}`}
                                 onClick={() => handleBlockOperation(op.id)}
-                                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] bg-[#FEF2F2] hover:bg-[#FEE2E2] text-[#B91C1C] border border-[#FECACA] font-bold text-xs rounded-xl cursor-pointer transition-colors break-normal hyphens-none"
+                                className="w-full inline-flex items-center justify-center gap-1.5 px-4 py-2.5 min-h-[44px] bg-[#FEF2F2] dark:bg-[#2A1215] hover:bg-[#FEE2E2] dark:hover:bg-[#3B181C] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D] font-bold text-xs rounded-xl cursor-pointer transition-colors break-normal hyphens-none"
                               >
                                 <span>✕ Bloquer / Rejeter</span>
                               </button>
@@ -4705,7 +4711,7 @@ export function AfricaManagementPanel({
               {auditNotice && (
                 <div
                   role="status"
-                  className="bg-[#F8FAFC] border border-[#A7DFC0] text-[#111827] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
+                  className="bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1B4D3E] text-[#1B4D3E] dark:text-[#34D399] rounded-xl px-4 py-2.5 text-xs font-semibold flex items-center justify-between gap-2"
                 >
                   <span>{auditNotice}</span>
                   <button
@@ -4719,12 +4725,12 @@ export function AfricaManagementPanel({
               )}
 
               {/* Protection anti-suppression du compte fondateur + Sauvegardes */}
-              <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 shadow-xs transition-colors">
                 <div>
-                  <h4 className="font-display text-sm font-bold text-[#111827]">
+                  <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                     Rapport complet du Journal d’Audit &amp; Sécurité
                   </h4>
-                  <p className="text-xs text-[#4B5563]">
+                  <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                     Copiez l’intégralité de la chronologie des actions pour vos archives ou transferts.
                   </p>
                 </div>
@@ -4739,7 +4745,7 @@ export function AfricaManagementPanel({
                       setAuditNotice('Impossible d’accéder au presse-papier sur ce navigateur.');
                     }
                   }}
-                  className="px-4 py-2 bg-[#14532d] hover:bg-[#0f3d22] text-white border border-[#14532d] font-bold text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
+                  className="px-4 py-2 bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] font-bold text-xs rounded-xl inline-flex items-center gap-1.5 cursor-pointer shadow-xs transition-colors"
                 >
                   <Copy className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Copier le rapport d’audit</span>
@@ -4747,15 +4753,15 @@ export function AfricaManagementPanel({
               </div>
 
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                <section className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-5 space-y-3 text-xs">
+                <section className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 space-y-3 text-xs shadow-xs transition-colors">
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="w-5 h-5 text-[#111827]" aria-hidden="true" />
-                    <h4 className="font-display text-sm font-bold text-[#111827]">
+                    <ShieldCheck className="w-5 h-5 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                       Protection anti-suppression du compte Fondateur
                     </h4>
                   </div>
-                  <p className="text-[#4B5563] leading-relaxed">
-                    Le compte <strong>Ndolom Amine ({FOUNDER_AUTHORITY_BADGE})</strong> possède un verrou structurel permanent. Toute tentative de suppression, d’écrasement par un administrateur délégué ou de rétrogradation est automatiquement rejetée et tracée ici.
+                  <p className="text-[#374151] dark:text-[#D1D5DB] leading-relaxed">
+                    Le compte <strong className="text-[#111827] dark:text-[#F3F4F6]">Ndolom Amine ({FOUNDER_AUTHORITY_BADGE})</strong> possède un verrou structurel permanent. Toute tentative de suppression, d’écrasement par un administrateur délégué ou de rétrogradation est automatiquement rejetée et tracée ici.
                   </p>
                   <button
                     type="button"
@@ -4767,21 +4773,21 @@ export function AfricaManagementPanel({
                       refreshAudit();
                       setAuditNotice(res.error || 'Protection vérifiée.');
                     }}
-                    className="px-4 py-2 bg-[#F8FAFC] border border-[#DCE6E0] text-[#B45309] font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-4 py-2 bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#F4C430] font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <Lock className="w-3.5 h-3.5" aria-hidden="true" />
                     <span>Vérifier le bouclier anti-suppression</span>
                   </button>
                 </section>
 
-                <section className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-5 space-y-3 text-xs">
+                <section className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 space-y-3 text-xs shadow-xs transition-colors">
                   <div className="flex items-center gap-2">
-                    <Save className="w-5 h-5 text-[#111827]" aria-hidden="true" />
-                    <h4 className="font-display text-sm font-bold text-[#111827]">
+                    <Save className="w-5 h-5 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                       Sauvegardes de gouvernance &amp; intégrité
                     </h4>
                   </div>
-                  <p className="text-[#4B5563]">
+                  <p className="text-[#374151] dark:text-[#D1D5DB]">
                     {backupMeta
                       ? `Dernière sauvegarde : ${backupMeta.lastBackupAt} · ${backupMeta.totalEntriesSaved} enregistrements · ${backupMeta.checksumLabel}`
                       : 'Aucune sauvegarde locale générée durant cette session.'}
@@ -4790,7 +4796,7 @@ export function AfricaManagementPanel({
                     <button
                       type="button"
                       onClick={() => handleCreateBackup(false)}
-                      className="px-3.5 py-2 bg-[#14532d] text-white font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <Save className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Sauvegarder en local</span>
@@ -4798,7 +4804,7 @@ export function AfricaManagementPanel({
                     <button
                       type="button"
                       onClick={() => handleCreateBackup(true)}
-                      className="px-3.5 py-2 bg-[#F8FAFC] border border-[#DCE6E0] text-[#111827] font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 bg-[#F8FAFC] dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 text-[#111827] dark:text-[#F3F4F6] font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" aria-hidden="true" />
                       <span>Exporter sauvegarde JSON</span>
@@ -4808,13 +4814,13 @@ export function AfricaManagementPanel({
               </div>
 
               {/* Journal d'audit horodaté et protégé */}
-              <section className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden">
-                <div className="px-4 py-3 border-b border-[#DCE6E0] bg-[#F8FAFC] flex flex-wrap items-center justify-between gap-2">
+              <section className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors">
+                <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0A0F12] flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h4 className="font-display text-sm font-bold text-[#111827]">
+                    <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                       Journal d’Audit horodaté &amp; protégé ({auditLog.length})
                     </h4>
-                    <p className="text-[11px] text-[#4B5563]">
+                    <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                       Historique en lecture seule (aucune suppression autorisée).
                     </p>
                   </div>
@@ -4835,10 +4841,10 @@ export function AfricaManagementPanel({
                         key={cat}
                         type="button"
                         onClick={() => setAuditFilter(cat)}
-                        className={`px-2 py-1 rounded text-[10px] font-bold border cursor-pointer ${
+                        className={`px-2 py-1 rounded text-[10px] font-bold border cursor-pointer transition-colors ${
                           auditFilter === cat
-                            ? 'bg-[#14532d] text-white border-[#14532d]'
-                            : 'bg-white text-[#4B5563] border-[#DCE6E0]'
+                            ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                            : 'bg-white dark:bg-[#182126] text-[#4B5563] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800'
                         }`}
                       >
                         {cat}
@@ -4847,7 +4853,7 @@ export function AfricaManagementPanel({
                   </div>
                 </div>
 
-                <div className="divide-y divide-[#E5E7EB] max-h-[380px] overflow-y-auto">
+                <div className="divide-y divide-slate-200/80 dark:divide-slate-800 max-h-[380px] overflow-y-auto">
                   {filteredAudit.map((entry) => (
                     <div
                       key={entry.id}
@@ -4855,19 +4861,19 @@ export function AfricaManagementPanel({
                     >
                       <div className="space-y-0.5">
                         <div className="flex flex-wrap items-center gap-1.5">
-                          <span className="font-mono-num text-[11px] text-[#4B5563]">
+                          <span className="font-mono-num text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                             {entry.timestamp}
                           </span>
-                          <span className="px-2 py-0.5 rounded bg-[#F8FAFC] text-[#065F46] border border-[#E5E7EB] text-[10px] font-bold">
+                          <span className="px-2 py-0.5 rounded bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#34D399] border border-[#A7DFC0] dark:border-[#1B4D3E] text-[10px] font-bold">
                             {entry.category}
                           </span>
-                          <strong className="text-[#111827]">{entry.action}</strong>
+                          <strong className="text-[#111827] dark:text-[#F3F4F6]">{entry.action}</strong>
                         </div>
-                        <p className="text-[#4B5563]">
+                        <p className="text-[#4B5563] dark:text-[#9CA3AF]">
                           {entry.actor} — {entry.details}
                         </p>
                       </div>
-                      <span className="px-2 py-0.5 rounded bg-[#F8FAFC] text-[#4B5563] text-[10px] font-semibold shrink-0 inline-flex items-center gap-1">
+                      <span className="px-2 py-0.5 rounded bg-[#F8FAFC] dark:bg-[#182126] text-[#4B5563] dark:text-[#D1D5DB] border border-slate-200/80 dark:border-slate-800 text-[10px] font-semibold shrink-0 inline-flex items-center gap-1">
                         <Lock className="w-3 h-3" aria-hidden="true" />
                         <span>Protégé</span>
                       </span>
@@ -4877,44 +4883,44 @@ export function AfricaManagementPanel({
               </section>
 
               {/* Fiche Officielle V2.3 */}
-              <section className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden shadow-xs">
-                <div className="bg-white text-[#111827] px-5 py-4 flex flex-wrap items-center justify-between gap-2">
+              <section className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors">
+                <div className="bg-[#F8FAFC] dark:bg-[#0A0F12] border-b border-slate-200/80 dark:border-slate-800 text-[#111827] dark:text-[#F3F4F6] px-5 py-4 flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-[#d97706] text-white text-[10px] font-extrabold uppercase">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded bg-[#D4AF37] text-[#111827] text-[10px] font-extrabold uppercase">
                       <Award className="w-3 h-3" aria-hidden="true" />
                       <span>Document Officiel {AFRINEXIA_OFFICIAL_V23.version}</span>
                     </span>
-                    <h4 className="font-display text-base sm:text-lg font-extrabold mt-1">
+                    <h4 className="font-display text-base sm:text-lg font-extrabold text-[#1B4D3E] dark:text-[#F4C430] mt-1">
                       {AFRINEXIA_OFFICIAL_V23.projectTitle}
                     </h4>
                   </div>
-                  <span className="text-xs text-[#B45309] font-semibold">
+                  <span className="text-xs text-[#92400E] dark:text-[#F4C430] font-semibold">
                     {AFRINEXIA_OFFICIAL_V23.issuedDate}
                   </span>
                 </div>
                 <div className="p-5 space-y-4 text-xs">
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3">
-                      <p className="text-[11px] text-[#4B5563] font-semibold">
+                    <div className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3">
+                      <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF] font-semibold">
                         Fondateur &amp; Propriétaire exclusif
                       </p>
-                      <p className="font-display text-sm font-bold text-[#111827] mt-0.5">
+                      <p className="font-display text-sm font-bold text-[#111827] dark:text-[#F3F4F6] mt-0.5">
                         {AFRINEXIA_OFFICIAL_V23.founder}
                       </p>
                     </div>
-                    <div className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3">
-                      <p className="text-[11px] text-[#4B5563] font-semibold">
+                    <div className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3">
+                      <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF] font-semibold">
                         Marché pilote officiel
                       </p>
-                      <p className="font-display text-sm font-bold text-[#111827] mt-0.5">
+                      <p className="font-display text-sm font-bold text-[#111827] dark:text-[#F3F4F6] mt-0.5">
                         {AFRINEXIA_OFFICIAL_V23.pilotLocation}
                       </p>
                     </div>
-                    <div className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3">
-                      <p className="text-[11px] text-[#B45309] font-semibold">
+                    <div className="bg-[#FFFBEB] dark:bg-[#1E190E] border border-amber-300/80 dark:border-amber-700/60 rounded-xl p-3">
+                      <p className="text-[11px] text-[#92400E] dark:text-[#F4C430] font-semibold">
                         Devise de gouvernance
                       </p>
-                      <p className="font-semibold text-[#B45309] mt-0.5">
+                      <p className="font-semibold text-[#92400E] dark:text-[#FDE68A] mt-0.5">
                         {AFRINEXIA_OFFICIAL_V23.governanceMotto}
                       </p>
                     </div>
@@ -4923,15 +4929,15 @@ export function AfricaManagementPanel({
                     {AFRINEXIA_OFFICIAL_V23.roadmap.map((item) => (
                       <div
                         key={item.step}
-                        className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3 space-y-1"
+                        className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 space-y-1"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-1.5">
-                          <p className="font-bold text-[#111827]">{item.step}</p>
-                          <span className="px-2 py-0.5 rounded bg-white border border-[#DCE6E0] text-[10px] font-bold text-[#0B5D3B]">
+                          <p className="font-bold text-[#111827] dark:text-[#F3F4F6]">{item.step}</p>
+                          <span className="px-2 py-0.5 rounded bg-white dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 text-[10px] font-bold text-[#1B4D3E] dark:text-[#34D399]">
                             {item.statusBadge}
                           </span>
                         </div>
-                        <p className="text-[#4B5563] leading-relaxed">{item.detail}</p>
+                        <p className="text-[#4B5563] dark:text-[#9CA3AF] leading-relaxed">{item.detail}</p>
                       </div>
                     ))}
                   </div>
@@ -4943,17 +4949,17 @@ export function AfricaManagementPanel({
       ) : (
         <>
           {/* Vue publique transparente (lecture ou profil Administrateur standard avant PIN Fondateur) */}
-          <section className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#DCE6E0] flex flex-wrap items-center justify-between gap-2">
-              <h3 className="font-display text-sm font-bold text-[#111827]">
+          <section className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors">
+            <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0A0F12] flex flex-wrap items-center justify-between gap-2">
+              <h3 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                 Déploiement progressif des 12 modules officiels
               </h3>
-              <span className="text-[11px] font-semibold text-[#111827] inline-flex items-center gap-1">
-                <FileText className="w-3.5 h-3.5" aria-hidden="true" />
+              <span className="text-[11px] font-semibold text-[#111827] dark:text-[#F3F4F6] inline-flex items-center gap-1">
+                <FileText className="w-3.5 h-3.5 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                 <span>Charte AFRINEXIA V2.3</span>
               </span>
             </div>
-            <div className="divide-y divide-[#E5E7EB]">
+            <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
               {ARTICLE_5_OFFICIAL_MODULES.map((mod) => {
                 const current = statusOverrides[mod.id] ?? mod.defaultStatus;
                 return (
@@ -4962,11 +4968,11 @@ export function AfricaManagementPanel({
                     className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
                   >
                     <div>
-                      <span className="font-mono-num text-[#4B5563] mr-2">
+                      <span className="font-mono-num text-[#4B5563] dark:text-[#9CA3AF] mr-2">
                         {String(mod.order).padStart(2, '0')}
                       </span>
-                      <strong className="text-[#111827]">{mod.name}</strong>
-                      <span className="text-[#4B5563] ml-2">— {mod.tagline}</span>
+                      <strong className="text-[#111827] dark:text-[#F3F4F6]">{mod.name}</strong>
+                      <span className="text-[#4B5563] dark:text-[#9CA3AF] ml-2">— {mod.tagline}</span>
                     </div>
 
                     {isLegacyAdmin && isModuleActivationAuthorized ? (
@@ -4983,7 +4989,7 @@ export function AfricaManagementPanel({
                               e.target.value as ModuleStatus
                             )
                           }
-                          className="px-3 py-1.5 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs font-semibold text-[#111827]"
+                          className="px-3 py-1.5 bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs font-semibold text-[#111827] dark:text-[#F3F4F6]"
                         >
                           {MODULE_STATUS_OPTIONS.map((opt) => (
                             <option key={opt.value} value={opt.value}>
@@ -5003,14 +5009,14 @@ export function AfricaManagementPanel({
                                 'disponible'
                               )
                             }
-                            className="px-3 py-1.5 bg-[#14532d] hover:bg-[#0f3d22] text-white border border-[#d97706] rounded-lg text-xs font-bold cursor-pointer"
+                            className="px-3 py-1.5 bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-lg text-xs font-bold cursor-pointer transition-colors"
                           >
                             Activer Disponible
                           </button>
                         )}
                       </div>
                     ) : (
-                      <span className="font-semibold text-[#111827]">
+                      <span className="font-semibold text-[#1B4D3E] dark:text-[#F4C430]">
                         {formatModuleStatusLabel(current)}
                       </span>
                     )}
@@ -5020,42 +5026,42 @@ export function AfricaManagementPanel({
             </div>
           </section>
 
-          <section className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#DCE6E0] flex items-center justify-between">
-              <h3 className="font-display text-sm font-bold text-[#111827]">
+          <section className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors">
+            <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0A0F12] flex items-center justify-between">
+              <h3 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                 Signalements &amp; Modération ({realReports.length})
               </h3>
-              <span className="text-xs text-[#4B5563]">News · Community · Call</span>
+              <span className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">News · Community · Call</span>
             </div>
-            <div className="divide-y divide-[#E5E7EB]">
+            <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
               {realReports.map((rep) => (
                 <div
                   key={rep.id}
                   className="px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs"
                 >
                   <div>
-                    <p className="font-semibold text-[#111827]">
+                    <p className="font-semibold text-[#111827] dark:text-[#F3F4F6]">
                       {rep.module} · {rep.targetTitle}
                     </p>
-                    <p className="text-[#4B5563] mt-0.5">
+                    <p className="text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
                       {rep.reason} · {rep.createdAt}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-semibold text-[#111827]">{rep.status}</span>
+                    <span className="font-semibold text-[#1B4D3E] dark:text-[#F4C430]">{rep.status}</span>
                     {isLegacyAdmin && rep.status === 'En attente' && (
                       <>
                         <button
                           type="button"
                           onClick={() => onResolveReport(rep.id, 'Examiné')}
-                          className="px-2.5 py-1.5 bg-[#14532d] text-white rounded-lg font-semibold cursor-pointer"
+                          className="px-2.5 py-1.5 bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-lg font-semibold cursor-pointer transition-colors"
                         >
                           Valider examen
                         </button>
                         <button
                           type="button"
                           onClick={() => onResolveReport(rep.id, 'Classé')}
-                          className="px-2.5 py-1.5 bg-[#F8FAFC] text-[#4B5563] border border-[#DCE6E0] rounded-lg font-semibold cursor-pointer"
+                          className="px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#182126] text-[#4B5563] dark:text-[#D1D5DB] border border-slate-200/80 dark:border-slate-800 rounded-lg font-semibold cursor-pointer"
                         >
                           Classer
                         </button>
@@ -5065,7 +5071,7 @@ export function AfricaManagementPanel({
                       <button
                         type="button"
                         onClick={() => onResolveReport(rep.id, 'En attente')}
-                        className="px-2.5 py-1.5 bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#B45309] border border-[#DCE6E0] rounded-lg font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
+                        className="px-2.5 py-1.5 bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#92400E] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 rounded-lg font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors"
                       >
                         <RotateCcw className="w-3 h-3" aria-hidden="true" />
                         <span>Rouvrir / Reprendre</span>
@@ -5083,13 +5089,13 @@ export function AfricaManagementPanel({
 
           {/* Vue publique/admin avant déverrouillage : uniquement statut des 12 modules, signalements et catégories d'utilisateurs */}
 
-          <section className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-[#DCE6E0]">
-              <h3 className="font-display text-sm font-bold text-[#111827]">
+          <section className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl overflow-hidden shadow-xs transition-colors">
+            <div className="px-4 py-3 border-b border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0A0F12]">
+              <h3 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                 Catégories d’utilisateurs &amp; Droits d’accès
               </h3>
             </div>
-            <div className="divide-y divide-[#E5E7EB]">
+            <div className="divide-y divide-slate-200/80 dark:divide-slate-800">
               {USER_CATEGORIES.map((cat) => {
                 const cap = getCategoryCapabilities(cat);
                 return (
@@ -5098,10 +5104,10 @@ export function AfricaManagementPanel({
                     className="px-4 py-3 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-2"
                   >
                     <div>
-                      <strong className="text-[#111827]">{cat}</strong>
-                      <p className="text-[#4B5563] mt-0.5">{cap.summary}</p>
+                      <strong className="text-[#111827] dark:text-[#F3F4F6]">{cat}</strong>
+                      <p className="text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">{cap.summary}</p>
                     </div>
-                    <span className="text-[11px] font-medium text-[#111827] shrink-0">
+                    <span className="text-[11px] font-medium text-[#1B4D3E] dark:text-[#F4C430] shrink-0">
                       {cap.canModerateEcosystem
                         ? 'Administration complète'
                         : cap.canPublishCatalog
@@ -5131,21 +5137,21 @@ export function AfricaManagementPanel({
         >
           <div
             data-modal-panel="true"
-            className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/50 rounded-2xl shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto p-5 space-y-4"
+            className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl shadow-2xl w-full max-w-md max-h-[85vh] overflow-y-auto p-5 space-y-4 transition-colors"
           >
-            <div className="flex items-start justify-between gap-3 border-b border-[#DCE6E0] pb-3">
+            <div className="flex items-start justify-between gap-3 border-b border-slate-200/80 dark:border-slate-800 pb-3">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="w-9 h-9 rounded-xl bg-[#14532d] text-[#fcd34d] flex items-center justify-center shrink-0">
+                <div className="w-9 h-9 rounded-xl bg-[#EBF7F0] dark:bg-[#142920] border border-slate-200/80 dark:border-slate-800 text-[#1B4D3E] dark:text-[#F4C430] flex items-center justify-center shrink-0">
                   <CheckCircle2 className="w-5 h-5" aria-hidden="true" />
                 </div>
                 <div>
                   <h4
                     id="module-activation-confirm-title"
-                    className="font-display text-base font-extrabold text-[#111827]"
+                    className="font-display text-base font-extrabold text-[#1B4D3E] dark:text-[#F4C430]"
                   >
                     Confirmer l’activation « Disponible »
                   </h4>
-                  <p className="text-[11px] font-semibold text-[#0B5D3B]">
+                  <p className="text-[11px] font-semibold text-[#1B4D3E] dark:text-[#34D399]">
                     Module {String(pendingModuleActivation.modOrder).padStart(2, '0')} ·{' '}
                     {pendingModuleActivation.modName}
                   </p>
@@ -5155,40 +5161,40 @@ export function AfricaManagementPanel({
                 type="button"
                 onClick={() => setPendingModuleActivation(null)}
                 aria-label="Fermer la fenêtre de confirmation"
-                className="p-1.5 rounded-lg text-[#4B5563] hover:text-[#111827] hover:bg-[#F1F5F9] cursor-pointer"
+                className="p-1.5 rounded-lg text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#111827] dark:hover:text-white hover:bg-[#F1F5F9] dark:hover:bg-[#182126] cursor-pointer"
               >
                 <X className="w-4 h-4" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="space-y-2.5 text-xs text-[#111827]">
-              <div className="bg-[#FAFDFB] border border-[#DCE6E0] rounded-xl p-3 space-y-1">
+            <div className="space-y-2.5 text-xs text-[#111827] dark:text-[#F3F4F6]">
+              <div className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 space-y-1">
                 <p>
                   Statut actuel :{' '}
-                  <strong className="text-[#B45309]">
+                  <strong className="text-[#B45309] dark:text-[#F4C430]">
                     {formatModuleStatusLabel(pendingModuleActivation.currentStatus)}
                   </strong>{' '}
                   → Nouveau statut :{' '}
-                  <strong className="text-[#065F46]">Disponible</strong>
+                  <strong className="text-[#1B4D3E] dark:text-[#34D399]">Disponible</strong>
                 </p>
-                <p className="text-[#4B5563]">
+                <p className="text-[#4B5563] dark:text-[#9CA3AF]">
                   Auteur enregistré dans l’audit :{' '}
-                  <strong className="text-[#111827]">{resolvedAdminAuthor}</strong>
+                  <strong className="text-[#111827] dark:text-[#F3F4F6]">{resolvedAdminAuthor}</strong>
                 </p>
               </div>
-              <p className="text-[#4B5563] leading-relaxed">
+              <p className="text-[#374151] dark:text-[#D1D5DB] leading-relaxed">
                 Cette action synchronisera immédiatement le badge « Disponible » sur l’accueil
                 public et dans les filtres (Tous / Dispo / Test / Prép.), avec horodatage dans le
                 journal d’audit.
               </p>
             </div>
 
-            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-[#DCE6E0]">
+            <div className="flex flex-col-reverse sm:flex-row sm:justify-end gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-800">
               <button
                 type="button"
                 data-testid="cancel-module-activation-btn"
                 onClick={() => setPendingModuleActivation(null)}
-                className="px-4 py-2.5 min-h-[42px] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#374151] border border-[#DCE6E0] rounded-xl text-xs font-bold cursor-pointer"
+                className="px-4 py-2.5 min-h-[42px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#F1F5F9] dark:hover:bg-[#142920] text-[#374151] dark:text-[#D1D5DB] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs font-bold cursor-pointer transition-colors"
               >
                 Annuler
               </button>
@@ -5204,9 +5210,9 @@ export function AfricaManagementPanel({
                     true
                   )
                 }
-                className="px-4 py-2.5 min-h-[42px] bg-[#14532d] hover:bg-[#0f3d22] text-white border border-[#d97706] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                className="px-4 py-2.5 min-h-[42px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-colors"
               >
-                <CheckCircle2 className="w-4 h-4 text-[#fcd34d]" aria-hidden="true" />
+                <CheckCircle2 className="w-4 h-4 text-[#F4C430]" aria-hidden="true" />
                 <span>Confirmer l’activation</span>
               </button>
             </div>

@@ -267,12 +267,12 @@ export function ProfileView({
 
   return (
     <div className="space-y-6 w-full max-w-full overflow-x-hidden break-normal hyphens-none p-0.5">
-      <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-5 sm:p-6 space-y-5 shadow-sm">
+      <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-5 shadow-xs transition-colors">
         <div>
-          <h2 className="font-display text-2xl font-bold text-[#111827] break-normal hyphens-none">
-            Profil & Services Communs
+          <h2 className="font-display text-2xl font-bold text-[#1B4D3E] dark:text-[#F4C430] break-normal hyphens-none">
+            Profil &amp; Services Communs
           </h2>
-          <p className="text-sm text-[#4B5563] mt-1">
+          <p className="text-sm text-[#374151] dark:text-[#D1D5DB] mt-1">
             Vos préférences sont partagées entre les {isVerifiedAdmin ? '12 modules' : '11 modules publics'} et enregistrées localement pour
             rester disponibles même hors-ligne.
           </p>
@@ -280,7 +280,7 @@ export function ProfileView({
 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div>
-            <label htmlFor="profile-name" className="block text-xs font-medium text-[#374151] mb-1">
+            <label htmlFor="profile-name" className="block text-xs font-medium text-[#374151] dark:text-[#D1D5DB] mb-1">
               Nom d’affichage
             </label>
             <input
@@ -289,12 +289,12 @@ export function ProfileView({
               value={userName}
               onChange={(e) => onChangeUserName(e.target.value)}
               placeholder="Votre nom"
-              className="w-full px-3.5 py-2.5 min-h-[42px] bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-sm font-medium text-[#111827]"
+              className="w-full px-3.5 py-2.5 min-h-[42px] bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-sm font-medium text-[#111827] dark:text-[#F3F4F6]"
             />
           </div>
 
           <div>
-            <label htmlFor="profile-category" className="block text-xs font-medium text-[#374151] mb-1">
+            <label htmlFor="profile-category" className="block text-xs font-medium text-[#374151] dark:text-[#D1D5DB] mb-1">
               Catégorie d’utilisateur
             </label>
             <select
@@ -305,7 +305,7 @@ export function ProfileView({
                 if (val === 'Administrateur') return;
                 onChangeCategory(val);
               }}
-              className="w-full px-3.5 py-2.5 min-h-[42px] bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-sm font-semibold text-[#111827] cursor-pointer"
+              className="w-full px-3.5 py-2.5 min-h-[42px] bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-sm font-semibold text-[#111827] dark:text-[#F3F4F6] cursor-pointer"
             >
               {isVerifiedAdmin && !isVisitorUser && (
                 <option value="Administrateur">Administrateur</option>
@@ -319,14 +319,14 @@ export function ProfileView({
           </div>
 
           <div>
-            <label htmlFor="profile-lang" className="block text-xs font-medium text-[#374151] mb-1">
+            <label htmlFor="profile-lang" className="block text-xs font-medium text-[#374151] dark:text-[#D1D5DB] mb-1">
               Langue principale
             </label>
             <select
               id="profile-lang"
               value={preferredLang}
               onChange={(e) => onChangePreferredLang(e.target.value)}
-              className="w-full px-3.5 py-2.5 min-h-[42px] bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-sm font-medium text-[#111827] cursor-pointer"
+              className="w-full px-3.5 py-2.5 min-h-[42px] bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-sm font-medium text-[#111827] dark:text-[#F3F4F6] cursor-pointer"
             >
               <option value="Français">Français</option>
               <option value="Lingala">Lingala</option>
@@ -337,12 +337,12 @@ export function ProfileView({
         </div>
 
         {/* Formulaire détaillé : Prénom, Nom, Téléphone, E-mail et ID AFRI-XXXXXX synchronisé vers PostgreSQL */}
-        <div className="pt-4 border-t border-amber-400/30 space-y-3">
+        <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800 space-y-3">
           <div>
-            <h3 className="font-display text-sm font-bold text-[#111827]">
+            <h3 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">
               Informations personnelles &amp; Identifiant AFRI CALL
             </h3>
-            <p className="text-xs text-[#4B5563] mt-0.5">
+            <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
               Ces informations permettent de vous identifier dans le réseau AFRINEXIA et d'apparaître automatiquement dans le module 03 AFRI CALL.
             </p>
           </div>
@@ -350,7 +350,7 @@ export function ProfileView({
           <form onSubmit={handleSaveProfileForm} className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               <div>
-                <label htmlFor="profile-firstname" className="block text-xs font-medium text-[#374151] mb-1">
+                <label htmlFor="profile-firstname" className="block text-xs font-medium text-[#374151] dark:text-[#D1D5DB] mb-1">
                   Prénom
                 </label>
                 <input
@@ -359,12 +359,12 @@ export function ProfileView({
                   value={firstName}
                   onChange={(e) => setFirstName(e.target.value)}
                   placeholder="Votre prénom"
-                  className="w-full px-3 py-2 bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 rounded-xl text-xs font-medium text-[#111827]"
+                  className="w-full px-3 py-2 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs font-medium text-[#111827] dark:text-[#F3F4F6]"
                 />
               </div>
 
               <div>
-                <label htmlFor="profile-lastname" className="block text-xs font-medium text-[#374151] mb-1">
+                <label htmlFor="profile-lastname" className="block text-xs font-medium text-[#374151] dark:text-[#D1D5DB] mb-1">
                   Nom
                 </label>
                 <input
@@ -373,12 +373,12 @@ export function ProfileView({
                   value={lastName}
                   onChange={(e) => setLastName(e.target.value)}
                   placeholder="Votre nom"
-                  className="w-full px-3 py-2 bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 rounded-xl text-xs font-medium text-[#111827]"
+                  className="w-full px-3 py-2 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs font-medium text-[#111827] dark:text-[#F3F4F6]"
                 />
               </div>
 
               <div>
-                <label htmlFor="profile-phone" className="block text-xs font-medium text-[#374151] mb-1">
+                <label htmlFor="profile-phone" className="block text-xs font-medium text-[#374151] dark:text-[#D1D5DB] mb-1">
                   Téléphone
                 </label>
                 <input
@@ -387,12 +387,12 @@ export function ProfileView({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="+242 ..."
-                  className="w-full px-3 py-2 bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 rounded-xl text-xs font-medium text-[#111827]"
+                  className="w-full px-3 py-2 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs font-medium text-[#111827] dark:text-[#F3F4F6]"
                 />
               </div>
 
               <div>
-                <label htmlFor="profile-email" className="block text-xs font-medium text-[#374151] mb-1">
+                <label htmlFor="profile-email" className="block text-xs font-medium text-[#374151] dark:text-[#D1D5DB] mb-1">
                   E-mail
                 </label>
                 <input
@@ -401,19 +401,19 @@ export function ProfileView({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="votre@email.com"
-                  className="w-full px-3 py-2 bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 rounded-xl text-xs font-medium text-[#111827]"
+                  className="w-full px-3 py-2 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs font-medium text-[#111827] dark:text-[#F3F4F6]"
                 />
               </div>
             </div>
 
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 bg-[#F8FAFC] p-3 rounded-xl border border-[#DCE6E0]">
-              <div className="flex items-center gap-2">
-                <span className="text-xs font-bold text-[#14532d]">Identifiant AFRI CALL :</span>
-                <span className="px-2.5 py-1 bg-white border border-[#0B5D3B]/40 rounded-lg text-xs font-mono font-bold text-[#111827]">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-3 bg-[#F8FAFC] dark:bg-[#0A0F12] p-3 sm:p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800 w-full min-w-0">
+              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                <span className="text-xs font-bold text-[#1B4D3E] dark:text-[#F4C430]">Identifiant AFRI CALL :</span>
+                <span className="px-2.5 py-1 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-lg text-xs font-mono font-bold text-[#111827] dark:text-[#F3F4F6] shrink-0">
                   {callProfile.afriCallId}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full lg:w-auto min-w-0">
                 <button
                   type="button"
                   onClick={async () => {
@@ -425,32 +425,32 @@ export function ProfileView({
                       // ignore
                     }
                   }}
-                  className="px-3 py-2 bg-white hover:bg-[#EBF7F0] text-[#14532d] border border-emerald-700 text-xs font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                  className="w-full px-3.5 py-2.5 min-h-[42px] bg-white dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 text-center cursor-pointer transition-colors"
                 >
-                  <Copy className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Copy className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>Copier mon ID</span>
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer shadow-sm"
+                  className="w-full px-4 py-2.5 min-h-[42px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 text-center cursor-pointer shadow-xs transition-colors"
                 >
-                  <Check className="w-3.5 h-3.5" aria-hidden="true" />
+                  <Check className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                   <span>Enregistrer le profil</span>
                 </button>
               </div>
             </div>
             {profileNotice && (
-              <p role="status" className="text-xs font-semibold text-[#14532d] bg-[#EBF7F0] border border-[#0B5D3B]/30 rounded-lg px-3 py-2">
+              <p role="status" className="text-xs font-semibold text-[#1B4D3E] dark:text-[#6EE7B7] bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1F4A37] rounded-lg px-3 py-2">
                 {profileNotice}
               </p>
             )}
           </form>
         </div>
 
-        <div className="pt-4 border-t border-amber-400/30 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div>
-            <p className="text-sm font-bold text-[#111827]">Mode Eco-Data (Connexion faible)</p>
-            <p className="text-xs text-[#4B5563] mt-0.5">
+        <div className="pt-4 border-t border-slate-200/80 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="min-w-0">
+            <p className="text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">Mode Eco-Data (Connexion faible)</p>
+            <p className="text-xs text-[#374151] dark:text-[#D1D5DB] mt-0.5">
               Allège l’interface, masque les images décoratives et demande à AFRI IA des
               réponses brèves.
             </p>
@@ -459,10 +459,10 @@ export function ProfileView({
             type="button"
             onClick={onToggleEcoMode}
             aria-pressed={ecoMode}
-            className={`px-4 py-2.5 min-h-[44px] rounded-xl text-xs font-semibold inline-flex items-center gap-2 border cursor-pointer shrink-0 transition-colors ${
+            className={`w-full sm:w-auto px-4 py-2.5 min-h-[44px] rounded-xl text-xs font-semibold inline-flex items-center justify-center gap-2 border cursor-pointer shrink-0 transition-colors ${
               ecoMode
-                ? 'bg-[#14532d] text-white border-[#d97706]'
-                : 'bg-[#F8FAFC] text-[#111827] border-emerald-700 hover:bg-[#EBF7F0]'
+                ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                : 'bg-[#F8FAFC] dark:bg-[#182126] text-[#1B4D3E] dark:text-[#F3F4F6] border-slate-200/80 dark:border-slate-800 hover:bg-[#EBF7F0] dark:hover:bg-[#142920]'
             }`}
           >
             <Zap className="w-4 h-4" aria-hidden="true" />
@@ -474,12 +474,12 @@ export function ProfileView({
         {isVerifiedAdmin && (
           <div
             data-testid="admin-official-logo-section"
-            className="pt-4 border-t border-[#E5E7EB] space-y-3"
+            className="pt-4 border-t border-slate-200/80 dark:border-slate-800 space-y-3"
           >
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-bold text-[#111827]">Logo officiel d'AFRINEXIA</p>
-                <p className="text-xs text-[#4B5563] mt-0.5">
+                <p className="text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430]">Logo officiel d'AFRINEXIA</p>
+                <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] mt-0.5">
                   Réservé à l’Administrateur : importez un logo personnalisé ou conservez le médaillon officiel actif par défaut pour tous les visiteurs.
                 </p>
               </div>
@@ -495,7 +495,7 @@ export function ProfileView({
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="px-4 py-2.5 min-h-[42px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer shadow-xs transition-colors"
+                  className="px-4 py-2.5 min-h-[42px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer shadow-xs transition-colors"
                 >
                   <ImageIcon className="w-4 h-4" aria-hidden="true" />
                   <span>Choisir le logo officiel depuis la galerie</span>
@@ -504,7 +504,7 @@ export function ProfileView({
                   <button
                     type="button"
                     onClick={() => onUpdateLogo(null)}
-                    className="px-3 py-2.5 min-h-[42px] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-[#374151] hover:text-[#111827] text-xs font-medium rounded-xl border border-emerald-700 inline-flex items-center gap-1.5 cursor-pointer"
+                    className="px-3 py-2.5 min-h-[42px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#F1F5F9] dark:hover:bg-[#1E292F] text-[#374151] dark:text-[#D1D5DB] hover:text-[#111827] dark:hover:text-white text-xs font-medium rounded-xl border border-slate-200/80 dark:border-slate-800 inline-flex items-center gap-1.5 cursor-pointer"
                     title="Rétablir le logo par défaut"
                   >
                     <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
@@ -514,59 +514,59 @@ export function ProfileView({
               </div>
             </div>
 
-            <div className="flex items-center gap-3 p-3 bg-[#F8FAFC] border border-[#0B5D3B]/40 rounded-xl">
-              <span className="text-xs font-medium text-[#4B5563] shrink-0">Aperçu du logo actuel :</span>
-              <OfficialLogo customLogo={customLogo} compact={true} theme="light" className="py-1 px-3 border border-[#0B5D3B]/40 rounded-xl" />
+            <div className="flex items-center gap-3 p-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl">
+              <span className="text-xs font-medium text-[#4B5563] dark:text-[#9CA3AF] shrink-0">Aperçu du logo actuel :</span>
+              <OfficialLogo customLogo={customLogo} compact={true} theme="light" className="py-1 px-3 border border-slate-200/80 dark:border-slate-800 rounded-xl" />
             </div>
           </div>
         )}
       </div>
 
-      <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm">
+      <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 sm:p-6 space-y-4 shadow-xs transition-colors">
         {/* Droits Administrateur & Gouvernance — strictement conditionné par session.isAdminVerified */}
         {isVerifiedAdmin && (
           <div
             data-testid="admin-rights-block"
-            className="p-4 rounded-xl bg-[#FFFBEB] border border-[#FCD34D] text-[#92400E] space-y-2 mb-2"
+            className="p-4 rounded-xl bg-[#FFFBEB] dark:bg-[#231E12] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#FDE68A] space-y-2 mb-2"
           >
             <div className="flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#B45309]" />
-              <h4 className="text-xs font-bold uppercase tracking-wide text-[#92400E]">
+              <ShieldCheck className="w-4 h-4 text-[#B45309] dark:text-[#F4C430]" />
+              <h4 className="text-xs font-bold uppercase tracking-wide text-[#92400E] dark:text-[#F4C430]">
                 Droits Administrateur &amp; Gouvernance vérifiés
               </h4>
             </div>
-            <p className="text-xs text-[#78350F] leading-relaxed">
+            <p className="text-xs text-[#78350F] dark:text-[#FDE68A] leading-relaxed">
               Session vérifiée : accès complet au pilotage du Module 12 (AFRI MANAGEMENT), modération de l’écosystème, gestion du logo officiel et publication administrative.
             </p>
           </div>
         )}
 
         <div>
-          <h3 className="font-display text-base font-bold text-[#111827]">
+          <h3 className="font-display text-base font-bold text-[#1B4D3E] dark:text-[#F4C430]">
             Droits et modules recommandés pour « {activeCategory} »
           </h3>
-          <p className="text-xs text-[#4B5563] mt-1">{capabilities.summary}</p>
+          <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] mt-1">{capabilities.summary}</p>
         </div>
 
-        <ul className="space-y-2 text-xs text-[#111827]">
+        <ul className="space-y-2 text-xs text-[#374151] dark:text-[#D1D5DB]">
           <li className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#14532d]" aria-hidden="true" />
+            <CheckCircle2 className="w-4 h-4 text-[#1B4D3E] dark:text-[#6EE7B7] shrink-0" aria-hidden="true" />
             <span>
               Authentification et paramètres unifiés sur les {isVerifiedAdmin ? '12 services' : '11 services publics'}.
             </span>
           </li>
           <li className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#14532d]" aria-hidden="true" />
+            <CheckCircle2 className="w-4 h-4 text-[#1B4D3E] dark:text-[#6EE7B7] shrink-0" aria-hidden="true" />
             <span>
-              Publication catalogue & réseau :{' '}
-              <strong>{capabilities.canPublishCatalog ? 'Autorisée' : 'Lecture & demandes'}</strong>
+              Publication catalogue &amp; réseau :{' '}
+              <strong className="text-[#111827] dark:text-[#F3F4F6]">{capabilities.canPublishCatalog ? 'Autorisée' : 'Lecture & demandes'}</strong>
             </span>
           </li>
           <li className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#14532d]" aria-hidden="true" />
+            <CheckCircle2 className="w-4 h-4 text-[#1B4D3E] dark:text-[#6EE7B7] shrink-0" aria-hidden="true" />
             <span>
-              Gouvernance & modération :{' '}
-              <strong>
+              Gouvernance &amp; modération :{' '}
+              <strong className="text-[#111827] dark:text-[#F3F4F6]">
                 {capabilities.canModerateEcosystem && isVerifiedAdmin ? 'Accès complet Administrateur' : 'Consultation transparente'}
               </strong>
             </span>
@@ -578,7 +578,7 @@ export function ProfileView({
             <button
               type="button"
               onClick={() => onOpenModule('africa-management')}
-              className="px-4 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer"
+              className="px-4 py-2 min-h-[40px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-semibold rounded-xl inline-flex items-center gap-2 cursor-pointer"
             >
               <span>Ouvrir AFRI MANAGEMENT (Gouvernance)</span>
               <ArrowRight className="w-3.5 h-3.5" aria-hidden="true" />
@@ -595,7 +595,7 @@ export function ProfileView({
                   onChangeCategory('Particulier');
                 }
               }}
-              className="px-4 py-2 min-h-[40px] bg-[#FFFBEB] hover:bg-[#FEF3C7] text-[#92400E] border border-[#FCD34D] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="px-4 py-2 min-h-[40px] bg-[#FFFBEB] dark:bg-[#231E12] hover:bg-[#FEF3C7] dark:hover:bg-[#2E2716] text-[#92400E] dark:text-[#F4C430] border border-amber-300/80 dark:border-amber-700/60 text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Lock className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Quitter le mode Admin</span>
@@ -614,7 +614,7 @@ export function ProfileView({
                 setAdminAuthError(null);
                 setShowAdminAuthForm((v) => !v);
               }}
-              className="px-3.5 py-2 min-h-[40px] bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#14532d] border border-emerald-700 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              className="px-3.5 py-2 min-h-[40px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 text-xs font-semibold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
             >
               <Lock className="w-3.5 h-3.5" aria-hidden="true" />
               <span>Accès Administration / Fondateur</span>
@@ -625,11 +625,11 @@ export function ProfileView({
         {!isVerifiedAdmin && showAdminAuthForm && (
           <div
             data-testid="profile-admin-auth-form"
-            className="bg-[#F8FAFC] border border-emerald-700/60 rounded-xl p-4 space-y-3"
+            className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 space-y-3"
           >
             <div className="flex items-center justify-between gap-2">
-              <strong className="text-xs font-bold text-[#111827] inline-flex items-center gap-1.5">
-                <Lock className="w-3.5 h-3.5 text-[#b45309]" aria-hidden="true" />
+              <strong className="text-xs font-bold text-[#111827] dark:text-[#F3F4F6] inline-flex items-center gap-1.5">
+                <Lock className="w-3.5 h-3.5 text-[#b45309] dark:text-[#F4C430]" aria-hidden="true" />
                 <span>
                   {pinConfigured
                     ? 'Authentification Administrateur requise'
@@ -643,19 +643,19 @@ export function ProfileView({
                   setAdminAuthError(null);
                 }}
                 aria-label="Fermer la connexion administrateur"
-                className="p-1 text-[#4B5563] hover:text-[#111827] cursor-pointer"
+                className="p-1 text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#111827] dark:hover:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-[#4B5563]">
+            <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">
               {pinConfigured
                 ? 'Saisissez votre code secret Administrateur / Fondateur pour débloquer les outils d’édition.'
                 : 'Définissez votre code secret sur cet appareil pour protéger les actions administrateur.'}
             </p>
             <div className="flex flex-col sm:flex-row sm:items-end gap-2.5">
               <div className="flex-1">
-                <label htmlFor="profile-admin-pin" className="block text-xs font-semibold text-[#111827] mb-1">
+                <label htmlFor="profile-admin-pin" className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1">
                   Code secret
                 </label>
                 <div className="relative">
@@ -674,13 +674,13 @@ export function ProfileView({
                       }
                     }}
                     placeholder="Votre code secret..."
-                    className="w-full pl-3 pr-9 py-2 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 text-[#111827] rounded-lg text-xs font-mono"
+                    className="w-full pl-3 pr-9 py-2 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 text-[#111827] dark:text-[#F3F4F6] rounded-lg text-xs font-mono"
                   />
                   <button
                     type="button"
                     onClick={() => setShowAdminPin((v) => !v)}
                     aria-label={showAdminPin ? 'Masquer le code' : 'Afficher le code'}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[#4B5563] hover:text-[#111827] cursor-pointer"
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#111827] dark:hover:text-white cursor-pointer"
                   >
                     {showAdminPin ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
                   </button>
@@ -688,7 +688,7 @@ export function ProfileView({
               </div>
               {!pinConfigured && (
                 <div className="flex-1">
-                  <label htmlFor="profile-admin-pin-confirm" className="block text-xs font-semibold text-[#111827] mb-1">
+                  <label htmlFor="profile-admin-pin-confirm" className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1">
                     Confirmer
                   </label>
                   <input
@@ -706,21 +706,21 @@ export function ProfileView({
                       }
                     }}
                     placeholder="Confirmer..."
-                    className="w-full px-3 py-2 bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 text-[#111827] rounded-lg text-xs font-mono"
+                    className="w-full px-3 py-2 bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 text-[#111827] dark:text-[#F3F4F6] rounded-lg text-xs font-mono"
                   />
                 </div>
               )}
               <button
                 type="button"
                 onClick={() => handleSubmitAdminAuth()}
-                className="px-4 py-2 min-h-[36px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-bold rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                className="px-4 py-2 min-h-[36px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-bold rounded-lg inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
               >
                 <Unlock className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>{pinConfigured ? 'Valider' : 'Enregistrer'}</span>
               </button>
             </div>
             {adminAuthError && (
-              <p role="alert" className="text-xs font-semibold text-[#B91C1C]">
+              <p role="alert" className="text-xs font-semibold text-[#B91C1C] dark:text-[#FCA5A5]">
                 {adminAuthError}
               </p>
             )}
@@ -733,11 +733,11 @@ export function ProfileView({
               key={mod.id}
               type="button"
               onClick={() => onOpenModule(mod.id)}
-              className="p-3.5 text-left bg-[#F8FAFC] hover:bg-[#EBF7F0] border border-emerald-700/50 hover:border-[#0B5D3B] rounded-xl transition-colors cursor-pointer"
+              className="p-3.5 text-left bg-[#F8FAFC] dark:bg-[#0A0F12] hover:bg-[#EBF7F0] dark:hover:bg-[#182126] border border-slate-200/80 dark:border-slate-800 hover:border-emerald-700/50 dark:hover:border-emerald-500/50 rounded-xl transition-colors cursor-pointer"
             >
-              <p className="font-display text-xs font-extrabold text-[#111827]">{mod.name}</p>
-              <p className="text-xs text-[#4B5563] mt-1 leading-relaxed">{mod.tagline}</p>
-              <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold leading-none text-[#14532d]">
+              <p className="font-display text-xs font-extrabold text-[#1B4D3E] dark:text-[#F4C430]">{mod.name}</p>
+              <p className="text-xs text-[#374151] dark:text-[#D1D5DB] mt-1 leading-relaxed">{mod.tagline}</p>
+              <span className="mt-2 inline-flex items-center gap-1 text-xs font-semibold leading-none text-[#1B4D3E] dark:text-[#6EE7B7]">
                 <span>Accéder</span>
                 <ArrowRight className="w-3 h-3" aria-hidden="true" />
               </span>
@@ -748,15 +748,15 @@ export function ProfileView({
 
       <div
         data-testid="profile-identity-settings-card"
-        className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-5 sm:p-6 space-y-4 shadow-sm"
+        className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 sm:p-6 space-y-4 shadow-xs transition-colors"
       >
         <div className="space-y-1">
-          <h3 className="font-display text-base font-bold text-[#111827] break-normal hyphens-none">
+          <h3 className="font-display text-base font-bold text-[#1B4D3E] dark:text-[#F4C430] break-normal hyphens-none">
             Identité &amp; Paramètres
           </h3>
           <p
             data-testid="profile-official-mention"
-            className="text-sm font-semibold text-[#14532d] break-normal hyphens-none"
+            className="text-sm font-semibold text-[#374151] dark:text-[#D1D5DB] break-normal hyphens-none"
           >
             AFRINEXIA — Brazzaville, République du Congo
           </p>
@@ -767,7 +767,7 @@ export function ProfileView({
             type="button"
             data-testid="privacy-policy-btn"
             onClick={() => setShowPrivacyModal(true)}
-            className="flex-1 px-4 py-2.5 min-h-[42px] bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#0B5D3B] border border-emerald-700 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            className="flex-1 px-4 py-2.5 min-h-[42px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
           >
             <ShieldCheck className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Politique de confidentialité</span>
@@ -780,7 +780,7 @@ export function ProfileView({
               setSupportCopied(false);
               setShowSupportModal(true);
             }}
-            className="flex-1 px-4 py-2.5 min-h-[42px] bg-[#14532d] hover:bg-[#0f3d22] text-white border border-[#14532d] rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            className="flex-1 px-4 py-2.5 min-h-[42px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
           >
             <Mail className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Contact support</span>
@@ -788,12 +788,12 @@ export function ProfileView({
         </div>
       </div>
 
-      <div className="bg-[#FEF2F2] border border-[#FECACA] rounded-2xl p-6 space-y-3">
+      <div className="bg-[#FEF2F2] dark:bg-[#241315] border border-[#FECACA] dark:border-[#7F1D1D] rounded-2xl p-6 space-y-3 transition-colors">
         <div>
-          <h3 className="font-display text-base font-bold text-[#991B1B]">
-            Fermeture de session & Sortie de l’écosystème
+          <h3 className="font-display text-base font-bold text-[#991B1B] dark:text-[#FCA5A5]">
+            Fermeture de session &amp; Sortie de l’écosystème
           </h3>
-          <p className="text-xs text-[#7F1D1D] mt-0.5">
+          <p className="text-xs text-[#7F1D1D] dark:text-[#FECACA] mt-0.5">
             Déconnectez-vous pour fermer la session en cours, couper toute lecture audio active et revenir à l’écran d’entrée.
           </p>
         </div>
@@ -842,21 +842,21 @@ export function PrivacyPolicyModal({ onClose }: { onClose: () => void }) {
     >
       <div
         data-testid="privacy-policy-dialog-panel"
-        className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/50 rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto overscroll-contain shadow-2xl"
+        className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto overscroll-contain shadow-2xl transition-colors"
       >
-        <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-xs border-b border-[#DCE6E0] px-4 sm:px-6 pt-4 pb-3 flex items-start justify-between gap-2.5 rounded-t-2xl">
+        <div className="sticky top-0 z-10 bg-white/95 dark:bg-[#12181B]/95 backdrop-blur-xs border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 pt-4 pb-3 flex items-start justify-between gap-2.5 rounded-t-2xl">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#EBF7F0] border border-[#A7DFC0] text-[#14532d] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1F4A37] text-[#1B4D3E] dark:text-[#6EE7B7] flex items-center justify-center shrink-0">
               <ShieldCheck className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <h3
                 id="privacy-modal-title"
-                className="font-display text-sm sm:text-base font-extrabold text-[#111827] leading-snug"
+                className="font-display text-sm sm:text-base font-extrabold text-[#1B4D3E] dark:text-[#F4C430] leading-snug"
               >
                 Politique de confidentialité
               </h3>
-              <p className="text-xs font-semibold text-[#0B5D3B] truncate">
+              <p className="text-xs font-semibold text-[#4B5563] dark:text-[#9CA3AF] truncate">
                 AFRINEXIA — Brazzaville, République du Congo
               </p>
             </div>
@@ -866,7 +866,7 @@ export function PrivacyPolicyModal({ onClose }: { onClose: () => void }) {
             data-testid="privacy-modal-close-top"
             onClick={onClose}
             aria-label="Fermer la politique de confidentialité"
-            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] rounded-xl bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#0B5D3B] border border-emerald-700 text-xs font-extrabold cursor-pointer transition-colors"
+            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] rounded-xl bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 text-xs font-extrabold cursor-pointer transition-colors"
           >
             <X className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Fermer</span>
@@ -874,7 +874,7 @@ export function PrivacyPolicyModal({ onClose }: { onClose: () => void }) {
         </div>
 
         <div className="px-4 sm:px-6 pt-5 pb-6 space-y-4">
-          <div className="space-y-3 text-xs sm:text-sm text-[#374151] leading-relaxed bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-4 sm:p-5">
+          <div className="space-y-3 text-xs sm:text-sm text-[#374151] dark:text-[#D1D5DB] leading-relaxed bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 sm:p-5">
             <p>
               <strong>1. Minimisation des données :</strong> AFRINEXIA fonctionne par défaut avec un identifiant de session et une catégorie de profil enregistrés localement sur votre appareil, sans collecte intrusive obligatoire.
             </p>
@@ -889,7 +889,7 @@ export function PrivacyPolicyModal({ onClose }: { onClose: () => void }) {
           <button
             type="button"
             onClick={onClose}
-            className="w-full px-4 py-2.5 min-h-[44px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs sm:text-sm font-bold rounded-xl cursor-pointer transition-colors"
+            className="w-full px-4 py-2.5 min-h-[44px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs sm:text-sm font-bold rounded-xl cursor-pointer transition-colors"
           >
             Fermer
           </button>
@@ -921,21 +921,21 @@ export function SupportContactModal({
     >
       <div
         data-testid="support-contact-dialog-panel"
-        className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/50 rounded-2xl max-w-md w-full max-h-[85vh] overflow-y-auto overscroll-contain shadow-2xl"
+        className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl max-w-md w-full max-h-[85vh] overflow-y-auto overscroll-contain shadow-2xl transition-colors"
       >
-        <div className="sticky top-0 z-10 bg-white/95 backdrop-blur-xs border-b border-[#DCE6E0] px-4 sm:px-6 pt-4 pb-3 flex items-start justify-between gap-2.5 rounded-t-2xl">
+        <div className="sticky top-0 z-10 bg-white/95 dark:bg-[#12181B]/95 backdrop-blur-xs border-b border-slate-200/80 dark:border-slate-800 px-4 sm:px-6 pt-4 pb-3 flex items-start justify-between gap-2.5 rounded-t-2xl">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-[#EBF7F0] border border-[#A7DFC0] text-[#14532d] flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1F4A37] text-[#1B4D3E] dark:text-[#6EE7B7] flex items-center justify-center shrink-0">
               <Mail className="w-5 h-5" aria-hidden="true" />
             </div>
             <div className="min-w-0">
               <h3
                 id="support-modal-title"
-                className="font-display text-sm sm:text-base font-extrabold text-[#111827] leading-snug"
+                className="font-display text-sm sm:text-base font-extrabold text-[#1B4D3E] dark:text-[#F4C430] leading-snug"
               >
                 Contact support AFRINEXIA
               </h3>
-              <p className="text-xs font-semibold text-[#0B5D3B] truncate">
+              <p className="text-xs font-semibold text-[#4B5563] dark:text-[#9CA3AF] truncate">
                 AFRINEXIA — Brazzaville, République du Congo
               </p>
             </div>
@@ -945,7 +945,7 @@ export function SupportContactModal({
             data-testid="support-modal-close-top"
             onClick={onClose}
             aria-label="Fermer le contact support"
-            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] rounded-xl bg-[#F8FAFC] hover:bg-[#EBF7F0] text-[#0B5D3B] border border-emerald-700 text-xs font-extrabold cursor-pointer transition-colors"
+            className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1.5 min-h-[38px] rounded-xl bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 text-xs font-extrabold cursor-pointer transition-colors"
           >
             <X className="w-4 h-4 shrink-0" aria-hidden="true" />
             <span>Fermer</span>
@@ -953,7 +953,7 @@ export function SupportContactModal({
         </div>
 
         <div className="px-4 sm:px-6 pt-5 pb-6 space-y-4">
-          <div className="space-y-3 text-xs sm:text-sm text-[#374151] bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-4 sm:p-5">
+          <div className="space-y-3 text-xs sm:text-sm text-[#374151] dark:text-[#D1D5DB] bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 sm:p-5">
             <p className="leading-relaxed">
               Une question sur l’écosystème, un signalement ou une demande d’accompagnement à Brazzaville ? Écrivez directement à l’équipe support :
             </p>
@@ -961,16 +961,16 @@ export function SupportContactModal({
               <a
                 href="mailto:support@afrinexia.africa"
                 data-testid="support-mailto-link"
-                className="w-full max-w-full min-w-0 flex items-center justify-center gap-2 bg-white hover:bg-[#EBF7F0] border-2 border-[#0B5D3B] focus:border-amber-500 rounded-xl px-3 py-2.5 min-h-[44px] font-mono font-bold text-[#14532d] text-xs sm:text-sm break-all text-center transition-colors shadow-2xs"
+                className="w-full max-w-full min-w-0 flex items-center justify-center gap-2 bg-white dark:bg-[#12181B] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2.5 min-h-[44px] font-mono font-bold text-[#1B4D3E] dark:text-[#F4C430] text-xs sm:text-sm break-all text-center transition-colors shadow-2xs"
               >
-                <Mail className="w-4 h-4 shrink-0 text-[#0B5D3B]" aria-hidden="true" />
+                <Mail className="w-4 h-4 shrink-0 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                 <span className="min-w-0 break-all">support@afrinexia.africa</span>
               </a>
               <button
                 type="button"
                 data-testid="support-copy-email-btn"
                 onClick={onCopy}
-                className="w-full px-3 py-2 min-h-[40px] bg-[#EBF7F0] hover:bg-[#D1FAE5] text-[#065F46] border border-emerald-700/30 rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
+                className="w-full px-3 py-2 min-h-[40px] bg-[#EBF7F0] dark:bg-[#142920] hover:bg-[#D1FAE5] dark:hover:bg-[#1C382B] text-[#1B4D3E] dark:text-[#6EE7B7] border border-[#A7DFC0] dark:border-[#1F4A37] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
               >
                 {supportCopied ? (
                   <>
@@ -985,7 +985,7 @@ export function SupportContactModal({
                 )}
               </button>
             </div>
-            <p className="text-xs text-[#4B5563]">
+            <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">
               Identifiant officiel : <strong>@afrinexia</strong> · Disponible du lundi au samedi.
             </p>
           </div>
@@ -993,7 +993,7 @@ export function SupportContactModal({
           <button
             type="button"
             onClick={onClose}
-            className="w-full px-4 py-2.5 min-h-[44px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs sm:text-sm font-bold rounded-xl cursor-pointer transition-colors"
+            className="w-full px-4 py-2.5 min-h-[44px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs sm:text-sm font-bold rounded-xl cursor-pointer transition-colors"
           >
             Fermer
           </button>

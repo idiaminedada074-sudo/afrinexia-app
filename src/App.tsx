@@ -30,6 +30,7 @@ import {
 import { loadOrCreateAfriCallProfile } from './utils/callHelpers';
 
 const LOGO_KEY = 'aa_custom_logo_v1';
+const THEME_MODE_KEY = 'aa_theme_mode_v1';
 
 function isAdminOnlyLocation(pathname: string, hash: string): boolean {
   const combined = `${pathname} ${hash}`.toLowerCase();
@@ -122,6 +123,11 @@ export default function App() {
     readUserPrefs(getSafeLocalStorage()).ecoMode
   );
 
+  const [themeMode, setThemeMode] = useState<'light' | 'dark'>(() => {
+    const saved = getSafeLocalStorage()?.getItem(THEME_MODE_KEY);
+    return saved === 'dark' ? 'dark' : 'light';
+  });
+
   const [statusOverrides, setStatusOverrides] = useState<Partial<Record<ModuleId, ModuleStatus>>>(() =>
     loadModuleStatusOverrides(getSafeLocalStorage())
   );
@@ -162,6 +168,15 @@ export default function App() {
       document.body.classList.remove('eco-mode');
     }
   }, [ecoMode]);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', themeMode === 'dark');
+    try {
+      getSafeLocalStorage()?.setItem(THEME_MODE_KEY, themeMode);
+    } catch {
+      // ignore
+    }
+  }, [themeMode]);
 
   useEffect(() => {
     const goOnline = () => setIsOffline(false);
@@ -356,29 +371,29 @@ export default function App() {
 
   if (!isEntered) {
     return (
-      <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#F4F7F5] text-[#111827] flex flex-col items-center justify-center p-4 sm:p-6 antialiased">
+      <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-[#F8FAFC] dark:bg-[#0A0F12] text-[#111827] dark:text-[#F3F4F6] flex flex-col items-center justify-center p-4 sm:p-6 antialiased transition-colors">
         {toastMessage && (
           <div
             role="status"
             data-testid="app-toast-banner"
             className="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-md pointer-events-none"
           >
-            <div className="bg-[#EBF7F0] border-2 border-[#0B5D3B] text-[#065F46] text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto text-center">
+            <div className="bg-[#EBF7F0] dark:bg-[#132A20] border border-slate-200/80 dark:border-slate-800 text-[#065F46] dark:text-[#6EE7B7] text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs pointer-events-auto text-center">
               {toastMessage}
             </div>
           </div>
         )}
-        <div className="max-w-md w-full bg-white text-[#111827] border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-3xl p-6 sm:p-8 shadow-lg space-y-6">
-          <OfficialLogo customLogo={customLogo} theme="light" className="mb-2 shadow-none border-none p-0 justify-center bg-transparent" />
+        <div className="max-w-md w-full bg-white dark:bg-[#12181B] text-[#111827] dark:text-[#F3F4F6] border border-slate-200/80 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-xs space-y-6">
+          <OfficialLogo customLogo={customLogo} theme="light" frameless className="mb-2 justify-center" />
           <div className="text-center space-y-1">
-            <p className="text-xs text-[#4B5563]">
+            <p className="text-xs text-[#4B5563] dark:text-[#D1D5DB]">
               Écosystème numérique intelligent · Pilote Brazzaville, République du Congo
             </p>
           </div>
 
           <div className="space-y-4">
             <div>
-              <label htmlFor="entry-name" className="block text-xs font-semibold text-[#111827] mb-1">
+              <label htmlFor="entry-name" className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1">
                 Votre nom ou identifiant de session
               </label>
               <input
@@ -387,19 +402,19 @@ export default function App() {
                 value={userName}
                 onChange={(e) => setUserName(e.target.value)}
                 placeholder="Ex. Visiteur Brazzaville"
-                className="w-full px-3.5 py-3 bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-sm font-medium text-[#111827] placeholder:text-[#6B7280]"
+                className="w-full px-3.5 py-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-sm font-medium text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]"
               />
             </div>
 
             <div>
-              <label htmlFor="entry-cat" className="block text-xs font-semibold text-[#111827] mb-1">
+              <label htmlFor="entry-cat" className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6] mb-1">
                 Profil utilisateur
               </label>
               <select
                 id="entry-cat"
                 value={userCategory}
                 onChange={(e) => handleChangeCategory(e.target.value as UserCategory)}
-                className="w-full px-3.5 py-3 bg-[#F8FAFC] border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-sm font-semibold text-[#111827] cursor-pointer"
+                className="w-full px-3.5 py-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-sm font-semibold text-[#111827] dark:text-[#F3F4F6] cursor-pointer"
               >
                 {PUBLIC_USER_CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -418,7 +433,7 @@ export default function App() {
             Entrer dans l'écosystème
           </button>
 
-          <p className="text-[11px] text-center text-[#4B5563]">
+          <p className="text-[11px] text-center text-[#4B5563] dark:text-[#D1D5DB]">
             En continuant, vous accédez aux 11 modules publics avec support mode Eco-Data et hors-ligne.
           </p>
         </div>
@@ -427,7 +442,7 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col bg-[#F4F7F5] text-[#111827] pb-16 md:pb-0 antialiased">
+    <div className="min-h-screen w-full max-w-full overflow-x-hidden flex flex-col bg-[#F8FAFC] dark:bg-[#0A0F12] text-[#111827] dark:text-[#F3F4F6] pb-16 md:pb-0 antialiased transition-colors">
       {isOffline && (
         <div
           role="status"
@@ -448,6 +463,8 @@ export default function App() {
         onSelectTab={handleSelectTab}
         onOpenModule={handleOpenModule}
         customLogo={customLogo}
+        themeMode={themeMode}
+        onToggleTheme={() => setThemeMode((m) => (m === 'dark' ? 'light' : 'dark'))}
       />
 
       {toastMessage && (
@@ -456,13 +473,19 @@ export default function App() {
           data-testid="app-toast-banner"
           className="fixed top-16 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-2rem)] max-w-xl pointer-events-none"
         >
-          <div className="bg-[#EBF7F0] border-2 border-[#0B5D3B] text-[#065F46] text-xs font-semibold px-4 py-2.5 rounded-xl shadow-lg pointer-events-auto">
+          <div className="bg-[#EBF7F0] dark:bg-[#132A20] border border-slate-200/80 dark:border-slate-800 text-[#065F46] dark:text-[#6EE7B7] text-xs font-semibold px-4 py-2.5 rounded-xl shadow-xs pointer-events-auto">
             {toastMessage}
           </div>
         </div>
       )}
 
-      <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 pb-24 sm:pb-12 overflow-x-hidden">
+      <main
+        className={`flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 ${
+          !activeModule && activeTab === 'accueil'
+            ? 'py-3 sm:py-6 pb-20 sm:pb-10'
+            : 'py-6 sm:py-8 pb-24 sm:pb-12'
+        } overflow-x-hidden`}
+      >
         {activeModule &&
         (activeModule !== 'africa-management' || isAdminVerified) ? (
           <ModuleContainer
@@ -482,7 +505,7 @@ export default function App() {
             onBack={() => {
               cancelActiveSpeech();
               setActiveModule(null);
-              setActiveTab('modules');
+              setActiveTab('accueil');
               window.scrollTo({ top: 0, behavior: 'auto' });
             }}
             onOpenModule={handleOpenModule}
@@ -512,16 +535,16 @@ export default function App() {
           />
         ) : activeTab === 'gouvernance' && isAdminVerified ? (
           <div className="space-y-4">
-            <div className="bg-[#14532d] border border-[#d97706] rounded-2xl p-6 shadow-sm">
-              <h2 className="font-display text-2xl font-extrabold text-white">
-                AFRI MANAGEMENT — Gouvernance & Transparence
+            <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-6 shadow-xs transition-colors">
+              <h2 className="font-display text-2xl font-extrabold text-[#1B4D3E] dark:text-[#F4C430]">
+                AFRI MANAGEMENT — Gouvernance &amp; Transparence
               </h2>
-              <p className="text-sm text-[#f3f4f6] mt-1">
+              <p className="text-sm text-[#374151] dark:text-[#D1D5DB] mt-1">
                 Pilotage progressif des 12 modules officiels, gestion des droits par catégorie
                 d’utilisateur et traitement des signalements.
               </p>
             </div>
-            <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-5 sm:p-6 shadow-sm">
+            <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xs transition-colors">
               <AfricaManagementPanel
                 userCategory={userCategory}
                 isAdminVerified={isAdminVerified}
@@ -547,6 +570,8 @@ export default function App() {
             onToggleEcoMode={() => setEcoMode((v) => !v)}
             statusOverrides={statusOverrides}
             onOpenModule={handleOpenModule}
+            onOpenProfile={() => handleSelectTab('profil')}
+            onOpenModulesList={() => handleSelectTab('modules')}
             showHero={activeTab === 'accueil'}
             customLogo={customLogo}
           />
@@ -577,7 +602,7 @@ export default function App() {
       />
 
       {/* Bottom Action Bar: Sortir & Déconnexion */}
-      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-3 flex items-center justify-between gap-3 bg-[#F4F7F5] border-t border-[#DCE6E0]">
+      <div className="max-w-7xl mx-auto w-full px-4 sm:px-6 py-3 flex items-center justify-between gap-3 bg-[#F8FAFC] dark:bg-[#0A0F12] border-t border-slate-200/80 dark:border-slate-800 transition-colors">
         <button
           type="button"
           onClick={() => {
@@ -590,7 +615,7 @@ export default function App() {
             }
             window.scrollTo({ top: 0, behavior: 'auto' });
           }}
-          className="flex-1 py-2.5 px-4 min-h-[44px] bg-white hover:bg-[#F1F5F9] text-[#111827] border border-[#CBD5E1] rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-98 transition-transform"
+          className="flex-1 py-2.5 px-4 min-h-[44px] bg-white dark:bg-[#12181B] hover:bg-[#F1F5F9] dark:hover:bg-[#1B2429] text-[#111827] dark:text-[#F3F4F6] border border-slate-200/80 dark:border-slate-800 rounded-xl text-xs sm:text-sm font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-2xs active:scale-98 transition-transform"
         >
           <span>← Sortir</span>
         </button>
@@ -603,8 +628,8 @@ export default function App() {
         </button>
       </div>
 
-      <footer className="border-t border-[#DCE6E0] bg-white py-6 px-4 text-center text-xs text-[#4B5563]">
-        <p className="font-display font-extrabold text-[#14532d]">
+      <footer className="border-t border-slate-200/80 dark:border-slate-800 bg-white dark:bg-[#12181B] py-6 px-4 text-center text-xs text-[#4B5563] dark:text-[#D1D5DB] transition-colors">
+        <p className="font-display font-extrabold text-[#14532d] dark:text-[#F4C430]">
           © 2027 AFRINEXIA — L'intelligence qui relie l'Afrique et le monde — Ensemble vers la réussite
         </p>
         <p className="mt-1">

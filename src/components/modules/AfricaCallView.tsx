@@ -2558,29 +2558,29 @@ export function AfricaCallPanel({
       <audio ref={remoteAudioRef} autoPlay playsInline className="hidden" />
 
       {/* En-tête Statut WebRTC P2P (EN TEST) & Éco-Data Brazzaville */}
-      <div className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+      <div className="bg-[#F8FAFC] dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 flex flex-col md:flex-row md:items-center justify-between gap-3 transition-colors">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="px-2.5 py-0.5 rounded-md bg-white text-[#111827] text-[11px] font-bold border border-[#DCE6E0]">
+            <span className="px-2.5 py-0.5 rounded-md bg-white dark:bg-[#12181B] text-[#111827] dark:text-[#F3F4F6] text-[11px] font-bold border border-slate-200/80 dark:border-slate-800">
               Mode Pilote Léger · Actif
             </span>
             <span
               data-testid="webrtc-status-badge"
-              className="px-2.5 py-0.5 rounded-md bg-[#FEF3C7] border border-[#F59E0B]/40 text-[#92400E] text-[11px] font-extrabold inline-flex items-center gap-1"
+              className="px-2.5 py-0.5 rounded-md bg-[#FFFBEB] dark:bg-[#2B210B] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#F4C430] text-[11px] font-extrabold inline-flex items-center gap-1"
             >
               <Radio className="w-3 h-3" aria-hidden="true" />
               <span>WebRTC P2P · EN TEST</span>
             </span>
-            <span className="px-2.5 py-0.5 rounded-md bg-[#F8FAFC] border border-[#DCE6E0] text-[#B45309] text-[11px] font-bold inline-flex items-center gap-1">
+            <span className="px-2.5 py-0.5 rounded-md bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 text-[#B45309] dark:text-[#F4C430] text-[11px] font-bold inline-flex items-center gap-1">
               <ShieldCheck className="w-3 h-3" aria-hidden="true" />
               <span>Connexion sécurisée · 0 publicité</span>
             </span>
           </div>
-          <p className="text-xs text-[#4B5563]">
+          <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">
             Permissions matérielles :{' '}
-            <span className="font-semibold text-[#111827]">{permissionState}</span>
+            <span className="font-semibold text-[#111827] dark:text-[#F3F4F6]">{permissionState}</span>
           </p>
-          <p className="text-[11px] text-[#4B5563]">
+          <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
             {turnConfigured
               ? `Relais TURN + STUN actif (${AFRI_CALL_STUN_SERVERS[0].urls}) · Codec `
               : `Serveur STUN gratuit (${AFRI_CALL_STUN_SERVERS[0].urls}) · Codec `}
@@ -2595,10 +2595,10 @@ export function AfricaCallPanel({
             data-testid="eco-data-call-toggle"
             onClick={() => setEcoDataCallEnabled((v) => !v)}
             aria-pressed={ecoDataCallEnabled}
-            className={`px-3 py-2 min-h-[40px] text-xs font-bold rounded-xl border cursor-pointer inline-flex items-center gap-1.5 ${
+            className={`px-3 py-2 min-h-[40px] text-xs font-bold rounded-xl border cursor-pointer inline-flex items-center gap-1.5 transition-colors ${
               ecoDataCallEnabled
-                ? 'bg-[#14532d] text-white border-[#14532d]'
-                : 'bg-white text-[#111827] border-[#DCE6E0]'
+                ? 'bg-[#1B4D3E] hover:bg-[#14532d] text-white border-[#1B4D3E]'
+                : 'bg-white dark:bg-[#12181B] text-[#111827] dark:text-[#F3F4F6] border-slate-200/80 dark:border-slate-800'
             }`}
           >
             <Wifi className="w-3.5 h-3.5" aria-hidden="true" />
@@ -2608,7 +2608,7 @@ export function AfricaCallPanel({
           <button
             type="button"
             onClick={() => void checkHardwarePermissions()}
-            className="px-3 py-2 min-h-[40px] text-xs font-bold rounded-xl bg-white border border-[#DCE6E0] text-[#111827] hover:bg-[#EBF7F0] cursor-pointer"
+            className="px-3 py-2 min-h-[40px] text-xs font-bold rounded-xl bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 text-[#111827] dark:text-[#F3F4F6] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] cursor-pointer transition-colors"
           >
             Vérifier Micro
           </button>
@@ -2619,22 +2619,22 @@ export function AfricaCallPanel({
       <section
         aria-label="Identifiant permanent et confidentialité AFRI CALL"
         data-testid="afri-call-identity-card"
-        className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-3.5 shadow-sm"
+        className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-3.5 shadow-xs transition-colors"
       >
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div className="space-y-1">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] uppercase tracking-wider font-extrabold text-[#14532d]">
+              <span className="text-[11px] uppercase tracking-wider font-extrabold text-[#1B4D3E] dark:text-[#F4C430]">
                 Mon ID AFRI CALL permanent
               </span>
               <span
                 data-testid="ws-connection-badge"
                 className={`px-2 py-0.5 rounded-md text-[11px] font-bold inline-flex items-center gap-1 border ${
                   wsState === 'connected'
-                    ? 'bg-[#DEF7EC] text-[#03543F] border-[#84E1BC]'
+                    ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#065F46] dark:text-[#6EE7B7] border-[#A7DFC0] dark:border-[#1B4D3E]'
                     : wsState === 'reconnecting' || wsState === 'connecting'
-                    ? 'bg-[#FEF3C7] text-[#92400E] border-[#F59E0B]/40'
-                    : 'bg-[#FEF2F2] text-[#B91C1C] border-[#FED7D7]'
+                    ? 'bg-[#FFFBEB] dark:bg-[#2B210B] text-[#92400E] dark:text-[#F4C430] border-amber-300/80 dark:border-amber-700/60'
+                    : 'bg-[#FEF2F2] dark:bg-[#2C1414] text-[#B91C1C] dark:text-[#FCA5A5] border-[#FECACA] dark:border-[#7F1D1D]'
                 }`}
               >
                 {wsState === 'connected' ? (
@@ -2654,22 +2654,22 @@ export function AfricaCallPanel({
                   </>
                 )}
               </span>
-              <span className="px-2 py-0.5 rounded-md bg-[#F8FAFC] border border-[#DCE6E0] text-[10px] font-bold text-[#4B5563]">
+              <span className="px-2 py-0.5 rounded-md bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 text-[10px] font-bold text-[#4B5563] dark:text-[#9CA3AF]">
                 {profileSyncBackend === 'postgresql'
                   ? 'Profil sauvegardé (PostgreSQL + local)'
                   : 'Profil sauvegardé localement'}
               </span>
             </div>
-            <p className="text-xs text-[#4B5563]">
+            <p className="text-xs text-[#374151] dark:text-[#D1D5DB]">
               Partagez cet identifiant unique permanent pour recevoir des appels directs depuis Android ou navigateur.
             </p>
           </div>
 
           <div className="flex flex-col items-stretch sm:items-end gap-1.5">
-            <div className="flex flex-wrap items-center gap-2 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl px-3 py-2">
+            <div className="flex flex-wrap items-center gap-2 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2">
               <p
                 data-testid="my-afri-call-id"
-                className="font-mono text-base font-extrabold text-[#14532d] select-all tracking-wider"
+                className="font-mono text-base font-extrabold text-[#1B4D3E] dark:text-[#F4C430] select-all tracking-wider"
               >
                 {displayedId}
               </p>
@@ -2680,7 +2680,7 @@ export function AfricaCallPanel({
                 onClick={() => void handleCopyMyId()}
                 data-testid="copy-my-id-btn"
                 aria-label="Copier mon ID AFRI CALL"
-                className="px-3 py-1.5 min-h-[34px] bg-[#14532d] hover:bg-[#0f3d22] text-white rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40"
+                className="px-3 py-1.5 min-h-[34px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer disabled:opacity-40 transition-colors"
               >
                 {copiedId ? (
                   <>
@@ -2701,7 +2701,7 @@ export function AfricaCallPanel({
                 onClick={() => setConfirmRegenerateId((v) => !v)}
                 data-testid="regenerate-id-btn"
                 aria-label="Régénérer mon ID AFRI CALL"
-                className="px-2.5 py-1.5 min-h-[34px] bg-white hover:bg-[#FEF2F2] text-[#4B5563] hover:text-[#991B1B] border border-[#DCE6E0] rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40"
+                className="px-2.5 py-1.5 min-h-[34px] bg-white dark:bg-[#182126] hover:bg-[#FEF2F2] dark:hover:bg-[#2C1414] text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#991B1B] dark:hover:text-[#FCA5A5] border border-slate-200/80 dark:border-slate-800 rounded-lg text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer disabled:opacity-40 transition-colors"
               >
                 <RefreshCw className="w-3 h-3" aria-hidden="true" />
                 <span>Régénérer mon ID</span>
@@ -2714,8 +2714,8 @@ export function AfricaCallPanel({
                 data-testid="copy-id-feedback"
                 className={`text-[11px] font-semibold ${
                   copyFeedback.startsWith('Copie bloquée')
-                    ? 'text-[#B45309]'
-                    : 'text-[#065F46]'
+                    ? 'text-[#B45309] dark:text-[#F4C430]'
+                    : 'text-[#065F46] dark:text-[#6EE7B7]'
                 }`}
               >
                 {copyFeedback}
@@ -2729,9 +2729,9 @@ export function AfricaCallPanel({
           <div
             role="alert"
             data-testid="regenerate-id-confirm-box"
-            className="bg-[#FEF2F2] border border-[#FECACA] rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
+            className="bg-[#FEF2F2] dark:bg-[#2C1414] border border-[#FECACA] dark:border-[#7F1D1D] rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs"
           >
-            <span className="font-semibold text-[#991B1B]">
+            <span className="font-semibold text-[#991B1B] dark:text-[#FCA5A5]">
               Régénérer votre identifiant AFRI CALL rendra votre ancien code ({displayedId}) injoignable. Continuer ?
             </span>
             <div className="flex items-center gap-2 shrink-0">
@@ -2747,7 +2747,7 @@ export function AfricaCallPanel({
                 type="button"
                 data-testid="cancel-regenerate-id-btn"
                 onClick={() => setConfirmRegenerateId(false)}
-                className="px-3 py-1.5 bg-white border border-[#DCE6E0] text-[#111827] text-[11px] font-bold rounded-lg cursor-pointer"
+                className="px-3 py-1.5 bg-white dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 text-[#111827] dark:text-[#F3F4F6] text-[11px] font-bold rounded-lg cursor-pointer"
               >
                 Annuler
               </button>
@@ -2756,11 +2756,11 @@ export function AfricaCallPanel({
         )}
 
         {/* Nom affiché + Interrupteur de confidentialité contacts uniquement */}
-        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-[#E5EDE8] items-center">
+        <div className="grid grid-cols-1 md:grid-cols-12 gap-3 pt-2 border-t border-slate-200/80 dark:border-slate-800 items-center">
           <div className="md:col-span-5 space-y-1">
             <label
               htmlFor="afri-call-display-name"
-              className="block text-[11px] font-bold text-[#111827]"
+              className="block text-[11px] font-bold text-[#111827] dark:text-[#F3F4F6]"
             >
               Votre nom affiché aux correspondants
             </label>
@@ -2772,19 +2772,19 @@ export function AfricaCallPanel({
               value={callerDisplayName}
               onChange={(e) => setCallerDisplayName(e.target.value)}
               placeholder={callerDisplayName || "Nom complet ou d'affichage"}
-              className="w-full px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs"
+              className="w-full px-3 py-2 min-h-[40px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]"
             />
           </div>
 
-          <div className="md:col-span-7 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl px-3.5 py-2.5">
+          <div className="md:col-span-7 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl px-3.5 py-2.5">
             <div className="space-y-0.5 min-w-0">
               <div className="flex items-center gap-1.5">
-                <Shield className="w-3.5 h-3.5 text-[#14532d] shrink-0" aria-hidden="true" />
-                <span className="text-xs font-bold text-[#111827]">
+                <Shield className="w-3.5 h-3.5 text-[#1B4D3E] dark:text-[#F4C430] shrink-0" aria-hidden="true" />
+                <span className="text-xs font-bold text-[#111827] dark:text-[#F3F4F6]">
                   Autoriser uniquement mes contacts à m&apos;appeler
                 </span>
               </div>
-              <p className="text-[11px] text-[#4B5563]">
+              <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                 {permanentProfile.contactsOnly
                   ? `Protection active : seuls vos ${allowedContactIds.length} contacts avec ID AFRI-XXXXXX peuvent vous joindre.`
                   : 'Tout correspondant disposant de votre ID AFRI-XXXXXX peut vous appeler.'}
@@ -2797,10 +2797,10 @@ export function AfricaCallPanel({
               aria-checked={permanentProfile.contactsOnly}
               data-testid="contacts-only-toggle"
               onClick={handleToggleContactsOnly}
-              className={`px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-extrabold border shrink-0 cursor-pointer ${
+              className={`px-3.5 py-2 min-h-[38px] rounded-xl text-xs font-extrabold border shrink-0 cursor-pointer transition-colors ${
                 permanentProfile.contactsOnly
-                  ? 'bg-[#14532d] text-white border-[#14532d]'
-                  : 'bg-white text-[#374151] border-[#DCE6E0]'
+                  ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                  : 'bg-white dark:bg-[#182126] text-[#374151] dark:text-[#D1D5DB] border-slate-200/80 dark:border-slate-800'
               }`}
             >
               {permanentProfile.contactsOnly ? 'Activé' : 'Désactivé'}
@@ -2815,11 +2815,11 @@ export function AfricaCallPanel({
           role="alertdialog"
           aria-label="Appel entrant AFRI CALL"
           data-testid="incoming-call-banner"
-          className="bg-[#ECFDF5] border-2 border-[#059669] rounded-2xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+          className="bg-[#EBF7F0] dark:bg-[#142920] border border-emerald-700/60 dark:border-emerald-500/60 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="space-y-1">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#059669] text-white text-[11px] font-extrabold">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md bg-[#1B4D3E] text-white text-[11px] font-extrabold border border-[#1B4D3E]">
                 <PhoneIncoming className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>
                   {incomingInvite.mediaType === 'video'
@@ -2827,14 +2827,14 @@ export function AfricaCallPanel({
                     : 'Appel audio entrant (WebRTC)'}
                 </span>
               </span>
-              <span className="font-mono-num text-[11px] font-bold text-[#065F46]">
+              <span className="font-mono-num text-[11px] font-bold text-[#065F46] dark:text-[#6EE7B7]">
                 {incomingInvite.fromPeerId}
               </span>
             </div>
-            <p className="font-display text-lg font-extrabold text-[#111827]">
+            <p className="font-display text-lg font-extrabold text-[#111827] dark:text-[#F3F4F6]">
               {incomingInvite.fromName}
             </p>
-            <p className="text-xs text-[#4B5563]">
+            <p className="text-xs text-[#374151] dark:text-[#D1D5DB]">
               {incomingInvite.fromCity} · Liaison P2P directe · 0 publicité
             </p>
           </div>
@@ -2844,7 +2844,7 @@ export function AfricaCallPanel({
               type="button"
               onClick={() => void acceptIncomingCall(incomingInvite.mediaType === 'video')}
               data-testid="accept-incoming-call-btn"
-              className="px-4 py-2.5 min-h-[42px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2.5 min-h-[42px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
             >
               <PhoneCall className="w-4 h-4" aria-hidden="true" />
               <span>
@@ -2856,7 +2856,7 @@ export function AfricaCallPanel({
               <button
                 type="button"
                 onClick={() => void acceptIncomingCall(false)}
-                className="px-3.5 py-2.5 min-h-[42px] bg-white border border-[#059669] text-[#065F46] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-3.5 py-2.5 min-h-[42px] bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 text-[#1B4D3E] dark:text-[#F4C430] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Phone className="w-3.5 h-3.5" aria-hidden="true" />
                 <span>Audio seul</span>
@@ -2882,7 +2882,7 @@ export function AfricaCallPanel({
           role="region"
           aria-label="Appel en cours AFRI CALL"
           data-testid="active-call-panel"
-          className="bg-white text-[#111827] rounded-2xl p-5 border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 space-y-4 shadow-md"
+          className="bg-white dark:bg-[#12181B] text-[#111827] dark:text-[#F3F4F6] rounded-2xl p-5 border border-slate-200/80 dark:border-slate-800 space-y-4 shadow-xs transition-colors"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-1">
@@ -2909,39 +2909,39 @@ export function AfricaCallPanel({
                       : 'Connexion WebRTC P2P en cours...'}
                   </span>
                 </span>
-                <span className="font-mono-num text-[11px] text-[#4B5563] font-semibold">
+                <span className="font-mono-num text-[11px] text-[#4B5563] dark:text-[#9CA3AF] font-semibold">
                   {activeCall.remotePeerId}
                 </span>
               </div>
-              <h3 className="font-display text-xl font-extrabold">{activeCall.remoteName}</h3>
-              <p className="text-xs text-[#4B5563]">
+              <h3 className="font-display text-xl font-extrabold text-[#1B4D3E] dark:text-[#F4C430]">{activeCall.remoteName}</h3>
+              <p className="text-xs text-[#374151] dark:text-[#D1D5DB]">
                 {activeCall.mode} · {activeCallSummary.bandwidthLabel}
               </p>
-              <p className="text-[11px] text-[#B45309]">
+              <p className="text-[11px] text-[#B45309] dark:text-[#F4C430]">
                 {activeCall.statusDetail} · ICE: {activeCall.iceState}
               </p>
             </div>
 
             <div className="flex flex-col sm:items-end gap-1.5 min-w-0 w-full sm:w-auto sm:shrink-0">
               <div className="text-left sm:text-right">
-                <p className="text-[11px] uppercase tracking-wider text-[#4B5563] font-semibold">
+                <p className="text-[11px] uppercase tracking-wider text-[#4B5563] dark:text-[#9CA3AF] font-semibold">
                   Durée réelle d’appel
                 </p>
                 <p
                   data-testid="active-call-timer"
-                  className="font-mono-num text-2xl font-extrabold text-[#B45309]"
+                  className="font-mono-num text-2xl font-extrabold text-[#B45309] dark:text-[#F4C430]"
                 >
                   {activeCall.phase === 'connected'
                     ? formatTimerClock(activeCall.elapsedSeconds)
                     : '00:00'}
                 </p>
-                <p className="text-[11px] text-[#4B5563]">Démarré à {activeCall.startedAtLabel}</p>
+                <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">Démarré à {activeCall.startedAtLabel}</p>
               </div>
 
               {/* Carte de qualité du signal WebRTC */}
               <div
                 data-testid="active-call-network-quality"
-                className="flex items-center justify-between gap-2 px-3 py-2.5 w-full rounded-xl border border-gray-200 bg-gray-50/70 box-border"
+                className="flex items-center justify-between gap-2 px-3 py-2.5 w-full rounded-xl border border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0A0F12] box-border"
               >
                 {/* Icône de barres de signal (ne rétrécit jamais) */}
                 <div className="flex items-end gap-1 shrink-0" aria-hidden="true">
@@ -2963,7 +2963,7 @@ export function AfricaCallPanel({
                             : networkQuality.tier === 'fair'
                             ? 'bg-amber-500'
                             : 'bg-red-600'
-                          : 'bg-gray-300'
+                          : 'bg-gray-300 dark:bg-gray-700'
                       }`}
                     />
                   ))}
@@ -2971,12 +2971,12 @@ export function AfricaCallPanel({
 
                 {/* État du réseau (s'adapte proprement à l'espace disponible) */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs leading-tight font-semibold text-gray-900 break-words">
+                  <p className="text-xs leading-tight font-semibold text-[#111827] dark:text-[#F3F4F6] break-words">
                     {activeCall.phase === 'reconnecting'
                       ? 'Réseau instable (reconnexion)'
                       : networkQuality.label}
                   </p>
-                  <p className="text-xs leading-tight text-gray-500 mt-0.5 truncate">
+                  <p className="text-xs leading-tight text-[#4B5563] dark:text-[#9CA3AF] mt-0.5 truncate">
                     {activeCall.mediaType === 'video'
                       ? 'Vidéo + Opus'
                       : networkQuality.codecLabel}
@@ -2985,7 +2985,7 @@ export function AfricaCallPanel({
 
                 {/* Latence en ms (reste toujours sur une seule ligne) */}
                 {activeCall.phase !== 'reconnecting' && networkQuality.rttMs !== null && (
-                  <span className="shrink-0 whitespace-nowrap font-mono-num text-xs font-medium text-gray-600 bg-white px-2 py-1 rounded-md border border-gray-200">
+                  <span className="shrink-0 whitespace-nowrap font-mono-num text-xs font-medium text-[#374151] dark:text-[#D1D5DB] bg-white dark:bg-[#182126] px-2 py-1 rounded-md border border-slate-200/80 dark:border-slate-800">
                     {networkQuality.rttMs} ms
                   </span>
                 )}
@@ -3021,15 +3021,15 @@ export function AfricaCallPanel({
             </div>
           )}
 
-          <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-[#DCE6E0]">
+          <div className="flex flex-wrap items-center gap-2.5 pt-2 border-t border-slate-200/80 dark:border-slate-800">
             <button
               type="button"
               onClick={toggleActiveMic}
               aria-pressed={activeCall.muted}
-              className={`px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border ${
+              className={`px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border transition-colors ${
                 activeCall.muted
-                  ? 'bg-[#FEF2F2] text-[#B91C1C] border-[#FED7D7]'
-                  : 'bg-[#F8FAFC] text-[#111827] border-[#DCE6E0] hover:bg-[#F1F5F9]'
+                  ? 'bg-[#FEF2F2] dark:bg-[#2C1414] text-[#B91C1C] dark:text-[#FCA5A5] border-[#FECACA] dark:border-[#7F1D1D]'
+                  : 'bg-[#F8FAFC] dark:bg-[#182126] text-[#111827] dark:text-[#F3F4F6] border-slate-200/80 dark:border-slate-800 hover:bg-[#F1F5F9] dark:hover:bg-[#1F2A30]'
               }`}
             >
               {activeCall.muted ? (
@@ -3050,7 +3050,7 @@ export function AfricaCallPanel({
                 type="button"
                 onClick={toggleActiveCamera}
                 aria-pressed={!activeCall.cameraEnabled}
-                className="px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border bg-[#F8FAFC] text-[#111827] border-[#DCE6E0] hover:bg-[#F1F5F9]"
+                className="px-4 py-2.5 min-h-[42px] rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer border bg-[#F8FAFC] dark:bg-[#182126] text-[#111827] dark:text-[#F3F4F6] border-slate-200/80 dark:border-slate-800 hover:bg-[#F1F5F9] dark:hover:bg-[#1F2A30] transition-colors"
               >
                 {activeCall.cameraEnabled ? (
                   <>
@@ -3091,7 +3091,7 @@ export function AfricaCallPanel({
           ref={callNoticeRef}
           role="status"
           data-testid="call-notice-banner"
-          className="bg-[#FFFBEB] border border-[#F59E0B]/50 text-[#92400E] rounded-xl px-4 py-3 text-xs font-medium flex items-start justify-between gap-3"
+          className="bg-[#FFFBEB] dark:bg-[#2B210B] border border-amber-300/80 dark:border-amber-700/60 text-[#92400E] dark:text-[#F4C430] rounded-xl px-4 py-3 text-xs font-medium flex items-start justify-between gap-3"
         >
           <div className="flex items-start gap-2">
             <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
@@ -3111,7 +3111,7 @@ export function AfricaCallPanel({
       <nav
         role="tablist"
         aria-label="Onglets 03 AFRI CALL"
-        className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-[#F8FAFC] border border-[#DCE6E0] rounded-2xl p-1.5"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-2 bg-[#F8FAFC] dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-1.5"
       >
         <button
           type="button"
@@ -3119,10 +3119,10 @@ export function AfricaCallPanel({
           aria-selected={activeTab === 'contacts'}
           data-testid="afri-call-tab-contacts"
           onClick={() => setActiveTab('contacts')}
-          className={`px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer ${
+          className={`px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
             activeTab === 'contacts'
-              ? 'bg-[#14532d] text-white shadow-xs'
-              : 'bg-white text-[#111827] hover:bg-[#EBF7F0]'
+              ? 'bg-[#1B4D3E] text-white border border-[#1B4D3E] shadow-xs'
+              : 'bg-white dark:bg-[#12181B] text-[#111827] dark:text-[#F3F4F6] hover:bg-[#EBF7F0] dark:hover:bg-[#142920]'
           }`}
         >
           <Users className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -3135,10 +3135,10 @@ export function AfricaCallPanel({
           aria-selected={activeTab === 'history'}
           data-testid="afri-call-tab-history"
           onClick={() => setActiveTab('history')}
-          className={`px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer ${
+          className={`px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
             activeTab === 'history'
-              ? 'bg-[#14532d] text-white shadow-xs'
-              : 'bg-white text-[#111827] hover:bg-[#EBF7F0]'
+              ? 'bg-[#1B4D3E] text-white border border-[#1B4D3E] shadow-xs'
+              : 'bg-white dark:bg-[#12181B] text-[#111827] dark:text-[#F3F4F6] hover:bg-[#EBF7F0] dark:hover:bg-[#142920]'
           }`}
         >
           <Clock className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -3151,10 +3151,10 @@ export function AfricaCallPanel({
           aria-selected={activeTab === 'keypad'}
           data-testid="afri-call-tab-keypad"
           onClick={() => setActiveTab('keypad')}
-          className={`px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer ${
+          className={`px-3.5 py-2.5 min-h-[44px] rounded-xl text-xs font-bold inline-flex items-center justify-center gap-2 cursor-pointer transition-colors ${
             activeTab === 'keypad'
-              ? 'bg-[#14532d] text-white shadow-xs'
-              : 'bg-white text-[#111827] hover:bg-[#EBF7F0]'
+              ? 'bg-[#1B4D3E] text-white border border-[#1B4D3E] shadow-xs'
+              : 'bg-white dark:bg-[#12181B] text-[#111827] dark:text-[#F3F4F6] hover:bg-[#EBF7F0] dark:hover:bg-[#142920]'
           }`}
         >
           <Grid className="w-4 h-4 shrink-0" aria-hidden="true" />
@@ -3168,13 +3168,13 @@ export function AfricaCallPanel({
           {/* Panneau Signalisation WebSocket & Appel rapide par ID */}
           <div
             data-testid="webrtc-signaling-panel"
-            className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-4"
+            className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-4 shadow-xs transition-colors"
           >
             <div className="space-y-1">
-              <h3 className="font-display text-base font-bold text-[#111827]">
+              <h3 className="font-display text-base font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                 Appels WebRTC P2P en direct
               </h3>
-              <p className="text-xs text-[#4B5563]">
+              <p className="text-xs text-[#374151] dark:text-[#D1D5DB]">
                 Saisissez un identifiant AFRI-XXXXXX ci-dessous ou appelez en 1 clic depuis votre répertoire.
               </p>
             </div>
@@ -3183,7 +3183,7 @@ export function AfricaCallPanel({
               <div className="md:col-span-6 space-y-1">
                 <label
                   htmlFor="dial-afri-call-id"
-                  className="block text-[11px] font-bold text-[#111827]"
+                  className="block text-[11px] font-bold text-[#111827] dark:text-[#F3F4F6]"
                 >
                   Appeler par ID AFRI CALL
                 </label>
@@ -3198,7 +3198,7 @@ export function AfricaCallPanel({
                     if (dialFeedback) setDialFeedback(null);
                   }}
                   placeholder="Ex. AFRI-7K2M9P"
-                  className="w-full px-3 py-2 min-h-[42px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs font-mono uppercase"
+                  className="w-full px-3 py-2 min-h-[42px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs font-mono uppercase text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]"
                 />
               </div>
 
@@ -3208,7 +3208,7 @@ export function AfricaCallPanel({
                   disabled={Boolean(activeCall)}
                   onClick={() => handleDialClick('Audio (Mode Éco-Data)')}
                   data-testid="dial-audio-btn"
-                  className="flex-1 px-3.5 py-2 min-h-[42px] bg-[#14532d] hover:bg-[#0f3d22] disabled:opacity-40 text-white text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                  className="flex-1 px-3.5 py-2 min-h-[42px] bg-[#1B4D3E] hover:bg-[#14532d] disabled:opacity-40 text-white border border-[#1B4D3E] text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-colors"
                 >
                   <Phone className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Appel Audio (Éco-Data)</span>
@@ -3219,7 +3219,7 @@ export function AfricaCallPanel({
                   disabled={Boolean(activeCall)}
                   onClick={() => handleDialClick('Vidéo')}
                   data-testid="dial-video-btn"
-                  className="flex-1 px-3.5 py-2 min-h-[42px] bg-[#F8FAFC] hover:bg-[#EBF7F0] disabled:opacity-40 text-[#B45309] border border-[#DCE6E0] text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
+                  className="flex-1 px-3.5 py-2 min-h-[42px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] disabled:opacity-40 text-[#B45309] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shadow-xs transition-colors"
                 >
                   <Video className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Appel Vidéo</span>
@@ -3231,10 +3231,10 @@ export function AfricaCallPanel({
               <div
                 role="alert"
                 data-testid="dial-inline-feedback"
-                className="bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-2"
+                className="bg-[#FEF2F2] dark:bg-[#2C1414] border border-[#FECACA] dark:border-[#7F1D1D] text-[#991B1B] dark:text-[#FCA5A5] rounded-xl px-3.5 py-2.5 text-xs font-medium flex items-center justify-between gap-2"
               >
                 <div className="flex items-center gap-2">
-                  <AlertTriangle className="w-4 h-4 shrink-0 text-[#DC2626]" aria-hidden="true" />
+                  <AlertTriangle className="w-4 h-4 shrink-0 text-[#DC2626] dark:text-[#FCA5A5]" aria-hidden="true" />
                   <span>{dialFeedback}</span>
                 </div>
                 <button
@@ -3248,12 +3248,12 @@ export function AfricaCallPanel({
             )}
 
             {/* Mode Test Local : Micro et Caméra sans correspondant */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-[#DCE6E0] bg-[#F8FAFC] rounded-xl p-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-2 border-t border-slate-200/80 dark:border-slate-800 bg-[#F8FAFC] dark:bg-[#0A0F12] rounded-xl p-3">
               <div className="min-w-0">
-                <p className="text-xs font-bold text-[#111827]">
+                <p className="text-xs font-bold text-[#111827] dark:text-[#F3F4F6]">
                   Mode Test Local (Micro &amp; Caméra)
                 </p>
-                <p className="text-[11px] text-[#4B5563]">
+                <p className="text-[11px] text-[#4B5563] dark:text-[#9CA3AF]">
                   Vérifiez votre micro, votre caméra et l’écran d’appel même avec 0 correspondant en ligne.
                 </p>
               </div>
@@ -3262,9 +3262,9 @@ export function AfricaCallPanel({
                 disabled={Boolean(activeCall)}
                 onClick={() => void startLocalEchoTestCall('Vidéo')}
                 data-testid="local-echo-test-btn"
-                className="px-3.5 py-2 min-h-[38px] bg-[#EBF7F0] hover:bg-[#D1FAE5] disabled:opacity-40 text-[#14532d] border border-[#0B5D3B]/40 text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 shadow-2xs"
+                className="px-3.5 py-2 min-h-[38px] bg-[#EBF7F0] dark:bg-[#142920] hover:bg-[#D1FAE5] dark:hover:bg-[#1B4D3E]/50 disabled:opacity-40 text-[#1B4D3E] dark:text-[#F4C430] border border-emerald-700/30 dark:border-emerald-500/40 text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 shadow-2xs transition-colors"
               >
-                <Camera className="w-3.5 h-3.5 text-[#14532d]" aria-hidden="true" />
+                <Camera className="w-3.5 h-3.5 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                 <span>Tester mon micro et ma caméra (Appel test)</span>
               </button>
             </div>
@@ -3273,7 +3273,7 @@ export function AfricaCallPanel({
               <div
                 role="status"
                 data-testid="ws-unavailable-notice"
-                className="bg-[#FEF2F2] border border-[#FECACA] text-[#991B1B] rounded-xl px-3.5 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2"
+                className="bg-[#FEF2F2] dark:bg-[#2C1414] border border-[#FECACA] dark:border-[#7F1D1D] text-[#991B1B] dark:text-[#FCA5A5] rounded-xl px-3.5 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2"
               >
                 <span>
                   {wsState === 'connecting' || wsState === 'reconnecting'
@@ -3284,7 +3284,7 @@ export function AfricaCallPanel({
                   type="button"
                   onClick={connectSignaling}
                   data-testid="ws-retry-connect-btn"
-                  className="px-2.5 py-1 bg-white border border-[#FCA5A5] rounded-lg text-[11px] font-bold text-[#991B1B] hover:bg-[#FEE2E2] cursor-pointer"
+                  className="px-2.5 py-1 bg-white dark:bg-[#182126] border border-[#FCA5A5] dark:border-[#7F1D1D] rounded-lg text-[11px] font-bold text-[#991B1B] dark:text-[#FCA5A5] hover:bg-[#FEE2E2] dark:hover:bg-[#3B1818] cursor-pointer"
                 >
                   Reconnecter
                 </button>
@@ -3292,16 +3292,16 @@ export function AfricaCallPanel({
             )}
 
             {/* Correspondants actuellement connectés en ligne */}
-            <div className="space-y-2 pt-2 border-t border-[#DCE6E0]">
+            <div className="space-y-2 pt-2 border-t border-slate-200/80 dark:border-slate-800">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#111827]">
+                <p className="text-xs font-bold text-[#111827] dark:text-[#F3F4F6]">
                   Correspondants en ligne sur le serveur ({otherOnlinePeers.length})
                 </p>
                 {wsState !== 'connected' && (
                   <button
                     type="button"
                     onClick={connectSignaling}
-                    className="text-xs font-bold text-[#14532d] underline cursor-pointer"
+                    className="text-xs font-bold text-[#1B4D3E] dark:text-[#F4C430] underline cursor-pointer"
                   >
                     Reconnecter
                   </button>
@@ -3309,7 +3309,7 @@ export function AfricaCallPanel({
               </div>
 
               {otherOnlinePeers.length === 0 ? (
-                <p className="text-xs text-[#4B5563] bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl px-3 py-2.5">
+                <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF] bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl px-3 py-2.5">
                   Aucun autre appareil connecté pour l’instant. Ouvrez AFRI CALL sur un second téléphone ou un second onglet pour tester un véritable appel audio ou vidéo.
                 </p>
               ) : (
@@ -3318,21 +3318,21 @@ export function AfricaCallPanel({
                     <div
                       key={peer.peerId}
                       data-testid={`online-peer-${peer.peerId}`}
-                      className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-3 flex items-center justify-between gap-2"
+                      className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-3 flex items-center justify-between gap-2"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="w-2 h-2 rounded-full bg-[#10B981] shrink-0" aria-hidden="true" />
-                          <p className="font-display font-bold text-xs text-[#111827] truncate">
+                          <p className="font-display font-bold text-xs text-[#111827] dark:text-[#F3F4F6] truncate">
                             {peer.displayName}
                           </p>
                           {peer.busy && (
-                            <span className="px-1.5 py-0.5 rounded bg-[#FEF3C7] text-[#92400E] text-[10px] font-bold">
+                            <span className="px-1.5 py-0.5 rounded bg-[#FFFBEB] dark:bg-[#2B210B] text-[#92400E] dark:text-[#F4C430] text-[10px] font-bold">
                               Occupé
                             </span>
                           )}
                         </div>
-                        <p className="font-mono-num text-xs text-[#4B5563]">
+                        <p className="font-mono-num text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                           <span className="font-mono font-semibold">{peer.peerId}</span> · {peer.city}
                         </p>
                       </div>
@@ -3352,7 +3352,7 @@ export function AfricaCallPanel({
                             );
                           }}
                           aria-label={`Appeler ${peer.displayName} en audio`}
-                          className="px-2.5 py-1.5 min-h-[34px] bg-[#14532d] hover:bg-[#0f3d22] disabled:opacity-40 text-white text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 min-h-[34px] bg-[#1B4D3E] hover:bg-[#14532d] disabled:opacity-40 text-white border border-[#1B4D3E] text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Phone className="w-3 h-3" aria-hidden="true" />
                           <span>Audio</span>
@@ -3372,7 +3372,7 @@ export function AfricaCallPanel({
                             );
                           }}
                           aria-label={`Appeler ${peer.displayName} en vidéo`}
-                          className="px-2.5 py-1.5 min-h-[34px] bg-white hover:bg-[#EBF7F0] disabled:opacity-40 text-[#B45309] border border-[#DCE6E0] text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2.5 py-1.5 min-h-[34px] bg-white dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] disabled:opacity-40 text-[#B45309] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 text-[11px] font-bold rounded-lg inline-flex items-center gap-1 cursor-pointer"
                         >
                           <Video className="w-3 h-3" aria-hidden="true" />
                           <span>Vidéo</span>
@@ -3388,13 +3388,13 @@ export function AfricaCallPanel({
           {/* Répertoire rapide (gauche) + Notes vocales & Chat (droite) */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
             <div className="lg:col-span-7 space-y-3.5">
-              <div className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-3">
+              <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-xs transition-colors">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <div>
-                    <h3 className="font-display text-base font-bold text-[#111827]">
+                    <h3 className="font-display text-base font-bold text-[#1B4D3E] dark:text-[#F4C430]">
                       Répertoire de contacts AFRI CALL
                     </h3>
-                    <p className="text-xs text-[#4B5563]">
+                    <p className="text-xs text-[#374151] dark:text-[#D1D5DB]">
                       Appelez en 1 seul clic via l&apos;ID AFRI CALL sans retaper le code.
                     </p>
                   </div>
@@ -3402,7 +3402,7 @@ export function AfricaCallPanel({
                     type="button"
                     data-testid="open-add-contact-btn"
                     onClick={() => setShowAddContact((v) => !v)}
-                    className="px-3.5 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white border border-[#14532d] font-bold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                    className="px-3.5 py-2 min-h-[40px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] font-bold text-xs rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0 transition-colors"
                   >
                     {showAddContact ? (
                       <>
@@ -3420,7 +3420,7 @@ export function AfricaCallPanel({
 
                 <div className="relative">
                   <Search
-                    className="w-4 h-4 text-[#4B5563] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                    className="w-4 h-4 text-[#4B5563] dark:text-[#9CA3AF] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
                     aria-hidden="true"
                   />
                   <input
@@ -3429,7 +3429,7 @@ export function AfricaCallPanel({
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Rechercher un nom, ID AFRI-XXXXXX ou ville..."
                     aria-label="Rechercher dans le répertoire AFRI CALL"
-                    className="w-full pl-9 pr-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-xl text-xs"
+                    className="w-full pl-9 pr-3 py-2 min-h-[40px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-xl text-xs text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]"
                   />
                 </div>
 
@@ -3439,10 +3439,10 @@ export function AfricaCallPanel({
                       key={grp}
                       type="button"
                       onClick={() => setGroupFilter(grp)}
-                      className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg border cursor-pointer ${
+                      className={`px-3 py-1.5 min-h-[34px] text-xs font-semibold rounded-lg border cursor-pointer transition-colors ${
                         groupFilter === grp
-                          ? 'bg-[#14532d] text-white border-[#14532d]'
-                          : 'bg-[#F8FAFC] text-[#111827] border-[#DCE6E0] hover:bg-[#EBF7F0]'
+                          ? 'bg-[#1B4D3E] text-white border-[#1B4D3E]'
+                          : 'bg-[#F8FAFC] dark:bg-[#182126] text-[#111827] dark:text-[#F3F4F6] border-slate-200/80 dark:border-slate-800 hover:bg-[#EBF7F0] dark:hover:bg-[#142920]'
                       }`}
                     >
                       {grp === 'Contact utilisateur' ? 'Mes contacts' : grp}
@@ -3454,7 +3454,7 @@ export function AfricaCallPanel({
               {contactFeedback && (
                 <div
                   role="status"
-                  className="bg-[#F8FAFC] border border-[#A7DFC0] text-[#111827] rounded-xl px-4 py-2 text-xs font-semibold flex items-center justify-between gap-2"
+                  className="bg-[#EBF7F0] dark:bg-[#142920] border border-[#A7DFC0] dark:border-[#1B4D3E] text-[#111827] dark:text-[#F3F4F6] rounded-xl px-4 py-2 text-xs font-semibold flex items-center justify-between gap-2"
                 >
                   <span>{contactFeedback}</span>
                   <button
@@ -3471,9 +3471,9 @@ export function AfricaCallPanel({
               {showAddContact && (
                 <div
                   data-testid="add-contact-panel"
-                  className="bg-[#F8FAFC] border border-[#E5E7EB] rounded-2xl p-4 space-y-3"
+                  className="bg-[#F8FAFC] dark:bg-[#182126] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-3"
                 >
-                  <h4 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-1.5">
+                  <h4 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-1.5">
                     <Plus className="w-4 h-4" aria-hidden="true" />
                     <span>Nouveau contact par ID AFRI CALL</span>
                   </h4>
@@ -3486,7 +3486,7 @@ export function AfricaCallPanel({
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
                       placeholder="Nom complet *"
-                      className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
+                      className="px-3 py-2 min-h-[40px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]"
                     />
                     <input
                       type="text"
@@ -3497,7 +3497,7 @@ export function AfricaCallPanel({
                       value={newAfriCallId}
                       onChange={(e) => setNewAfriCallId(normalizeAfriCallIdInput(e.target.value))}
                       placeholder="ID AFRI CALL (ex. AFRI-7K2M9P)"
-                      className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs font-mono uppercase"
+                      className="px-3 py-2 min-h-[40px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs font-mono uppercase text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]"
                     />
                     <input
                       type="text"
@@ -3507,7 +3507,7 @@ export function AfricaCallPanel({
                       value={newRole}
                       onChange={(e) => setNewRole(e.target.value)}
                       placeholder="Rôle / Activité (ex. Fournisseur)"
-                      className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
+                      className="px-3 py-2 min-h-[40px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]"
                     />
                     <input
                       type="text"
@@ -3517,7 +3517,7 @@ export function AfricaCallPanel({
                       value={newCity}
                       onChange={(e) => setNewCity(e.target.value)}
                       placeholder="Ville / Arrondissement"
-                      className="px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
+                      className="px-3 py-2 min-h-[40px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]"
                     />
                     <input
                       type="text"
@@ -3527,14 +3527,14 @@ export function AfricaCallPanel({
                       value={newPhone}
                       onChange={(e) => setNewPhone(e.target.value)}
                       placeholder="Téléphone (+242... optionnel)"
-                      className="sm:col-span-2 px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
+                      className="sm:col-span-2 px-3 py-2 min-h-[40px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]"
                     />
                   </div>
                   <button
                     type="button"
                     onClick={handleAddContact}
                     data-testid="save-contact-btn"
-                    className="px-4 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-bold rounded-lg cursor-pointer"
+                    className="px-4 py-2 min-h-[40px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-bold rounded-lg cursor-pointer transition-colors"
                   >
                     Enregistrer le contact
                   </button>
@@ -3544,7 +3544,7 @@ export function AfricaCallPanel({
               {/* Liste des contacts */}
               <div className="space-y-2.5">
                 {visibleContacts.length === 0 ? (
-                  <div className="bg-white border border-[#DCE6E0] rounded-xl p-5 text-center text-xs text-[#4B5563]">
+                  <div className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-xl p-5 text-center text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                     Aucun contact ne correspond à ce filtre.
                   </div>
                 ) : (
@@ -3564,7 +3564,7 @@ export function AfricaCallPanel({
                       <div
                         key={contact.id}
                         data-testid={`directory-contact-${contact.id}`}
-                        className="bg-white border border-[#DCE6E0] rounded-xl p-4 flex flex-col gap-3"
+                        className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-xl p-4 flex flex-col gap-3 transition-colors"
                       >
                         <div className="flex flex-wrap items-start justify-between gap-2">
                           <div>
@@ -3580,30 +3580,30 @@ export function AfricaCallPanel({
                               <span
                                 className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
                                   contact.isUserAdded
-                                    ? 'bg-[#F8FAFC] text-[#065F46] border-[#DCE6E0]'
+                                    ? 'bg-[#F8FAFC] dark:bg-[#182126] text-[#065F46] dark:text-[#6EE7B7] border-slate-200/80 dark:border-slate-800'
                                     : groupLabel === 'Support AFRINEXIA'
-                                    ? 'bg-[#F8FAFC] text-[#B45309] border-[#DCE6E0]'
-                                    : 'bg-[#F8FAFC] text-[#4B5563] border-[#DCE6E0]'
+                                    ? 'bg-[#FFFBEB] dark:bg-[#2B210B] text-[#B45309] dark:text-[#F4C430] border-amber-300/80 dark:border-amber-700/60'
+                                    : 'bg-[#F8FAFC] dark:bg-[#182126] text-[#4B5563] dark:text-[#9CA3AF] border-slate-200/80 dark:border-slate-800'
                                 }`}
                               >
                                 {contact.isUserAdded ? 'Ajouté par utilisateur' : groupLabel}
                               </span>
                               {contactAfriId && (
-                                <span className="px-2 py-0.5 rounded-md text-xs font-mono font-semibold leading-none bg-[#EBF7F0] text-[#14532d] border border-[#A7DFC0]">
+                                <span className="px-2 py-0.5 rounded-md text-xs font-mono font-semibold leading-none bg-[#EBF7F0] dark:bg-[#142920] text-[#1B4D3E] dark:text-[#F4C430] border border-[#A7DFC0] dark:border-[#1B4D3E]">
                                   {contactAfriId}
                                 </span>
                               )}
                               <span
                                 className={`px-2 py-0.5 rounded-md text-[10px] font-bold border ${
                                   isPeerOnline
-                                    ? 'bg-[#DEF7EC] text-[#03543F] border-[#84E1BC]'
-                                    : 'bg-gray-100 text-gray-600 border-gray-200'
+                                    ? 'bg-[#EBF7F0] dark:bg-[#142920] text-[#03543F] dark:text-[#6EE7B7] border-[#84E1BC] dark:border-[#1B4D3E]'
+                                    : 'bg-gray-100 dark:bg-[#182126] text-gray-600 dark:text-[#9CA3AF] border-slate-200/80 dark:border-slate-800'
                                 }`}
                               >
                                 {isPeerOnline ? 'En ligne WebRTC' : 'Hors ligne'}
                               </span>
                               {contact.blocked && (
-                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FEF2F2] text-[#B91C1C] border border-[#FED7D7]">
+                                <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#FEF2F2] dark:bg-[#2C1414] text-[#B91C1C] dark:text-[#FCA5A5] border border-[#FECACA] dark:border-[#7F1D1D]">
                                   Bloqué
                                 </span>
                               )}
@@ -3619,16 +3619,16 @@ export function AfricaCallPanel({
                                   ? matchDbUser.name
                                   : contactAfriId || contact.name;
                               return (
-                                <p className="font-display font-bold text-sm text-[#111827]">
+                                <p className="font-display font-bold text-sm text-[#111827] dark:text-[#F3F4F6]">
                                   {effectiveContactName}
                                 </p>
                               );
                             })()}
-                            <p className="text-xs text-[#4B5563]">
+                            <p className="text-xs text-[#4B5563] dark:text-[#9CA3AF]">
                               {contact.role} · {contact.city}
                               {contact.phone ? ` · ${contact.phone}` : ''}
                             </p>
-                            <p className="text-[11px] text-[#111827] mt-1">{contact.qualityHint}</p>
+                            <p className="text-[11px] text-[#374151] dark:text-[#D1D5DB] mt-1">{contact.qualityHint}</p>
                           </div>
 
                           {contact.isUserAdded && (
@@ -3636,14 +3636,14 @@ export function AfricaCallPanel({
                               type="button"
                               onClick={() => handleDeleteCustomContact(contact.id)}
                               aria-label={`Supprimer le contact ${contact.name}`}
-                              className="p-1.5 text-[#4B5563] hover:text-[#B91C1C] rounded-lg cursor-pointer"
+                              className="p-1.5 text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#B91C1C] dark:hover:text-[#FCA5A5] rounded-lg cursor-pointer"
                             >
                               <Trash2 className="w-4 h-4" />
                             </button>
                           )}
                         </div>
 
-                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#DCE6E0]">
+                        <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-200/80 dark:border-slate-800">
                           <button
                             type="button"
                             disabled={contact.blocked}
@@ -3651,7 +3651,7 @@ export function AfricaCallPanel({
                               handleDirectoryContactCall(contact, 'Audio (Mode Éco-Data)')
                             }
                             aria-label={`Appel Audio (Mode Éco-Data) avec ${contact.name}`}
-                            className="px-3.5 py-2 min-h-[38px] bg-[#14532d] hover:bg-[#0f3d22] disabled:opacity-40 text-white text-xs font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                            className="px-3.5 py-2 min-h-[38px] bg-[#1B4D3E] hover:bg-[#14532d] disabled:opacity-40 text-white border border-[#1B4D3E] text-xs font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                           >
                             <Phone className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Appel Audio (Mode Éco-Data)</span>
@@ -3662,7 +3662,7 @@ export function AfricaCallPanel({
                             disabled={contact.blocked}
                             onClick={() => handleDirectoryContactCall(contact, 'Vidéo')}
                             aria-label={`Appel Vidéo avec ${contact.name}`}
-                            className="px-3 py-2 min-h-[38px] bg-[#F8FAFC] hover:bg-[#EBF7F0] disabled:opacity-40 text-[#B45309] border border-[#DCE6E0] text-xs font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer"
+                            className="px-3 py-2 min-h-[38px] bg-[#F8FAFC] dark:bg-[#182126] hover:bg-[#EBF7F0] dark:hover:bg-[#142920] disabled:opacity-40 text-[#B45309] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 text-xs font-bold rounded-lg inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                           >
                             <Video className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Appel Vidéo</span>
@@ -3671,7 +3671,7 @@ export function AfricaCallPanel({
                           <button
                             type="button"
                             onClick={() => toggleBlock(contact.id)}
-                            className="px-2.5 py-2 min-h-[38px] text-xs font-medium text-[#4B5563] hover:text-[#111827] border border-[#DCE6E0] rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-2 min-h-[38px] text-xs font-medium text-[#4B5563] dark:text-[#D1D5DB] hover:text-[#111827] dark:hover:text-white border border-slate-200/80 dark:border-slate-800 rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors"
                           >
                             <Ban className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>{contact.blocked ? 'Débloquer' : 'Bloquer'}</span>
@@ -3690,7 +3690,7 @@ export function AfricaCallPanel({
                                 message: `Signalement pour « ${contact.name} » enregistré dans AFRI MANAGEMENT.`,
                               });
                             }}
-                            className="px-2.5 py-2 min-h-[38px] text-xs font-medium text-[#B45309] border border-[#DCE6E0] rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                            className="px-2.5 py-2 min-h-[38px] text-xs font-medium text-[#B45309] dark:text-[#F4C430] border border-slate-200/80 dark:border-slate-800 rounded-lg inline-flex items-center gap-1 cursor-pointer transition-colors"
                           >
                             <ShieldAlert className="w-3.5 h-3.5" aria-hidden="true" />
                             <span>Signaler</span>
@@ -3701,7 +3701,7 @@ export function AfricaCallPanel({
                           <p
                             role="status"
                             data-testid={`contact-inline-feedback-${contact.id}`}
-                            className="text-[11px] font-semibold text-[#92400E] bg-[#FFFBEB] border border-[#F59E0B]/40 rounded-lg px-2.5 py-1.5"
+                            className="text-[11px] font-semibold text-[#92400E] dark:text-[#F4C430] bg-[#FFFBEB] dark:bg-[#2B210B] border border-amber-300/80 dark:border-amber-700/60 rounded-lg px-2.5 py-1.5"
                           >
                             {directoryFeedback.message}
                           </p>
@@ -3717,14 +3717,14 @@ export function AfricaCallPanel({
             <div className="lg:col-span-5 space-y-5">
               <div
                 data-testid="voice-notes-panel"
-                className="bg-white border-2 border-[#0B5D3B] ring-1 ring-amber-400/40 rounded-2xl p-4 space-y-3"
+                className="bg-white dark:bg-[#12181B] border border-slate-200/80 dark:border-slate-800 rounded-2xl p-4 space-y-3 shadow-xs transition-colors"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="font-display text-sm font-bold text-[#111827] inline-flex items-center gap-1.5">
-                    <Volume2 className="w-4 h-4 text-[#111827]" aria-hidden="true" />
+                  <h3 className="font-display text-sm font-bold text-[#1B4D3E] dark:text-[#F4C430] inline-flex items-center gap-1.5">
+                    <Volume2 className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430]" aria-hidden="true" />
                     <span>Notes vocales rapides</span>
                   </h3>
-                  <span className="text-[11px] font-semibold text-[#14532d]">
+                  <span className="text-[11px] font-semibold text-[#1B4D3E] dark:text-[#F4C430]">
                     Max 60 s · Synchronisé · Serveur AFRI CALL
                   </span>
                 </div>
@@ -3732,18 +3732,18 @@ export function AfricaCallPanel({
                 <div className="space-y-2">
                   <div className="space-y-1">
                     <div className="flex items-center justify-between gap-2">
-                      <label htmlFor="vn-recipient-search" className="block text-xs font-semibold text-[#111827]">
+                      <label htmlFor="vn-recipient-search" className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6]">
                         Rechercher un destinataire (nom ou ID)
                       </label>
                       {unblockedContacts.length > 0 && (
-                        <span className="text-[11px] font-semibold text-[#14532d]">
+                        <span className="text-[11px] font-semibold text-[#1B4D3E] dark:text-[#F4C430]">
                           {filteredVoiceRecipients.length} / {unblockedContacts.length}
                         </span>
                       )}
                     </div>
                     <div className="relative">
                       <Search
-                        className="w-3.5 h-3.5 text-[#4B5563] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
+                        className="w-3.5 h-3.5 text-[#4B5563] dark:text-[#9CA3AF] absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"
                         aria-hidden="true"
                       />
                       <input
@@ -3755,13 +3755,13 @@ export function AfricaCallPanel({
                         disabled={unblockedContacts.length === 0}
                         onChange={(e) => setVoiceRecipientSearch(e.target.value)}
                         placeholder="Filtrer par nom ou AFRI-XXXXXX..."
-                        className="w-full pl-8 pr-16 py-2 min-h-[38px] bg-white border border-emerald-700/60 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs text-[#111827] placeholder:text-[#6B7280] disabled:opacity-60"
+                        className="w-full pl-8 pr-16 py-2 min-h-[38px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF] disabled:opacity-60"
                       />
                       {voiceRecipientSearch && (
                         <button
                           type="button"
                           onClick={() => setVoiceRecipientSearch('')}
-                          className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#14532d] hover:underline px-1 cursor-pointer"
+                          className="absolute right-2 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[#1B4D3E] dark:text-[#F4C430] hover:underline px-1 cursor-pointer"
                         >
                           Effacer
                         </button>
@@ -3770,7 +3770,7 @@ export function AfricaCallPanel({
                   </div>
 
                   <div className="space-y-1">
-                    <label htmlFor="vn-recipient" className="block text-xs font-semibold text-[#111827]">
+                    <label htmlFor="vn-recipient" className="block text-xs font-semibold text-[#111827] dark:text-[#F3F4F6]">
                       Destinataire
                     </label>
                     <select
@@ -3783,7 +3783,7 @@ export function AfricaCallPanel({
                           : filteredVoiceRecipients[0]?.id || ''
                       }
                       onChange={(e) => setVoiceRecipientId(e.target.value)}
-                      className="w-full px-3 py-2 min-h-[40px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs font-semibold text-[#111827] disabled:opacity-60"
+                      className="w-full px-3 py-2 min-h-[40px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs font-semibold text-[#111827] dark:text-[#F3F4F6] disabled:opacity-60"
                     >
                       {unblockedContacts.length === 0 ? (
                         <option value="">Aucun destinataire disponible</option>
@@ -3805,7 +3805,7 @@ export function AfricaCallPanel({
                     <p
                       role="status"
                       data-testid="no-voice-recipient-notice"
-                      className="text-[11px] font-semibold text-[#B45309] bg-[#FFFBEB] border border-[#F59E0B]/40 rounded-lg px-2.5 py-2"
+                      className="text-[11px] font-semibold text-[#B45309] dark:text-[#F4C430] bg-[#FFFBEB] dark:bg-[#2B210B] border border-amber-300/80 dark:border-amber-700/60 rounded-lg px-2.5 py-2"
                     >
                       Aucun destinataire disponible pour une note vocale (tous les contacts sont bloqués). Débloquez un contact ou ajoutez-en un nouveau.
                     </p>
@@ -3817,7 +3817,7 @@ export function AfricaCallPanel({
                     <button
                       type="button"
                       onClick={() => void startVoiceNoteRecording()}
-                      className="px-3.5 py-2 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer"
+                      className="px-3.5 py-2 min-h-[40px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-bold rounded-xl inline-flex items-center gap-1.5 cursor-pointer transition-colors"
                     >
                       <Mic className="w-4 h-4" aria-hidden="true" />
                       <span>Enregistrer une note vocale</span>
@@ -3835,8 +3835,8 @@ export function AfricaCallPanel({
                 </div>
 
                 {pendingAudioUrl && (
-                  <div className="bg-[#F8FAFC] border border-[#DCE6E0] rounded-xl p-2.5 space-y-1.5">
-                    <p className="text-[11px] font-bold text-[#111827]">
+                  <div className="bg-[#F8FAFC] dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 rounded-xl p-2.5 space-y-1.5">
+                    <p className="text-[11px] font-bold text-[#111827] dark:text-[#F3F4F6]">
                       Aperçu audio prêt ({formatCallDuration(pendingDurationSec)}) :
                     </p>
                     <audio controls src={pendingAudioUrl} className="w-full h-9" />
@@ -3852,14 +3852,14 @@ export function AfricaCallPanel({
                   onChange={(e) => setVoiceCaption(e.target.value)}
                   placeholder="Objet ou court message..."
                   aria-label="Objet de la note vocale"
-                  className="w-full px-3 py-2 min-h-[38px] bg-white border border-emerald-700 focus:border-amber-500 focus:outline-none focus:ring-2 focus:ring-amber-400/30 rounded-lg text-xs"
+                  className="w-full px-3 py-2 min-h-[38px] bg-white dark:bg-[#0A0F12] border border-slate-200/80 dark:border-slate-800 focus:border-[#1B4D3E] dark:focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-[#1B4D3E]/20 rounded-lg text-xs text-[#111827] dark:text-[#F3F4F6] placeholder:text-[#6B7280] dark:placeholder:text-[#9CA3AF]"
                 />
 
                 <button
                   type="button"
                   onClick={() => void handleSendVoiceNote()}
                   data-testid="send-voice-note-btn"
-                  className="w-full px-4 py-2.5 min-h-[40px] bg-[#14532d] hover:bg-[#0f3d22] text-white border border-[#14532d] text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full px-4 py-2.5 min-h-[40px] bg-[#1B4D3E] hover:bg-[#14532d] text-white border border-[#1B4D3E] text-xs font-bold rounded-xl inline-flex items-center justify-center gap-1.5 cursor-pointer transition-colors"
                 >
                   <Send className="w-3.5 h-3.5" aria-hidden="true" />
                   <span>Envoyer la note vocale</span>
@@ -3869,15 +3869,15 @@ export function AfricaCallPanel({
                   <p
                     role="status"
                     data-testid="voice-status-msg"
-                    className="text-[11px] font-medium text-[#111827] leading-relaxed"
+                    className="text-[11px] font-medium text-[#111827] dark:text-[#F3F4F6] leading-relaxed"
                   >
                     {voiceStatusMsg}
                   </p>
                 )}
 
                 {voiceNotes.length > 0 && (
-                  <div className="pt-2 border-t border-[#DCE6E0] space-y-2">
-                    <p className="text-[11px] font-bold text-[#4B5563] uppercase tracking-wider">
+                  <div className="pt-2 border-t border-slate-200/80 dark:border-slate-800 space-y-2">
+                    <p className="text-[11px] font-bold text-[#4B5563] dark:text-[#9CA3AF] uppercase tracking-wider">
                       Notes vocales sauvegardées ({voiceNotes.length})
                     </p>
                     <div className="space-y-2 max-h-60 overflow-y-auto pr-1.5">
@@ -3892,8 +3892,8 @@ export function AfricaCallPanel({
                             data-testid={`voice-note-card-${vn.id}`}
                             className={`border rounded-xl p-2.5 space-y-1.5 text-xs ${
                               isReceived
-                                ? 'bg-[#EBF7F0] border-[#0B5D3B]/40'
-                                : 'bg-[#F8FAFC] border-[#DCE6E0]'
+                                ? 'bg-[#EBF7F0] dark:bg-[#142920] border-emerald-700/40 dark:border-emerald-500/40'
+                                : 'bg-[#F8FAFC] dark:bg-[#0A0F12] border-slate-200/80 dark:border-slate-800'
                             }`}
                           >
                             <div className="flex items-center justify-between gap-2 min-w-0">
@@ -3901,36 +3901,36 @@ export function AfricaCallPanel({
                                 <span
                                   className={`px-1.5 py-0.5 rounded text-[10px] font-bold shrink-0 ${
                                     isReceived
-                                      ? 'bg-[#14532d] text-white'
-                                      : 'bg-white text-[#14532d] border border-[#0B5D3B]/30'
+                                      ? 'bg-[#1B4D3E] text-white'
+                                      : 'bg-white dark:bg-[#182126] text-[#1B4D3E] dark:text-[#F4C430] border border-[#1B4D3E]/30 dark:border-[#1B4D3E]'
                                   }`}
                                 >
                                   {isReceived ? 'Reçue' : 'Envoyée'}
                                 </span>
-                                <span className="font-bold text-[#111827] truncate">
+                                <span className="font-bold text-[#111827] dark:text-[#F3F4F6] truncate">
                                   {peerLabel}
                                 </span>
                               </div>
                               <div className="flex items-center gap-1.5 shrink-0 whitespace-nowrap">
-                                <span className="inline-flex items-center gap-1 text-xs font-mono-num text-[#4B5563] whitespace-nowrap">
-                                  <Mic className="w-4 h-4 text-[#1B4D3E] shrink-0" aria-hidden="true" />
+                                <span className="inline-flex items-center gap-1 text-xs font-mono-num text-[#4B5563] dark:text-[#9CA3AF] whitespace-nowrap">
+                                  <Mic className="w-4 h-4 text-[#1B4D3E] dark:text-[#F4C430] shrink-0" aria-hidden="true" />
                                   <span>{vn.durationLabel}</span>
                                 </span>
                                 <button
                                   type="button"
                                   onClick={() => handleDeleteVoiceNote(vn.id)}
                                   aria-label={`Supprimer la note ${peerLabel}`}
-                                  className="p-1 text-[#4B5563] hover:text-[#B91C1C] cursor-pointer shrink-0"
+                                  className="p-1 text-[#4B5563] dark:text-[#9CA3AF] hover:text-[#B91C1C] dark:hover:text-[#FCA5A5] cursor-pointer shrink-0"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
                               </div>
                             </div>
-                            {vn.caption && <p className="text-[#111827]">{vn.caption}</p>}
+                            {vn.caption && <p className="text-[#111827] dark:text-[#F3F4F6]">{vn.caption}</p>}
                             {vn.audioDataUrl && (
                               <audio controls src={vn.audioDataUrl} className="w-full h-8" />
                             )}
-                            <p className="text-[10px] text-[#4B5563]">{vn.createdAtLabel}</p>
+                            <p className="text-[10px] text-[#4B5563] dark:text-[#9CA3AF]">{vn.createdAtLabel}</p>
                           </div>
                         );
                       })}
